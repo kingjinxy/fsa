@@ -1,0 +1,65 @@
+# Wii port and DS link plan
+
+Personal fork of the decomp (see CLAUDE.md, "Wii port and DS link"). Target build: USA `G4SE01`. Items marked **(unverified)** are assumptions to test before relying on them.
+
+## Goals
+
+1. Run the game natively on Wii (libogc), starting from the GameCube build.
+2. Add a DS link over Wi-Fi next to the original GBA link. GBAs and DSes can be mixed in one session: each player slot is either a GBA (JOY Bus through a GameCube controller port, as on GameCube) or a DS (Wi-Fi).
+3. Long term: up to 8 players.
+
+## Design decisions
+
+### The GBA program becomes a DS program, sent over Wi-Fi and never stored
+
+- The GBA multiboot image (`orig/files/GC4Sword_usa/Agb/client_thread.arc`, one file, `client_thread.bin`, 33,436 bytes, ARM7TDMI) is the GBA client. On GameCube, the game JOY-boots it into each GBA.
+- Its DS equivalent is a new executable for the DS (written with devkitARM, libnds and dswifi), not a conversion of the GBA image.
+- The Wii shares it with the DS over Wi-Fi at session start, the way the GameCube JOY-boots the GBA. Nothing is installed on the DS: the program lives in RAM and is lost when the DS powers off.
+- The DS executable is built into the Wii build as data (a build output, like any other asset, never committed).
+- **(unverified)** The Wii can host a DS wireless-multiboot (Download Play style) session from homebrew, through IOS `/dev/net/wd` or a libogc path.
+- **(unverified)** A retail DS or DSi will accept the unsigned image. Download Play clients may check a signature on the header. If they do, this design needs a different delivery (user-installed client, flashcart) and the plan below changes.
+- **(unverified)** Size and RAM limits of a Download Play image. The GBA image is small, so the DS one should fit comfortably.
+
+### Other decisions
+
+- **SDK:** libogc for the Wii. `libs/sdk/` becomes a compatibility layer over it or is replaced by it (decide after the GameCube build runs on Wii).
+- **Fork policy:** the byte-matching tree stays GameCube-exact. The port is a separate target and never matches `main.dol`. It isn't fed back upstream.
+- **Code completeness:** the port needs compilable source for every function. About 35% of functions are still unmatched, so those need functional equivalents.
+- **Link backend:** the game's GBA transport becomes a pluggable backend per player slot (none, original JOY Bus, DS Wi-Fi), so the game can run without a link and with a mix of GBAs and DSes.
+- **GBA on Wii:** kept. The original Wii has GameCube controller ports, so GBAs connect as on GameCube. The GBA SDK code (`libs/sdk/dolphin/gba/`) has to run over libogc's SI on Wii. At most 4 GBAs at once (4 ports).
+- **Wii U (Wii mode):** supported. GBAs can't connect there (no GBA link through the USB GameCube adapter), so only DS slots work. Wii mini has no ports either.
+- **Assets:** read from SD card or USB drive (both supported), from the user's own extracted disc. Never committed.
+- **Saves:** keep the GameCube memory-card layout so existing saves work. Written to the SD card or USB drive.
+- **Slot assignment (for now):** a GBA takes the slot of the controller port it is plugged into (port 1 is slot 1, and so on). DSes take the open slots, lowest first, in the order they connected to the Wii. A later menu will let players choose which player goes to which slot; until then the rule above is fixed.
+- **DS count:** unknown how many DSes one Wii can serve. A player limit above 4 is not planned until this is measured (see Open questions).
+
+## Findings from GitHub sources (2026-12-21)
+
+Read from shallow clones of `devkitPro/libogc`, `devkitPro/dswifi`, `blocksds/dswifi`, `melonDS-emu/melonDS` and `manassehpawlos-oss/NDS-Download-Play-Sniffer`.
+
+- **libogc has a Wii wireless driver.** `libogc/wd.c` and `gc/ogc/wd.h` (added Dec 2026) open `/dev/net/wd/command` and implement init, scan and info. The header also defines the IOS ioctls a host needs: `CHANGE_BEACON`, `CHANGE_GAMEINFO`, `SET_LINKSTATE`, `MP_SEND_FRAME`, `SEND_FRAME`, `RECV_FRAME`, `RECV_NOTIFICATION`. Only scan and info have wrappers, so hosting means calling the rest through `IOS_Ioctlv` ourselves. This makes the Wii-as-host step plausible, not proven.
+- **The signature question is not answered by these sources.** melonDS emulates the Wi-Fi hardware only. The Download Play client lives in the DS system software, which melonDS doesn't contain. The sniffer parses beacons and CRCs and says nothing about signatures. `devkitPro/dswifi` has no multiboot or Download Play code; `blocksds/dswifi` provides NiFi (DS-to-DS local multiplayer with custom frames), which does not boot code on a DS.
+- **Protocol write-ups exist outside GitHub.** The sniffer's README credits a Download Play protocol write-up (preserved on the Wayback Machine) and a Retrocomputing StackExchange thread. Neither has been read; both are outside GitHub, so the user would need to fetch them.
+- **Fallback client delivery** if retail DS units reject unsigned images: a client the user installs once (the DS client in this plan, run from a flashcart or a DSi/3DS launcher), then NiFi-style frames for the link.
+
+## Steps
+
+1. **Wi-Fi feasibility spike.** Test (a) Wii to DS packets, (b) the Wii hosting a multiboot session and (c) the signature question above. Needs a real Wii and DS or DSi. Fallback if it fails: user-installed DS client, or a PC or phone relay.
+2. **GBA protocol spec.** Disassemble `orig/agb/client_thread.bin` (capstone, Ghidra) and trace the JOY Bus traffic in `libs/sdk/dolphin/gba/` and the game's `gba_*` units. Output: message formats, timing and the UI the GBA draws.
+3. **GameCube build on Wii.** Boot the existing game under libogc with no link.
+4. **Link abstraction.** Pluggable transport behind the game's GBA calls.
+5. **DS client.** Reimplement the GBA client's behavior on the DS.
+6. **Wi-Fi transport.** Latency and loss handling for up to four DS units.
+
+## Open questions
+
+- Latency budget: how much delay the GBA UI tolerates compared with JOY Bus.
+- How many DSes one Wii can serve at once (the limit decides what 8 players needs). The GBA limit stays 4.
+- 8 players: the game is built for 4 (four Links, four player slots, four-player stage logic). Going to 8 is a game change, not a link change; plan it after the mixed link works.
+- DSi and 3DS behavior in DS mode.
+- Slot conflicts under the fixed rule: a GBA plugged in after a DS has taken that port's slot (the DS has to move or the GBA waits), and a DS that drops out of the middle (do later DSes shift down?). Decide with the slot menu.
+- Per-slot rules when GBAs and DSes mix: who is host, what differs in the UI, how a slot swaps from one kind to the other.
+
+## Environment
+
+devkitPro (`wii-dev`, `nds-dev`, `gba-dev`), JDK 21, Ghidra 12.2 (`~/tools/ghidra`), capstone (`~/venvs/re`), melonDS 1.1 (`~/tools/melonds`), Dolphin, mGBA. Hello-worlds for Wii and DS compile and link; neither has been run.

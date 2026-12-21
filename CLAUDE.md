@@ -293,3 +293,47 @@ Then do the data splits (rule 2) by hand or with the donor's own
 - Archived history: branch `archive/pre-matching-main` has the old m2c /
   port-agent pipeline and TWW game files; `archive/recomp-game-decomp` has the
   recomp-era game-code work.
+
+## Wii port and DS link (personal fork, not fed back upstream)
+
+The Wii port and the DS connectivity work are a separate effort on top of the
+decomp. It targets retail Wii hardware and real DS/DSi units, and the code
+need not byte-match. Nothing from it goes back into the upstream decomp. The
+rules below apply to that work and to all sessions in this checkout.
+
+- **Ponytail (default, always on)**: the simplest, shortest, most minimal
+  solution that actually works (`.claude/skills/ponytail`). YAGNI, deletion
+  over addition, native platform/stdlib features first, smallest working diff.
+  **Where it conflicts with "Code quality (KATAM / TP style)" above, Ponytail
+  wins.** It does not relax rules 1-6 for units claimed `Matching`. **When it
+  conflicts with Faithful behavior, Faithful behavior wins.**
+- **Faithful behavior**: ported and hand-replaced code must do the same thing
+  as the GameCube original. Double-check it. If it can't, stop and tell the
+  user the consequences.
+- **Hardware accuracy**: target real Wii hardware and real DS/DSi units; never
+  rely on Dolphin or melonDS leniency. Wi-Fi to DS can't be tested in an
+  emulator.
+- **Timing**: preserve the original game's frame and link timing; measure it
+  before changing it.
+- **Build identity**: always say which build an address, symbol or file comes
+  from (USA `G4SE01` is the project target). If it's unclear, ask first.
+- **No game files in git**: never commit `orig/`, disc images, extracted GBA
+  programs or other assets, or anything derived from them.
+- **Web access and downloads**: fetch only GitHub. Prefer local references.
+  For anything else (WiiBrew, GBATEK, other sites), ask first, and ask the
+  user to fetch it if needed. Ask before downloading toolchains, emulators or
+  other packages (disk space is limited).
+- **Emulator testing** (Dolphin, melonDS, mGBA): headless where possible,
+  never send keystrokes, stop only the process you started.
+- **Memory cap**: never start a memory-heavy process (Dolphin, Ghidra, large
+  builds) without a hard cap: `systemd-run --user --scope -q -p
+  MemoryMax=<size> -p MemorySwapMax=0 ...`, one at a time. Size the cap from
+  `free -h`; if a run hits it, tell the user rather than raising it.
+- **Walkthrough log**: every session that changes the project appends to
+  `docs/walkthrough.md`: a `## DATE: YYYY-MM-DD HH:MM:SS | SESSION: <id>`
+  header, then `### Walkthrough: <title>` and what was done, the results and
+  what's left.
+- **Conversation log**: Claude conversations are recorded in
+  `Claude Conversation.md` at the repo root, as `## User` / `## Claude`
+  sections in order, with a one-line `- tool \`Name\`: purpose` entry for each
+  tool call. Append to it every session; never rewrite earlier entries.
