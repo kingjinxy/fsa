@@ -1125,3 +1125,41 @@ Keep the widescreen code for later. Commit and push. Could the widescreen and ca
 ## Claude
 
 - tool `Bash`: put the camera code in the plan, commit and push, read the original loadGXState assembly
+
+Committed and pushed (ff92b601a). A Gecko code is feasible: hook the bl GXSetProjection at 0x8030E084 (USA G4SE01), patch m[0][0] and m[0][3] around the call and restore them. Not written or tested.
+
+## User
+
+No, just note that it could be used with the GC version
+
+## Claude
+
+- tool `Bash`: add the note to docs/WII_PORT_PLAN.md
+
+## User
+
+What else do we need to check?
+
+## Claude
+
+- tool `Bash`: check the time, log this exchange
+
+Listed the open checks: audio, gameplay, saves, real hardware, timing, memory, GCC/MWCC differences, then GBA/DS link.
+
+## User
+
+check the sound, then look at the compiler warnings
+
+## Claude
+
+- tool `Bash`: record and compare audio from the port and the original, build with warnings on, inspect the generated code
+
+Sound matches through the title screen. Found warnings that break behaviour under -O2 (missing returns, returned temporaries, undefined loops); not fixed yet.
+
+## User
+
+Yes
+
+## Claude
+
+- tool `Write`/`Bash`: add tools/wii_patch.py, stricter flags, rebuild, boot, check the matching build, commit and push

@@ -545,3 +545,26 @@ so widescreen ones need resizing to 812x448 to view.
 Decision (user, 2026-12-22): for widescreen at level edges, modify the camera (keep the wider view inside the level) since there is no level data beyond them.
 
 Tried the camera fix in the test build: a copy of the projection, made only at `GXSetProjection` in `loadGXState_8030DFE8`, a third wider and slid to stay within `mVisibleBox_0x154`. On The Coast the west edge now ends at the level (no water backdrop, no cut-off path); the game matrices, and so the on-screen checks, are unchanged. One spot in one stage; light/reflection matrices still assume 4:3 and were not examined. Not committed as port code.
+
+## DATE: 2026-12-22 16:20:00 | SESSION: 367381c2-92e3-45b1-874d-08b36eba0f10
+
+### Walkthrough: audio check and compiler warnings (USA G4SE01)
+Audio (Dolphin dumps, boot through the title screen): the port matches the original disc's band energy within 0.3 dB and
+has the same number of sharp sample jumps, no silent gaps; DSP LLE gives the same per-second loudness as HLE. Not
+checked: stage music, sound effects, hardware. Comparing waveforms needs care: the sample rates differ (32028/32000).
+
+Warnings (`-Wall` build in `build/wii/warn`): three groups can change behaviour and are NOT fixed yet.
+- Non-void functions without a return: with `-O2` they run into the next function. Confirmed in the linked game:
+  `J2DScreen::set(stream)`, `TRenderingProcessor::do_tag_`, `TSequenceProcessor::do_tag_`; 30 warnings in all, many
+  are uncalled stubs.
+- `HyruleCastleBarrier` helpers return the address of a temporary (decomp matching trick); GCC passes null or stale
+  stack positions to the particle spawns.
+- Five loops with out-of-bounds writes GCC calls undefined (`-fno-aggressive-loop-optimizations` covers the loop).
+Not reviewed: 85 `maybe-uninitialized`, 28 `array-bounds`, one `stringop-overflow`.
+
+### Walkthrough: warnings fixed (same session, USA G4SE01)
+`tools/wii_patch.py` patches build copies only: returns for the functions that ran off their end (unused stubs trap),
+storage for the barrier's returned temporaries. The port adds `-fstack-reuse=none -fno-aggressive-loop-optimizations`,
+and missing returns / returned local addresses are now errors. Dolphin: title screen, menus, The Coast with dialogue,
+no crash. The barrier effect and message tags were not specifically exercised. `maybe-uninitialized`, `array-bounds`
+and `stringop-overflow` warnings are still unreviewed. The out-of-bounds writes themselves remain, as in the original.

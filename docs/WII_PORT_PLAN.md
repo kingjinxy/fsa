@@ -107,6 +107,11 @@ play exactly like the original; 4:3 must stay unchanged.
 - Left: the Wii's 16:9 setting switches it (`CONF_GetAspectRatio`); HUD, menus, movies, fades; light/reflection
   matrices; culling; rooms narrower than the view.
 
+**GameCube version:** the camera fix could also be a Gecko code for the original game (USA `G4SE01`): replace
+`bl GXSetProjection` at `0x8030E084` (in `loadGXState_8030DFE8`) with code that changes `m[0][0]` and `m[0][3]` of the
+matrix in r3 as above, calls it and restores both. HUD and menus would still stretch; the display must be set to 16:9
+by hand. Not written or tested.
+
 ## Disc files (2026-12-22)
 
 The user extracts their own disc (`dolphin-tool extract`) and copies `sys/` and `files/` into `fsa/` on SD or USB
