@@ -29,11 +29,12 @@ compile src/JSystem "$out/srcjsystem" src/JSystem "$(echo "$units" | sed -n 's|^
   -Isrc/PowerPC_EABI_Support/Runtime/Inc -idirafter libs/sdk/include -Ibuild/G4SE01/include -ffp-contract=off
 # The shims. card_shim.c, sdk_code.c and the SDK's Padclamp.c and OSAlloc.c use the SDK's headers; the others libogc's.
 mkdir -p "$out/shim"
-for f in src/wii/*.c libs/sdk/dolphin/pad/Padclamp.c libs/sdk/dolphin/os/OSAlloc.c libs/sdk/dolphin/gd/GDBase.c libs/sdk/dolphin/gd/GDGeometry.c libs/sdk/dolphin/dsp/dsp.c libs/sdk/dolphin/dsp/dsp_task.c libs/sdk/dolphin/dsp/dsp_debug.c; do
+for f in src/wii/*.c libs/sdk/dolphin/pad/Padclamp.c libs/sdk/dolphin/os/OSAlloc.c libs/sdk/dolphin/gd/GDBase.c libs/sdk/dolphin/gd/GDGeometry.c libs/sdk/dolphin/dsp/dsp.c libs/sdk/dolphin/dsp/dsp_task.c libs/sdk/dolphin/dsp/dsp_debug.c libs/sdk/dolphin/gba/*.c; do
   inc="-I$DEVKITPRO/libogc/include -Iinclude"
-  case $f in *card_shim.c|*dvd_shim.c|*sdk_code.c|*Padclamp.c|*OSAlloc.c|*/gd/*.c|*/dsp/*.c)
+  case $f in *card_shim.c|*dvd_shim.c|*sdk_code.c|*Padclamp.c|*OSAlloc.c|*/gd/*.c|*/dsp/*.c|*/gba/*.c)
     inc="-Ilibs/sdk/include -Iinclude"
     case $f in *card_shim.c|*dvd_shim.c) ;; *) false;; esac || inc="$inc -Ilibs/sdk/msl_include -std=gnu17";; esac
+  case $f in */gba/*.c) inc="$inc -include string.h -Ibuild/G4SE01/include";; esac
   # the SDK's matrix code multiplies and adds separately (no fused contraction)
   case $f in *mtx_ps.c|*sdk_code.c) inc="$inc -ffp-contract=off";; esac
   powerpc-eabi-gcc -mrvl -DGEKKO -D__wii__ -O2 -w -fsigned-char $inc -c $f -o "$out/shim/$(basename $f .c).o" || echo "FAIL $f"

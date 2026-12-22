@@ -9,7 +9,9 @@ static OSThread mainThread;
 
 OSThread *OSGetCurrentThread(void) {
     KThread *k = KThreadGetSelf();
-    return k->user ? (OSThread *)k->user : &mainThread;
+    if (k->user) return (OSThread *)k->user;
+    mainThread.kt = k;
+    return &mainThread;
 }
 
 static sptr threadMain(void *arg) {
@@ -28,6 +30,7 @@ BOOL OSCreateThread(OSThread *t, OSThreadStartFunction func, void *param, void *
     t->prio = prio;
     t->attr = attr;
     t->qnext = 0;
+    t->kt = &t->k;
     KThreadPrepare(&t->k, threadMain, t, stack, KPRIO(prio));
     t->k.user = t;
     t->k.suspend = 1;
@@ -36,16 +39,16 @@ BOOL OSCreateThread(OSThread *t, OSThreadStartFunction func, void *param, void *
 
 s32 OSResumeThread(OSThread *t) {
     u32 lvl = IRQ_Disable();
-    s32 old = t->k.suspend;
-    if (old > 0) KThreadResume(&t->k); /* it takes one off the count itself */
+    s32 old = t->kt->suspend;
+    if (old > 0) KThreadResume(t->kt); /* it takes one off the count itself */
     IRQ_Restore(lvl);
     return old;
 }
 
 s32 OSSuspendThread(OSThread *t) {
     u32 lvl = IRQ_Disable();
-    s32 old = t->k.suspend;
-    KThreadSuspend(&t->k);
+    s32 old = t->kt->suspend;
+    KThreadSuspend(t->kt);
     IRQ_Restore(lvl);
     return old;
 }
@@ -81,7 +84,7 @@ void OSSleepThread(OSThreadQueue *q) {
     while (*p) p = &(*p)->qnext;
     *p = self;
     self->qnext = 0;
-    KThreadSuspend(&self->k);
+    KThreadSuspend(self->kt);
     IRQ_Restore(lvl);
 }
 
@@ -92,7 +95,7 @@ void OSWakeupThread(OSThreadQueue *q) {
     while (t) {
         OSThread *next = t->qnext;
         t->qnext = 0;
-        KThreadResume(&t->k);
+        KThreadResume(t->kt);
         t = next;
     }
     IRQ_Restore(lvl);

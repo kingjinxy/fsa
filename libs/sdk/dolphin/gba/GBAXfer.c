@@ -1,7 +1,15 @@
 #include "dolphin/GBAPriv.h"
 #include <dolphin/os/OSSerial.h>
+#ifndef __MWERKS__
+BOOL SITransfer(s32 chan, void* out, u32 outLen, void* in, u32 inLen, void (*cb)(s32, u32, OSContext*), OSTime delay);
+u32 SIGetTypeAsync(s32 chan, void (*cb)(s32, u32));
+void __OSReschedule(void);
+#endif
 
-static void __GBAHandler(s32 chan, u32 error, OSContext* context) {
+#ifdef __MWERKS__
+static
+#endif
+void __GBAHandler(s32 chan, u32 error, OSContext* context) {
     GBAControl* gba;
     GBATransferCallback proc;
     GBACallback callback;

@@ -15,6 +15,7 @@ typedef void *(*OSThreadStartFunction)(void *);
 
 struct OSThread {
     KThread k; /* first, so a KThread* is an OSThread* */
+    KThread *kt; /* &k, except for the main thread, which the kernel already had */
     OSThread *qnext;
     OSThreadStartFunction func;
     void *param;

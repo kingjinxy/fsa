@@ -1,20 +1,19 @@
 # What a Wii link still lacks (2026-12-22)
 
 Build: USA `G4SE01`. All 528 game units and all 200 JSystem files `configure.py` builds compile with devkitPPC.
-**4881 undefined names, 50 unresolved: 39 C and 11 C++.** Nothing has been linked.
+**4902 undefined names, 44 unresolved: 33 C and 11 C++.** Nothing has been linked.
 
 ```sh
 tools/wii_compile_check.sh out
 python3 -I tools/wii_unresolved.py out out/jsystem out/srcjsystem out/shim --out out/unresolved
 ```
 
-## C (39)
+## C (33)
 
 | Area | n | What | Plan |
 |---|---|---|---|
 | `lbl_`/`fn_` and other data | ~50 | owned by split units with no source here | from the dtk splits in the real link |
 | GX | 2 | `GXDrawSphere1`, `GXSetZScaleOffset` | need GX internals |
-| GBA | 6 | `GBAInit/Reset/GetStatus/Read/Write/JoyBoot` | per-slot backends (`DS_CLIENT_DESIGN.md`) |
 | MSL | 2 | `__files`, `__lower_map` | newlib equivalents differ; resolve at the call sites |
 
 ## C++ (11)

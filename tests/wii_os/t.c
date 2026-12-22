@@ -30,6 +30,14 @@ static void *worker(void *p) {
 	return p;
 }
 
+static OSThreadQueue mainq;
+static volatile int woke;
+static void *waker(void *p) {
+	woke = 1;
+	OSWakeupThread(&mainq);
+	return p;
+}
+
 // A higher-priority worker runs as soon as it can, so each step is visible on return.
 static void threads(void) {
 	static OSThread t;
@@ -55,6 +63,17 @@ static void threads(void) {
 	CHECK(OSJoinThread(&t, &ret) && ret == (void *)7);
 	OSMessage m;
 	CHECK(!OSReceiveMessage(&mq, &m, OS_MESSAGE_NOBLOCK));
+
+	// the main thread sleeps too (the SDK's synchronous calls do): a lower-priority thread wakes it
+	static OSThread w;
+	OSInitThreadQueue(&mainq);
+	OSCreateThread(&w, waker, 0, st + sizeof st, sizeof st, 20, 0);
+	OSResumeThread(&w);
+	CHECK(!woke);
+	BOOL level = OSDisableInterrupts();
+	while (!woke) OSSleepThread(&mainq);
+	OSRestoreInterrupts(level);
+	CHECK(woke && OSJoinThread(&w, &ret));
 }
 
 int main(void) {

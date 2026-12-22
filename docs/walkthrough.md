@@ -401,3 +401,12 @@ the movies' audio is laid out at 32028.5 Hz. No code changed.
 `sDacRate` 32000 on Wii and movie-audio resampler (host test). DSP task code from the SDK built in; JAudio `.c` as C++.
 Unresolved names 63 -> 50. `tests/wii_dsp`: the game's DSP program boots in Dolphin LLE and plays PCM16 and ADPCM from MEM2.
 Older tests (os, time, power, relaunch, aram) still pass. Found: renames are not applied at compile time, needed at link.
+
+### Walkthrough: GBA link
+The SDK's GBA library is built unchanged (one `static` guarded), with `src/wii/gba_si.c` adapting `SITransfer` to libogc's
+serial driver. Unresolved names 48 -> 44. `tests/wii_gba` with a fake GBA on Dolphin's TCP link: status, reset, and a
+program upload whose 4092 checked bytes decrypt exactly (DSP key step run in LLE). Ends in UNKNOWN_STATE because the fake
+does not answer the final check. Found and fixed: `OSSleepThread` on the main thread suspended a dummy record.
+Dolphin's built-in GBA: 2503 needs a BIOS file; mGBA's substitute BIOS has no MultiBoot code and does not appear on the
+port; the `ps2tools` `gba_bios.bin` is not Nintendo's. A real BIOS dump is needed for that test. Not run on hardware, and
+not yet with JAudio's task running alongside the key step.

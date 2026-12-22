@@ -812,3 +812,25 @@ Yes
 ## Claude
 Committing the audio work and pushing to the fork.
 - tool `Bash`: content check, commit, push
+
+## User
+Let's do the GBA link
+
+## Claude
+Built the SDK GBA library with a serial adapter; wrote a fake GBA for Dolphin (test run interrupted by the user).
+- tool `Bash`: GBA sources, adapter, tests/wii_gba
+
+## User
+Doesn't Dolphin have built in GBAs for this purpose? / check the gba_bios.bin in ps2tools / Can you try with mGBA's built in BIOS?
+
+## Claude
+The built-in GBA needs a real BIOS; the ps2tools file is a replacement and mGBA's has no boot code. Fixed a main-thread sleep bug; the fake-GBA upload now matches byte for byte.
+- tool `Bash`: check BIOS files, Dolphin and mGBA sources on GitHub, run tests, docs
+
+## User
+Let's set aside the GBA for now. Remind me later to dump the BIOS. Commit and push
+
+## Claude
+Saved the reminder; committing the GBA work and pushing to the fork.
+- tool `Write`: memory note
+- tool `Bash`: content check, commit, push
