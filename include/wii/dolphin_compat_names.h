@@ -165,7 +165,6 @@
 #define OSGetLanguage SYS_GetLanguage
 #define OSGetSoundMode SYS_GetSoundMode
 #define OSGetWirelessID SYS_GetWirelessID
-#define OSInit SYS_Init
 #define OSProtectRange SYS_ProtectRange
 #define OSReport SYS_Report
 #define OSSetArenaHi SYS_SetArenaHi

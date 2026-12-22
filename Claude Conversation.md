@@ -932,3 +932,18 @@ Yes
 ## Claude
 Committing and pushing, then applying the renames and attempting the first link.
 - tool `Bash`: commit, push, link script
+
+- tool `Bash`: build the renames and link script, link, boot in Dolphin and debug the crash
+- tool `Edit`: give the shim OSThread the SDK size and layout
+- tool `Read`: view a dumped frame (the game's disc-error screen)
+- tool `Bash`: line-number check, walkthrough and this log
+
+First link and boot done: the game runs in Dolphin up to its own disc-error screen (no game files yet). Asked whether to commit and push.
+
+## User
+
+Yes. How difficult would it be to make a Wii ISO to load from? We could use RVZ to save space, too
+
+## Claude
+
+- tool `Bash`: commit and push the link/boot work, check notes on disc images

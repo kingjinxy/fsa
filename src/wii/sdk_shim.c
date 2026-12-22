@@ -194,3 +194,6 @@ void PADSetAnalogMode(u32 mode) { (void)mode; }
 u32 __OSFpscrEnableBits;
 /* MSL's float.h / math.h constants. */
 const u32 __float_nan = 0x7FFFFFFF, __float_huge = 0x7F800000, __float_max = 0x7F7FFFFF, __float_epsilon = 0x34000000;
+
+/* libogc's start-up has done everything before main(). */
+void OSInit(void) {}

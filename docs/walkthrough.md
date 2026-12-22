@@ -468,3 +468,19 @@ Unresolved names 44 -> 15 (4 C, 11 C++).
 `gx_shim.c` (`GXSetViewport`/`GXSetZScaleOffset`), `__lower_map` from `main.dol`, two GCC-only header fixes (MSL stderr,
 the JAU singleton macro), `JASWaveBank.cpp` added to the port's compile list. Unresolved names 15 -> 0; `ninja` still SHA-1
 OK. Not tested: the sphere and depth-range code (need drawing). Still a by-name check only; no link yet.
+
+## DATE: 2026-12-22 12:41:18 | SESSION: 367381c2-92e3-45b1-874d-08b36eba0f10
+
+### Walkthrough: first link and boot (USA G4SE01)
+`tools/wii_link.sh <objdir>` applies the SDK renames with `objcopy` (skipping names our objects define themselves,
+aliasing two names that map to one target) and links `fsa.elf`/`fsa.dol`. `src/wii/main.c` is the port's entry point;
+`OSInit` is now a no-op shim because libogc start-up already ran. First boot crashed: the shim's `OSThread` was 1296
+bytes against the game's 792 and overran the heap. It now has the SDK's size and layout (`KThread` held by pointer,
+static asserts).
+
+Result, Dolphin 2503 with no SD card or game files: no crash, and the game's main loop shows its own disc-error
+screen (checked in a dumped frame). `tests/wii_os` passes. Not run on hardware.
+
+Left: the game arena is about 15.9 MiB against about 18.7 MiB on GameCube (the port builds with no -O flag; -O2 not
+tried). The dumped frame has faint dotted lines around the text rows, cause not checked. `main.c` still carries
+bring-up aids (panic register dump, watchdog thread). Booting with game files is next.

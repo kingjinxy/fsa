@@ -13,22 +13,35 @@ typedef struct OSThread OSThread;
 typedef struct OSThreadQueue { OSThread *head; } OSThreadQueue;
 typedef void *(*OSThreadStartFunction)(void *);
 
+/* The game allocates OSThread itself, with the SDK's size, and JKRThread reads stackBase and
+   stackEnd: so this has the SDK's size and places, keeps its own fields where the SDK keeps the
+   register context, and holds the kernel's much larger thread record by pointer. */
 struct OSThread {
-    KThread k; /* first, so a KThread* is an OSThread* */
-    KThread *kt; /* &k, except for the main thread, which the kernel already had */
-    OSThread *qnext;
-    OSThreadStartFunction func;
-    void *param;
-    OSPriority prio;
-    u16 attr;
-    BOOL cancelled;
-    u8 *stackBase, *stackEnd; /* as the Dolphin OSThread: base is the top */
+    union {
+        u8 context[0x2C8];
+        struct {
+            u32 magic; /* kt is ours and can be reused */
+            KThread *kt;
+            OSThread *qnext;
+            OSThreadStartFunction func;
+            void *param;
+            BOOL cancelled;
+        };
+    };
+    u16 state, attr;
+    s32 suspend;
+    OSPriority prio, base;
+    u8 sdk1[0x304 - 0x2D8];
+    u8 *stackBase, *stackEnd; /* as the SDK: base is the top */
+    u8 sdk2[0x318 - 0x30C];
 };
+_Static_assert(sizeof(struct OSThread) == 0x318 && __builtin_offsetof(struct OSThread, stackBase) == 0x304, "SDK OSThread layout");
 #define OS_THREAD_ATTR_DETACH 0x0001u
 
 typedef struct OSMutex { KRMutex m; } OSMutex;
 typedef struct OSCond { KCondVar cv; } OSCond;
 
+_Static_assert(sizeof(OSMutex) <= 0x18 && sizeof(OSCond) <= 8 && sizeof(OSThreadQueue) <= 8, "SDK sizes");
 typedef void *OSMessage;
 typedef struct OSMessageQueue {
     KMutex lock;
@@ -36,6 +49,7 @@ typedef struct OSMessageQueue {
     OSMessage *msgArray;
     s32 msgCount, firstIndex, usedCount;
 } OSMessageQueue;
+_Static_assert(sizeof(OSMessageQueue) <= 0x20, "SDK size");
 #define OS_MESSAGE_NOBLOCK 0
 #define OS_MESSAGE_BLOCK 1
 
@@ -111,6 +125,7 @@ struct OSAlarm {
     OSAlarmHandler handler;
     u32 tag;
 };
+_Static_assert(sizeof(OSAlarm) <= 0x28, "SDK size");
 void OSCreateAlarm(OSAlarm *a);
 void OSSetAlarm(OSAlarm *a, OSTime tick, OSAlarmHandler handler);
 void OSSetAbsAlarm(OSAlarm *a, OSTime time, OSAlarmHandler handler);

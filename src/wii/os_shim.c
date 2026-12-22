@@ -1,8 +1,10 @@
+#include <malloc.h>
 #include <stdlib.h>
 #include <ogc/system.h>
 #include <wii/os_shim.h>
 
 static OSThread mainThread;
+#define THREAD_MAGIC 0x54485244u /* "THRD" */
 
 /* OS priority 0..31 -> kernel 0..0x7c; the kernel's main thread is 0x3f. */
 #define KPRIO(p) ((p) * 4)
@@ -30,10 +32,14 @@ BOOL OSCreateThread(OSThread *t, OSThreadStartFunction func, void *param, void *
     t->prio = prio;
     t->attr = attr;
     t->qnext = 0;
-    t->kt = &t->k;
-    KThreadPrepare(&t->k, threadMain, t, stack, KPRIO(prio));
-    t->k.user = t;
-    t->k.suspend = 1;
+    if (t->magic != THREAD_MAGIC || !t->kt) { /* a record reused after its thread ended keeps its kernel thread */
+        t->kt = memalign(32, sizeof(KThread));
+        if (!t->kt) return FALSE;
+        t->magic = THREAD_MAGIC;
+    }
+    KThreadPrepare(t->kt, threadMain, t, stack, KPRIO(prio));
+    t->kt->user = t;
+    t->kt->suspend = 1;
     return TRUE;
 }
 
@@ -56,11 +62,11 @@ s32 OSSuspendThread(OSThread *t) {
 void OSYieldThread(void) { KThreadYield(); }
 void OSExitThread(void *val) { KThreadExit((sptr)val); }
 BOOL OSJoinThread(OSThread *t, void **val) {
-    sptr rc = KThreadJoin(&t->k);
+    sptr rc = KThreadJoin(t->kt);
     if (val) *val = (void *)rc;
     return TRUE;
 }
-BOOL OSIsThreadTerminated(OSThread *t) { return t->cancelled || t->k.state == KTHR_STATE_FINISHED; }
+BOOL OSIsThreadTerminated(OSThread *t) { return t->cancelled || t->kt->state == KTHR_STATE_FINISHED; }
 
 void OSDetachThread(OSThread *t) { t->attr |= OS_THREAD_ATTR_DETACH; }
 
