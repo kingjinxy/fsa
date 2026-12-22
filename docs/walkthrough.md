@@ -317,3 +317,29 @@ Left: `act_ganon` (template line 328), `thp_read_thread` (`#error`), `tu_80400DC
 Added `typename` to the `JASThreadingModel::SingleThreaded<...>::Lock(*this)` statements in `JASHeapCtrl.h` (GCC needs it for a
 dependent type). `actor_sound_obj` and `audio_mgr` now compile; 525 of 528 game units compile for the Wii. MWCC not rebuilt.
 Left: `act_ganon`, `thp_read_thread`, `tu_80400DC4`.
+
+### Walkthrough: the last three failing units
+`act_ganon`: GCC wants one `template <>` for the TVec3f ctor specialization; MWCC keeps two (`#ifdef __MWERKS__`).
+`tu_80400DC4`: new `tools/wii_extract.py` writes config.yml's blobs from `orig/sys/main.dol` into `build/G4SE01/include`.
+527 of 528 game units compile. Left: `thp_read_thread`, which includes SDK `THPDec.c`: its IDCT and Huffman decoders are MWCC
+`asm` blocks (paired singles) with `#error "needs portable body"` for other compilers. Options not yet chosen: rewrite as GCC
+inline asm, write C decoders, or link an MWCC-built object.
+
+### Walkthrough: THP decoder, IDCT in GCC inline asm
+Added GCC versions of the four IDCT `asm` blocks and the GQR5/6 setup in `libs/sdk/dolphin/thp/THPDec.c` (MWCC text untouched).
+Converted by script, instruction order kept, registers fixed, constants duplicated into both paired-single halves. They assemble
+(checked with the `#error` lines stripped in a scratch copy); not run or compared yet. tuxedo's lazy FPU switch saves both
+paired-single halves, so preemption is safe. Left: the Huffman decoder blocks (the file still stops at their `#error`), then a
+test that runs the original decoder from `main.dol` against ours on the game's movie frames and compares bytes.
+
+### Walkthrough: THP Huffman decoder in C
+`THPDec.c` now has plain C for non-MWCC compilers in place of the Huffman `asm` (bit reader, table decode, Y/U/V blocks); the
+MWCC code is kept. All 528 game units now compile for the Wii. Compiles only: no decode has been run. Next: the comparison test
+against the original decoder from `main.dol`, and check libogc's locked cache (`LCQueueWait`, `LCStoreData`).
+
+### Walkthrough: THP comparison test
+`tests/wii_thp/run.sh workdir movie.thp...` loads `orig/sys/main.dol` at its own addresses in headless Dolphin and decodes each frame
+with the original `THPVideoDecode` (0x8042DA54, USA) and ours, comparing return values and the whole Y/U/V output.
+All three movies (608x448, 7,511 frames): 0 frames differ. Control: cc4 changed to 1.4143 gives 252 of 258 title frames bad.
+Limits: Dolphin only; ours built as C at -O2 (the game build includes it in a C++ unit); other decoder sizes (512x448, 640x480)
+not exercised. The port still needs `DCZeroRange` and `PPCMfhid2` (libogc has neither; the test defines them).

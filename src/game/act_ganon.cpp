@@ -325,7 +325,10 @@ void copyVec3_80196D70(JGeometry::TVec3f* dst, const JGeometry::TVec3f* src) {
 
 // The unit's own copy of the TVec3<f32>(x, y, z) ctor: a non-inline explicit specialization
 // is emitted here, at its source position (an implicit instance would follow update).
-template <> template <> JGeometry::TVec3f::TVec3(f32 x, f32 y, f32 z) {
+#ifdef __MWERKS__
+template <>
+#endif
+template <> JGeometry::TVec3f::TVec3(f32 x, f32 y, f32 z) {
     set(x, y, z);
 }
 

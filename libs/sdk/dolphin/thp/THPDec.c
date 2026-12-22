@@ -415,9 +415,7 @@ static inline void __THPGQRSetup(void)
 		mfspr   tmp2, GQR6;
 	}
 #else
-	// No GQRs off the Gekko.
-	tmp1 = 0;
-	tmp2 = 0;
+	asm volatile("mfspr %0,917\n\tmfspr %1,918" : "=r"(tmp1), "=r"(tmp2));
 #endif // clang-format on
 
 	__THPOldGQR5 = tmp1;
@@ -433,8 +431,8 @@ static inline void __THPGQRSetup(void)
 		mtspr   GQR6, r3
 	}
 #else
-	// No GQRs off the Gekko. The IDCT code that relies on GQR5 = s16 and
-	// GQR6 = u8 with scale -3 (stores divide by 8) has no portable body yet.
+	// GQR5 = s16; GQR6 = u8 with scale -3 (stores divide by 8).
+	asm volatile("mtspr 917,%0\n\tmtspr 918,%1" : : "r"(0x00070007), "r"(0x3D043D04));
 #endif // clang-format on
 }
 
@@ -450,7 +448,7 @@ static inline void __THPGQRRestore(void)
 		mtspr   GQR6, tmp2;
 	}
 #else
-	// No GQRs off the Gekko: nothing to restore.
+	asm volatile("mtspr 917,%0\n\tmtspr 918,%1" : : "r"(tmp1), "r"(tmp2));
 #endif // clang-format on
 }
 
@@ -724,7 +722,170 @@ inline void __THPInverseDCTNoYPos(register THPCoeff* in, register u32 xPos)
 		_loopEnd:
 		}
 	#else
-	#error "needs portable body"
+		asm volatile(
+		    "mr 5,%[in]\n"
+		    "mr 7,%[q]\n"
+		    "mr 8,%[ws]\n"
+		    "fmr 24,%[cc4]\n"
+		    "ps_merge00 24,24,24\n"
+		    "fmr 25,%[cc2]\n"
+		    "ps_merge00 25,25,25\n"
+		    "fmr 26,%[cc2c6s]\n"
+		    "ps_merge00 26,26,26\n"
+		    "fmr 27,%[cc2c6a]\n"
+		    "ps_merge00 27,27,27\n"
+		    "li 4, 8\n"
+		    "mtctr 4\n"
+		    "_loopHead0_%=:\n"
+		    "psq_l 10, 0(5), 0, 5\n"
+		    "psq_l 11, 0(7), 0, 0\n"
+		    "lwz 11, 12(5)\n"
+		    "lwz 3, 8(5)\n"
+		    "ps_mul 10, 10, 11\n"
+		    "lwz 12, 4(5)\n"
+		    "lhz 4, 2(5)\n"
+		    "or. 11, 11, 3\n"
+		    "_loopHead1_%=:\n"
+		    "cmpwi 11, 0\n"
+		    "bne _regularIDCT_%=\n"
+		    "ps_merge00 0, 10, 10\n"
+		    "cmpwi 12, 0\n"
+		    "psq_st 0, 8(8), 0, 0\n"
+		    "bne _halfIDCT_%=\n"
+		    "psq_st 0, 16(8), 0, 0\n"
+		    "cmpwi 4, 0\n"
+		    "psq_st 0, 24(8), 0, 0\n"
+		    "bne _quarterIDCT_%=\n"
+		    "addi 7, 7, 8*4\n"
+		    "psq_stu 0, 32(8), 0, 0\n"
+		    "addi 5, 5, 8*2\n"
+		    "bdnz _loopHead0_%=\n"
+		    "b _loopEnd_%=\n"
+		    "_quarterIDCT_%=:\n"
+		    "addi 5, 5, 8*2\n"
+		    "ps_msub 2, 10, 25, 10\n"
+		    "addi 7, 7, 8*4\n"
+		    "ps_merge00 9, 10, 10\n"
+		    "lwz 12, 4(5)\n"
+		    "ps_sub 1, 25, 26\n"
+		    "ps_msub 3, 10, 24, 2\n"
+		    "lhz 4, 2(5)\n"
+		    "ps_merge11 5, 10, 2\n"
+		    "psq_l 11, 0(7), 0, 0\n"
+		    "ps_nmsub 4, 10, 1, 3\n"
+		    "ps_add 7, 9, 5\n"
+		    "psq_l 10, 0(5), 0, 5\n"
+		    "ps_merge11 6, 3, 4\n"
+		    "ps_sub 5, 9, 5\n"
+		    "lwz 11, 12(5)\n"
+		    "ps_add 8, 9, 6\n"
+		    "lwz 3, 8(5)\n"
+		    "ps_sub 6, 9, 6\n"
+		    "psq_stu 7, 8(8), 0, 0\n"
+		    "ps_merge10 6, 6, 6\n"
+		    "psq_stu 8, 8(8), 0, 0\n"
+		    "ps_merge10 5, 5, 5\n"
+		    "or 11, 11, 3\n"
+		    "psq_stu 6, 8(8), 0, 0\n"
+		    "ps_mul 10, 10, 11\n"
+		    "psq_stu 5, 8(8), 0, 0\n"
+		    "bdnz _loopHead1_%=\n"
+		    "b _loopEnd_%=\n"
+		    "_halfIDCT_%=:\n"
+		    "psq_l 1, 4(5), 0, 5\n"
+		    "psq_l 9, 8(7), 0, 0\n"
+		    "addi 5, 5, 8*2\n"
+		    "ps_mul 1, 1, 9\n"
+		    "addi 7, 7, 8*4\n"
+		    "ps_sub 3, 10, 1\n"
+		    "ps_add 2, 10, 1\n"
+		    "lwz 11, 12(5)\n"
+		    "ps_madd 4, 1, 24, 3\n"
+		    "ps_nmsub 5, 1, 24, 2\n"
+		    "ps_mul 8, 3, 25\n"
+		    "ps_merge00 4, 2, 4\n"
+		    "lwz 3, 8(5)\n"
+		    "ps_nmsub 6, 1, 27, 8\n"
+		    "ps_merge00 5, 5, 3\n"
+		    "lwz 12, 4(5)\n"
+		    "ps_sub 6, 6, 2\n"
+		    "ps_nmsub 7, 10, 26, 8\n"
+		    "lhz 4, 2(5)\n"
+		    "ps_merge11 2, 2, 6\n"
+		    "ps_msub 8, 3, 24, 6\n"
+		    "psq_l 10, 0(5), 0, 5\n"
+		    "ps_add 9, 4, 2\n"
+		    "ps_sub 7, 7, 8\n"
+		    "psq_l 11, 0(7), 0, 0\n"
+		    "ps_merge11 3, 8, 7\n"
+		    "ps_sub 4, 4, 2\n"
+		    "psq_stu 9, 8(8), 0, 0\n"
+		    "ps_add 0, 5, 3\n"
+		    "ps_sub 1, 5, 3\n"
+		    "or 11, 11, 3\n"
+		    "psq_stu 0, 8(8), 0, 0\n"
+		    "ps_merge10 1, 1, 1\n"
+		    "ps_merge10 4, 4, 4\n"
+		    "psq_stu 1, 8(8), 0, 0\n"
+		    "ps_mul 10, 10, 11\n"
+		    "psq_stu 4, 8(8), 0, 0\n"
+		    "bdnz _loopHead1_%=\n"
+		    "b _loopEnd_%=\n"
+		    "_regularIDCT_%=:\n"
+		    "psq_l 9, 4(5), 0, 5\n"
+		    "psq_l 5, 8(7), 0, 0\n"
+		    "ps_mul 9, 9, 5\n"
+		    "psq_l 2, 8(5), 0, 5\n"
+		    "psq_l 6, 16(7), 0, 0\n"
+		    "ps_merge01 0, 10, 9\n"
+		    "psq_l 3, 12(5), 0, 5\n"
+		    "ps_merge01 1, 9, 10\n"
+		    "psq_l 7, 24(7), 0, 0\n"
+		    "addi 5, 5, 8*2\n"
+		    "ps_madd 4, 2, 6, 0\n"
+		    "ps_nmsub 5, 2, 6, 0\n"
+		    "ps_madd 6, 3, 7, 1\n"
+		    "ps_nmsub 7, 3, 7, 1\n"
+		    "addi 7, 7, 8*4\n"
+		    "ps_add 0, 4, 6\n"
+		    "ps_sub 3, 4, 6\n"
+		    "ps_msub 2, 7, 24, 6\n"
+		    "lwz 11, 12(5)\n"
+		    "ps_sub 8, 7, 5\n"
+		    "ps_add 1, 5, 2\n"
+		    "ps_sub 2, 5, 2\n"
+		    "ps_mul 8, 8, 25\n"
+		    "lwz 3, 8(5)\n"
+		    "ps_merge00 1, 0, 1\n"
+		    "ps_nmsub 6, 5, 27, 8\n"
+		    "ps_msub 4, 7, 26, 8\n"
+		    "lwz 12, 4(5)\n"
+		    "ps_sub 6, 6, 0\n"
+		    "ps_merge00 2, 2, 3\n"
+		    "lhz 4, 2(5)\n"
+		    "ps_madd 5, 3, 24, 6\n"
+		    "ps_merge11 7, 0, 6\n"
+		    "psq_l 10, 0(5), 0, 5\n"
+		    "ps_sub 4, 4, 5\n"
+		    "ps_add 3, 1, 7\n"
+		    "psq_l 11, 0(7), 0, 0\n"
+		    "ps_merge11 4, 5, 4\n"
+		    "ps_sub 0, 1, 7\n"
+		    "ps_mul 10, 10, 11\n"
+		    "ps_add 5, 2, 4\n"
+		    "ps_sub 6, 2, 4\n"
+		    "ps_merge10 5, 5, 5\n"
+		    "psq_stu 3, 8(8), 0, 0\n"
+		    "ps_merge10 0, 0, 0\n"
+		    "psq_stu 6, 8(8), 0, 0\n"
+		    "psq_stu 5, 8(8), 0, 0\n"
+		    "or 11, 11, 3\n"
+		    "psq_stu 0, 8(8), 0, 0\n"
+		    "bdnz _loopHead1_%=\n"
+		    "_loopEnd_%=:\n"
+		    :
+		    : [in] "r"(in), [q] "r"(q), [ws] "r"(ws), [cc4] "f"(cc4), [cc2] "f"(cc2), [cc2c6s] "f"(cc2c6s), [cc2c6a] "f"(cc2c6a)
+		    : "r3", "r4", "r5", "r6", "r7", "r8", "r9", "r10", "r11", "r12", "r14", "r15", "r16", "r17", "fr0", "fr1", "fr2", "fr3", "fr4", "fr5", "fr6", "fr7", "fr8", "fr9", "fr10", "fr11", "fr12", "fr13", "fr20", "fr21", "fr22", "fr23", "fr24", "fr25", "fr26", "fr27", "fr28", "ctr", "cr0", "memory");
 	#endif // clang-format on
 	}
 
@@ -853,7 +1014,135 @@ inline void __THPInverseDCTNoYPos(register THPCoeff* in, register u32 xPos)
 			psq_st      tmp21, 8(out1), 0, 6
 		}
 	#else
-	#error "needs portable body"
+		asm volatile(
+		    "mr 6,%[xPos]\n"
+		    "mr 8,%[ws]\n"
+		    "mr 9,%[obase]\n"
+		    "mr 10,%[wid]\n"
+		    "fmr 24,%[cc4]\n"
+		    "ps_merge00 24,24,24\n"
+		    "fmr 25,%[cc2]\n"
+		    "ps_merge00 25,25,25\n"
+		    "fmr 26,%[cc2c6s]\n"
+		    "ps_merge00 26,26,26\n"
+		    "fmr 27,%[cc2c6a]\n"
+		    "ps_merge00 27,27,27\n"
+		    "fmr 28,%[bias]\n"
+		    "ps_merge00 28,28,28\n"
+		    "psq_l 10, 8*0*4(8), 0, 0\n"
+		    "slwi 6, 6, 2\n"
+		    "psq_l 11, 8*4*4(8), 0, 0\n"
+		    "slwi 15, 10, 2\n"
+		    "psq_l 12, 8*2*4(8), 0, 0\n"
+		    "mr 14, 6\n"
+		    "ps_add 6, 10, 11\n"
+		    "psq_l 13, 8*6*4(8), 0, 0\n"
+		    "ps_sub 8, 10, 11\n"
+		    "add 15, 14, 15\n"
+		    "ps_add 6, 6, 28\n"
+		    "li 11, 3\n"
+		    "ps_add 7, 12, 13\n"
+		    "add 16, 9, 14\n"
+		    "ps_sub 9, 12, 13\n"
+		    "ps_add 0, 6, 7\n"
+		    "add 17, 9, 15\n"
+		    "ps_add 8, 8, 28\n"
+		    "mtctr 11\n"
+		    "_loopHead10_%=:\n"
+		    "psq_l 4, 8*1*4(8), 0, 0\n"
+		    "ps_msub 9, 9, 24, 7\n"
+		    "psq_l 5, 8*3*4(8), 0, 0\n"
+		    "ps_sub 3, 6, 7\n"
+		    "ps_add 1, 8, 9\n"
+		    "psq_l 6, 8*5*4(8), 0, 0\n"
+		    "ps_sub 2, 8, 9\n"
+		    "psq_l 7, 8*7*4(8), 0, 0\n"
+		    "ps_add 8, 6, 5\n"
+		    "ps_sub 6, 6, 5\n"
+		    "addi 8, 8, 2*4\n"
+		    "ps_add 9, 4, 7\n"
+		    "ps_sub 4, 4, 7\n"
+		    "psq_l 10, 8*0*4(8), 0, 0\n"
+		    "ps_add 7, 9, 8\n"
+		    "ps_sub 5, 9, 8\n"
+		    "ps_add 8, 6, 4\n"
+		    "psq_l 11, 8*4*4(8), 0, 0\n"
+		    "ps_add 9, 0, 7\n"
+		    "ps_mul 8, 8, 25\n"
+		    "psq_l 12, 8*2*4(8), 0, 0\n"
+		    "ps_sub 23, 0, 7\n"
+		    "ps_madd 6, 6, 27, 8\n"
+		    "psq_l 13, 8*6*4(8), 0, 0\n"
+		    "ps_sub 6, 6, 7\n"
+		    "addi 14, 14, 2*1\n"
+		    "psq_st 9, 0(16), 0, 6\n"
+		    "ps_msub 4, 4, 26, 8\n"
+		    "ps_add 9, 1, 6\n"
+		    "ps_msub 5, 5, 24, 6\n"
+		    "ps_sub 22, 1, 6\n"
+		    "psq_st 9, 8(16), 0, 6\n"
+		    "ps_add 8, 2, 5\n"
+		    "ps_add 4, 4, 5\n"
+		    "psq_st 8, 16(16), 0, 6\n"
+		    "addi 15, 15, 2*1\n"
+		    "ps_sub 9, 3, 4\n"
+		    "ps_add 20, 3, 4\n"
+		    "psq_st 9, 24(16), 0, 6\n"
+		    "ps_sub 21, 2, 5\n"
+		    "ps_add 6, 10, 11\n"
+		    "psq_st 20, 0(17), 0, 6\n"
+		    "ps_sub 8, 10, 11\n"
+		    "ps_add 6, 6, 28\n"
+		    "psq_st 21, 8(17), 0, 6\n"
+		    "ps_add 7, 12, 13\n"
+		    "ps_sub 9, 12, 13\n"
+		    "psq_st 22, 16(17), 0, 6\n"
+		    "add 16, 9, 14\n"
+		    "ps_add 0, 6, 7\n"
+		    "psq_st 23, 24(17), 0, 6\n"
+		    "ps_add 8, 8, 28\n"
+		    "add 17, 9, 15\n"
+		    "bdnz _loopHead10_%=\n"
+		    "psq_l 4, 8*1*4(8), 0, 0\n"
+		    "ps_msub 9, 9, 24, 7\n"
+		    "psq_l 5, 8*3*4(8), 0, 0\n"
+		    "ps_sub 3, 6, 7\n"
+		    "ps_add 1, 8, 9\n"
+		    "psq_l 6, 8*5*4(8), 0, 0\n"
+		    "ps_sub 2, 8, 9\n"
+		    "psq_l 7, 8*7*4(8), 0, 0\n"
+		    "ps_add 8, 6, 5\n"
+		    "ps_sub 6, 6, 5\n"
+		    "ps_add 9, 4, 7\n"
+		    "ps_sub 4, 4, 7\n"
+		    "ps_add 7, 9, 8\n"
+		    "ps_sub 5, 9, 8\n"
+		    "ps_add 8, 6, 4\n"
+		    "ps_add 9, 0, 7\n"
+		    "ps_mul 8, 8, 25\n"
+		    "ps_sub 23, 0, 7\n"
+		    "ps_madd 6, 6, 27, 8\n"
+		    "psq_st 9, 0(16), 0, 6\n"
+		    "ps_sub 6, 6, 7\n"
+		    "ps_msub 4, 4, 26, 8\n"
+		    "psq_st 23, 24(17), 0, 6\n"
+		    "ps_add 9, 1, 6\n"
+		    "ps_msub 5, 5, 24, 6\n"
+		    "ps_sub 22, 1, 6\n"
+		    "psq_st 9, 8(16), 0, 6\n"
+		    "ps_add 8, 2, 5\n"
+		    "ps_add 4, 4, 5\n"
+		    "psq_st 22, 16(17), 0, 6\n"
+		    "psq_st 8, 16(16), 0, 6\n"
+		    "ps_sub 9, 3, 4\n"
+		    "ps_add 20, 3, 4\n"
+		    "psq_st 9, 24(16), 0, 6\n"
+		    "ps_sub 21, 2, 5\n"
+		    "psq_st 20, 0(17), 0, 6\n"
+		    "psq_st 21, 8(17), 0, 6\n"
+		    :
+		    : [xPos] "r"(xPos), [ws] "r"(ws), [obase] "r"(obase), [wid] "r"(wid), [cc4] "f"(cc4), [cc2] "f"(cc2), [cc2c6s] "f"(cc2c6s), [cc2c6a] "f"(cc2c6a), [bias] "f"(bias)
+		    : "r3", "r4", "r5", "r6", "r7", "r8", "r9", "r10", "r11", "r12", "r14", "r15", "r16", "r17", "fr0", "fr1", "fr2", "fr3", "fr4", "fr5", "fr6", "fr7", "fr8", "fr9", "fr10", "fr11", "fr12", "fr13", "fr20", "fr21", "fr22", "fr23", "fr24", "fr25", "fr26", "fr27", "fr28", "ctr", "cr0", "memory");
 	#endif // clang-format on
 	}
 }
@@ -1036,7 +1325,170 @@ inline void __THPInverseDCTY8(register THPCoeff* in, register u32 xPos)
 
 		}
 	#else
-	#error "needs portable body"
+		asm volatile(
+		    "mr 5,%[in]\n"
+		    "mr 7,%[q]\n"
+		    "mr 8,%[ws]\n"
+		    "fmr 24,%[cc4]\n"
+		    "ps_merge00 24,24,24\n"
+		    "fmr 25,%[cc2]\n"
+		    "ps_merge00 25,25,25\n"
+		    "fmr 26,%[cc2c6s]\n"
+		    "ps_merge00 26,26,26\n"
+		    "fmr 27,%[cc2c6a]\n"
+		    "ps_merge00 27,27,27\n"
+		    "li 4, 8\n"
+		    "mtctr 4\n"
+		    "_loopHead0_%=:\n"
+		    "psq_l 10, 0(5), 0, 5\n"
+		    "psq_l 11, 0(7), 0, 0\n"
+		    "lwz 11, 12(5)\n"
+		    "lwz 3, 8(5)\n"
+		    "ps_mul 10, 10, 11\n"
+		    "lwz 12, 4(5)\n"
+		    "lhz 4, 2(5)\n"
+		    "or 11, 11, 3\n"
+		    "_loopHead1_%=:\n"
+		    "cmpwi 11, 0\n"
+		    "bne _regularIDCT_%=\n"
+		    "ps_merge00 0, 10, 10\n"
+		    "cmpwi 12, 0\n"
+		    "psq_st 0, 8(8), 0, 0\n"
+		    "bne _halfIDCT_%=\n"
+		    "psq_st 0, 16(8), 0, 0\n"
+		    "cmpwi 4, 0\n"
+		    "psq_st 0, 24(8), 0, 0\n"
+		    "bne _quarterIDCT_%=\n"
+		    "addi 7, 7, 8*4\n"
+		    "psq_stu 0, 32(8), 0, 0\n"
+		    "addi 5, 5, 8*2\n"
+		    "bdnz _loopHead0_%=\n"
+		    "b _loopEnd_%=\n"
+		    "_quarterIDCT_%=:\n"
+		    "ps_msub 2, 10, 25, 10\n"
+		    "addi 5, 5, 8*2\n"
+		    "ps_merge00 9, 10, 10\n"
+		    "addi 7, 7, 8*4\n"
+		    "ps_sub 1, 25, 26\n"
+		    "lwz 12, 4(5)\n"
+		    "ps_msub 3, 10, 24, 2\n"
+		    "lhz 4, 2(5)\n"
+		    "ps_merge11 5, 10, 2\n"
+		    "psq_l 11, 0(7), 0, 0\n"
+		    "ps_nmsub 4, 10, 1, 3\n"
+		    "ps_add 7, 9, 5\n"
+		    "psq_l 10, 0(5), 0, 5\n"
+		    "ps_merge11 6, 3, 4\n"
+		    "ps_sub 5, 9, 5\n"
+		    "lwz 11, 12(5)\n"
+		    "ps_add 8, 9, 6\n"
+		    "lwz 3, 8(5)\n"
+		    "ps_sub 6, 9, 6\n"
+		    "psq_stu 7, 8(8), 0, 0\n"
+		    "ps_merge10 6, 6, 6\n"
+		    "psq_stu 8, 8(8), 0, 0\n"
+		    "ps_merge10 5, 5, 5\n"
+		    "or 11, 11, 3\n"
+		    "psq_stu 6, 8(8), 0, 0\n"
+		    "ps_mul 10, 10, 11\n"
+		    "psq_stu 5, 8(8), 0, 0\n"
+		    "bdnz _loopHead1_%=\n"
+		    "b _loopEnd_%=\n"
+		    "_halfIDCT_%=:\n"
+		    "psq_l 1, 4(5), 0, 5\n"
+		    "psq_l 9, 8(7), 0, 0\n"
+		    "addi 5, 5, 8*2\n"
+		    "ps_mul 1, 1, 9\n"
+		    "addi 7, 7, 8*4\n"
+		    "ps_sub 3, 10, 1\n"
+		    "ps_add 2, 10, 1\n"
+		    "lwz 11, 12(5)\n"
+		    "ps_madd 4, 1, 24, 3\n"
+		    "ps_nmsub 5, 1, 24, 2\n"
+		    "ps_mul 8, 3, 25\n"
+		    "ps_merge00 4, 2, 4\n"
+		    "lwz 3, 8(5)\n"
+		    "ps_nmsub 6, 1, 27, 8\n"
+		    "ps_merge00 5, 5, 3\n"
+		    "lwz 12, 4(5)\n"
+		    "ps_sub 6, 6, 2\n"
+		    "ps_nmsub 7, 10, 26, 8\n"
+		    "lhz 4, 2(5)\n"
+		    "ps_merge11 2, 2, 6\n"
+		    "ps_msub 8, 3, 24, 6\n"
+		    "psq_l 10, 0(5), 0, 5\n"
+		    "ps_add 9, 4, 2\n"
+		    "ps_sub 7, 7, 8\n"
+		    "psq_l 11, 0(7), 0, 0\n"
+		    "ps_merge11 3, 8, 7\n"
+		    "ps_sub 4, 4, 2\n"
+		    "psq_stu 9, 8(8), 0, 0\n"
+		    "ps_add 0, 5, 3\n"
+		    "ps_sub 1, 5, 3\n"
+		    "or 11, 11, 3\n"
+		    "psq_stu 0, 8(8), 0, 0\n"
+		    "ps_merge10 1, 1, 1\n"
+		    "ps_merge10 4, 4, 4\n"
+		    "psq_stu 1, 8(8), 0, 0\n"
+		    "ps_mul 10, 10, 11\n"
+		    "psq_stu 4, 8(8), 0, 0\n"
+		    "bdnz _loopHead1_%=\n"
+		    "b _loopEnd_%=\n"
+		    "_regularIDCT_%=:\n"
+		    "psq_l 9, 4(5), 0, 5\n"
+		    "psq_l 5, 8(7), 0, 0\n"
+		    "ps_mul 9, 9, 5\n"
+		    "psq_l 2, 8(5), 0, 5\n"
+		    "psq_l 6, 16(7), 0, 0\n"
+		    "ps_merge01 0, 10, 9\n"
+		    "psq_l 3, 12(5), 0, 5\n"
+		    "ps_merge01 1, 9, 10\n"
+		    "psq_l 7, 24(7), 0, 0\n"
+		    "addi 5, 5, 8*2\n"
+		    "ps_madd 4, 2, 6, 0\n"
+		    "ps_nmsub 5, 2, 6, 0\n"
+		    "ps_madd 6, 3, 7, 1\n"
+		    "ps_nmsub 7, 3, 7, 1\n"
+		    "addi 7, 7, 8*4\n"
+		    "ps_add 0, 4, 6\n"
+		    "ps_sub 3, 4, 6\n"
+		    "ps_msub 2, 7, 24, 6\n"
+		    "lwz 11, 12(5)\n"
+		    "ps_sub 8, 7, 5\n"
+		    "ps_add 1, 5, 2\n"
+		    "ps_sub 2, 5, 2\n"
+		    "ps_mul 8, 8, 25\n"
+		    "lwz 3, 8(5)\n"
+		    "ps_merge00 1, 0, 1\n"
+		    "ps_nmsub 6, 5, 27, 8\n"
+		    "ps_msub 4, 7, 26, 8\n"
+		    "lwz 12, 4(5)\n"
+		    "ps_sub 6, 6, 0\n"
+		    "ps_merge00 2, 2, 3\n"
+		    "lhz 4, 2(5)\n"
+		    "ps_madd 5, 3, 24, 6\n"
+		    "ps_merge11 7, 0, 6\n"
+		    "psq_l 10, 0(5), 0, 5\n"
+		    "ps_sub 4, 4, 5\n"
+		    "ps_add 3, 1, 7\n"
+		    "psq_l 11, 0(7), 0, 0\n"
+		    "ps_merge11 4, 5, 4\n"
+		    "ps_sub 0, 1, 7\n"
+		    "ps_mul 10, 10, 11\n"
+		    "ps_add 5, 2, 4\n"
+		    "ps_sub 6, 2, 4\n"
+		    "ps_merge10 5, 5, 5\n"
+		    "psq_stu 3, 8(8), 0, 0\n"
+		    "ps_merge10 0, 0, 0\n"
+		    "psq_stu 6, 8(8), 0, 0\n"
+		    "psq_stu 5, 8(8), 0, 0\n"
+		    "or 11, 11, 3\n"
+		    "psq_stu 0, 8(8), 0, 0\n"
+		    "bdnz _loopHead1_%=\n"
+		    "_loopEnd_%=:\n"
+		    :
+		    : [in] "r"(in), [q] "r"(q), [ws] "r"(ws), [cc4] "f"(cc4), [cc2] "f"(cc2), [cc2c6s] "f"(cc2c6s), [cc2c6a] "f"(cc2c6a)
+		    : "r3", "r4", "r5", "r6", "r7", "r8", "r9", "r10", "r11", "r12", "r14", "r15", "r16", "r17", "fr0", "fr1", "fr2", "fr3", "fr4", "fr5", "fr6", "fr7", "fr8", "fr9", "fr10", "fr11", "fr12", "fr13", "fr20", "fr21", "fr22", "fr23", "fr24", "fr25", "fr26", "fr27", "fr28", "ctr", "cr0", "memory");
 	#endif // clang-format on
 	}
 
@@ -1168,7 +1620,136 @@ inline void __THPInverseDCTY8(register THPCoeff* in, register u32 xPos)
 
 		}
 #else
-#error "needs portable body"
+		asm volatile(
+		    "mr 6,%[xPos]\n"
+		    "mr 8,%[ws]\n"
+		    "mr 9,%[obase]\n"
+		    "mr 10,%[wid]\n"
+		    "fmr 24,%[cc4]\n"
+		    "ps_merge00 24,24,24\n"
+		    "fmr 25,%[cc2]\n"
+		    "ps_merge00 25,25,25\n"
+		    "fmr 26,%[cc2c6s]\n"
+		    "ps_merge00 26,26,26\n"
+		    "fmr 27,%[cc2c6a]\n"
+		    "ps_merge00 27,27,27\n"
+		    "fmr 28,%[bias]\n"
+		    "ps_merge00 28,28,28\n"
+		    "psq_l 10, 8*0*4(8), 0, 0\n"
+		    "slwi 14, 10, 3;\n"
+		    "psq_l 11, 8*4*4(8), 0, 0\n"
+		    "slwi 6, 6, 2\n"
+		    "psq_l 12, 8*2*4(8), 0, 0\n"
+		    "slwi 15, 10, 2\n"
+		    "ps_add 6, 10, 11\n"
+		    "add 14, 14, 6\n"
+		    "psq_l 13, 8*6*4(8), 0, 0\n"
+		    "ps_sub 8, 10, 11\n"
+		    "add 15, 14, 15\n"
+		    "ps_add 6, 6, 28\n"
+		    "li 11, 3\n"
+		    "ps_add 7, 12, 13\n"
+		    "add 16, 9, 14\n"
+		    "ps_sub 9, 12, 13\n"
+		    "ps_add 0, 6, 7\n"
+		    "add 17, 9, 15\n"
+		    "ps_add 8, 8, 28\n"
+		    "mtctr 11\n"
+		    "_loopHead10_%=:\n"
+		    "psq_l 4, 8*1*4(8), 0, 0\n"
+		    "ps_msub 9, 9, 24, 7\n"
+		    "psq_l 5, 8*3*4(8), 0, 0\n"
+		    "ps_sub 3, 6, 7\n"
+		    "ps_add 1, 8, 9\n"
+		    "psq_l 6, 8*5*4(8), 0, 0\n"
+		    "ps_sub 2, 8, 9\n"
+		    "psq_l 7, 8*7*4(8), 0, 0\n"
+		    "ps_add 8, 6, 5\n"
+		    "ps_sub 6, 6, 5\n"
+		    "addi 8, 8, 2*4\n"
+		    "ps_add 9, 4, 7\n"
+		    "ps_sub 4, 4, 7\n"
+		    "psq_l 10, 8*0*4(8), 0, 0\n"
+		    "ps_add 7, 9, 8\n"
+		    "ps_sub 5, 9, 8\n"
+		    "ps_add 8, 6, 4\n"
+		    "psq_l 11, 8*4*4(8), 0, 0\n"
+		    "ps_add 9, 0, 7\n"
+		    "ps_mul 8, 8, 25\n"
+		    "psq_l 12, 8*2*4(8), 0, 0\n"
+		    "ps_sub 23, 0, 7\n"
+		    "ps_madd 6, 6, 27, 8\n"
+		    "psq_l 13, 8*6*4(8), 0, 0\n"
+		    "ps_sub 6, 6, 7\n"
+		    "addi 14, 14, 2*1\n"
+		    "psq_st 9, 0(16), 0, 6\n"
+		    "ps_msub 4, 4, 26, 8\n"
+		    "ps_add 9, 1, 6\n"
+		    "ps_msub 5, 5, 24, 6\n"
+		    "ps_sub 22, 1, 6\n"
+		    "psq_st 9, 8(16), 0, 6\n"
+		    "ps_add 8, 2, 5\n"
+		    "ps_add 4, 4, 5\n"
+		    "psq_st 8, 16(16), 0, 6\n"
+		    "addi 15, 15, 2*1\n"
+		    "ps_sub 9, 3, 4\n"
+		    "ps_add 20, 3, 4\n"
+		    "psq_st 9, 24(16), 0, 6\n"
+		    "ps_sub 21, 2, 5\n"
+		    "ps_add 6, 10, 11\n"
+		    "psq_st 20, 0(17), 0, 6\n"
+		    "ps_sub 8, 10, 11\n"
+		    "ps_add 6, 6, 28\n"
+		    "psq_st 21, 8(17), 0, 6\n"
+		    "ps_add 7, 12, 13\n"
+		    "ps_sub 9, 12, 13\n"
+		    "psq_st 22, 16(17), 0, 6\n"
+		    "add 16, 9, 14\n"
+		    "ps_add 0, 6, 7\n"
+		    "psq_st 23, 24(17), 0, 6\n"
+		    "ps_add 8, 8, 28\n"
+		    "add 17, 9, 15\n"
+		    "bdnz _loopHead10_%=\n"
+		    "psq_l 4, 8*1*4(8), 0, 0\n"
+		    "ps_msub 9, 9, 24, 7\n"
+		    "psq_l 5, 8*3*4(8), 0, 0\n"
+		    "ps_sub 3, 6, 7\n"
+		    "ps_add 1, 8, 9\n"
+		    "psq_l 6, 8*5*4(8), 0, 0\n"
+		    "ps_sub 2, 8, 9\n"
+		    "psq_l 7, 8*7*4(8), 0, 0\n"
+		    "ps_add 8, 6, 5\n"
+		    "ps_sub 6, 6, 5\n"
+		    "ps_add 9, 4, 7\n"
+		    "ps_sub 4, 4, 7\n"
+		    "ps_add 7, 9, 8\n"
+		    "ps_sub 5, 9, 8\n"
+		    "ps_add 8, 6, 4\n"
+		    "ps_add 9, 0, 7\n"
+		    "ps_mul 8, 8, 25\n"
+		    "ps_sub 23, 0, 7\n"
+		    "ps_madd 6, 6, 27, 8\n"
+		    "psq_st 9, 0(16), 0, 6\n"
+		    "ps_sub 6, 6, 7\n"
+		    "ps_msub 4, 4, 26, 8\n"
+		    "psq_st 23, 24(17), 0, 6\n"
+		    "ps_add 9, 1, 6\n"
+		    "ps_msub 5, 5, 24, 6\n"
+		    "ps_sub 22, 1, 6\n"
+		    "psq_st 9, 8(16), 0, 6\n"
+		    "ps_add 8, 2, 5\n"
+		    "ps_add 4, 4, 5\n"
+		    "psq_st 8, 16(16), 0, 6\n"
+		    "ps_sub 9, 3, 4\n"
+		    "psq_st 22, 16(17), 0, 6\n"
+		    "ps_add 20, 3, 4\n"
+		    "psq_st 9, 24(16), 0, 6\n"
+		    "ps_sub 21, 2, 5\n"
+		    "psq_st 20, 0(17), 0, 6\n"
+		    "psq_st 21, 8(17), 0, 6\n"
+		    :
+		    : [xPos] "r"(xPos), [ws] "r"(ws), [obase] "r"(obase), [wid] "r"(wid), [cc4] "f"(cc4), [cc2] "f"(cc2), [cc2c6s] "f"(cc2c6s), [cc2c6a] "f"(cc2c6a), [bias] "f"(bias)
+		    : "r3", "r4", "r5", "r6", "r7", "r8", "r9", "r10", "r11", "r12", "r14", "r15", "r16", "r17", "fr0", "fr1", "fr2", "fr3", "fr4", "fr5", "fr6", "fr7", "fr8", "fr9", "fr10", "fr11", "fr12", "fr13", "fr20", "fr21", "fr22", "fr23", "fr24", "fr25", "fr26", "fr27", "fr28", "ctr", "cr0", "memory");
 #endif // clang-format on
 	}
 }
@@ -1235,6 +1816,7 @@ void __THPDecompressiMCURow512x448(void)
 	__THPInfo->dLC[2] += 0x800;
 }
 
+#ifdef __MWERKS__
 inline s32 __THPHuffDecodeTab(register THPFileInfo* info,
                               register THPHuffmanTab* h)
 {
@@ -1494,6 +2076,63 @@ _FailedCheckNoBits1:
 	return (h->Vij[(s32)(code + h->valPtr[cnt])]);
 }
 
+#else
+// Plain C for other compilers. The bit reader: cnt is the 1-based position of the next unread
+// bit of currByte, MSB first; 33 means the word is used up and c + 4 is loaded on the next read.
+static inline u32 __THPGetBits(THPFileInfo* info, u32 n) // n = 1..16
+{
+	u32 left, v;
+
+	if (info->cnt == 33) {
+		info->c += 4;
+		info->currByte = *(u32*)info->c;
+		info->cnt      = 1;
+	}
+	left = 33 - info->cnt;
+	v    = (info->currByte << (info->cnt - 1)) >> (32 - n);
+	if (n <= left) {
+		info->cnt += n;
+	} else {
+		n -= left;
+		info->c += 4;
+		info->currByte = *(u32*)info->c;
+		info->cnt      = n + 1;
+		v |= info->currByte >> (32 - n);
+	}
+	return v;
+}
+
+static inline s32 __THPHuffDecodeTab(THPFileInfo* info, THPHuffmanTab* h)
+{
+	u32 next5, len;
+	s32 code;
+
+	// Peek 5 bits for the quick table.
+	if (info->cnt == 33) {
+		next5 = *(u32*)(info->c + 4) >> 27;
+	} else {
+		next5 = info->currByte << (info->cnt - 1);
+		if (info->cnt > 28) {
+			next5 |= *(u32*)(info->c + 4) >> (33 - info->cnt);
+		}
+		next5 >>= 27;
+	}
+	if (h->quick[next5] != 0xFF) {
+		__THPGetBits(info, h->increment[next5]);
+		return h->quick[next5];
+	}
+
+	// Longer code: one bit at a time.
+	code = __THPGetBits(info, 5);
+	len  = 5;
+	do {
+		code = (code << 1) | __THPGetBits(info, 1);
+		len++;
+	} while (code > h->maxCode[len]);
+	return h->Vij[code + h->valPtr[len]];
+}
+#endif
+
 void __THPDecompressiMCURow640x480(void)
 {
 	u8 cl_num;
@@ -1562,6 +2201,7 @@ void __THPDecompressiMCURow640x480(void)
 	__THPInfo->dLC[2] += 0xA00;
 }
 
+#ifdef __MWERKS__
 void __THPHuffDecodeDCTCompY(register THPFileInfo* info, THPCoeff* block)
 {
 	{
@@ -2247,6 +2887,67 @@ void __THPHuffDecodeDCTCompV(register THPFileInfo* info, THPCoeff* block)
 		}
 	}
 }
+
+#else
+// The next n bits as a signed JPEG coefficient.
+static inline s32 __THPReceive(THPFileInfo* info, u32 n)
+{
+	s32 v = __THPGetBits(info, n);
+
+	if (v < (1 << (n - 1))) {
+		v += (-1 << n) + 1;
+	}
+	return v;
+}
+
+static void __THPHuffDecodeDCTComp(THPFileInfo* info, THPCoeff* block, THPComponent* comp,
+                                   THPHuffmanTab* dcTab, THPHuffmanTab* acTab)
+{
+	s32 t, k, run, size;
+
+	__dcbz(block, 0);
+	__dcbz(block, 32);
+	__dcbz(block, 64);
+	__dcbz(block, 96);
+
+	t = __THPHuffDecodeTab(info, dcTab);
+	if (t) {
+		comp->predDC += __THPReceive(info, t);
+	}
+	block[0] = comp->predDC;
+
+	for (k = 1; k < 64; k++) {
+		size = __THPHuffDecodeTab(info, acTab);
+		run  = size >> 4;
+		size &= 15;
+
+		if (size) {
+			k += run;
+			block[__THPJpegNaturalOrder[k]] = __THPReceive(info, size);
+		} else {
+			if (run != 15) {
+				break;
+			}
+			k += 15;
+		}
+	}
+}
+
+void __THPHuffDecodeDCTCompY(THPFileInfo* info, THPCoeff* block)
+{
+	__THPHuffDecodeDCTComp(info, block, &info->components[0], Ydchuff, Yachuff);
+}
+
+void __THPHuffDecodeDCTCompU(THPFileInfo* info, THPCoeff* block)
+{
+	__THPHuffDecodeDCTComp(info, block, &info->components[1], Udchuff, Uachuff);
+}
+
+void __THPHuffDecodeDCTCompV(THPFileInfo* info, THPCoeff* block)
+{
+	__THPHuffDecodeDCTComp(info, block, &info->components[2], Vdchuff, Vachuff);
+}
+#endif
 
 // FSA defines this after the CompY/U/V decoders, unlike sms: its .text
 // (deferred, reversed order) has it right after THPInit.

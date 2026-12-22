@@ -648,3 +648,40 @@ Commit and push, then look into the last 3
 ## Claude
 Committing the Wii port work to the wii-port branch on the fork, then looking at the three units that still fail to compile.
 - tool `Bash`: status and content checks, commit, push
+- tool `Edit`/`Write`: act_ganon fix, tools/wii_extract.py, compile sweep, walkthrough entry
+
+## User
+Is there a THP decoder in the SDK or a different Wii project that we can use?
+
+## Claude
+Found aurora's portable THPDec.cpp (MIT); unverified for exactness, and it fixes an SDK quirk by default.
+- tool `WebSearch`: GitHub-only search
+- tool `Bash`: clone and read aurora
+
+## User
+No, let's rewrite the assembly as you recommended. Is there a good way to check the output against the original?
+
+## Claude
+Yes: run the original decoder from main.dol beside ours and compare bytes. Converted the IDCT and GQR asm to GCC; Huffman blocks remain.
+- tool `Bash`: read THPDec.c, conversion script, assemble check, check tuxedo FPU switching
+
+## User
+Do the Huffman part in plain C
+
+## Claude
+Wrote the Huffman decoder in C for non-MWCC builds; all 528 game units compile for the Wii. Not yet run or compared with the original.
+- tool `Bash`: read the asm, script the C version into THPDec.c, compile sweep
+
+## User
+Yes
+
+## Claude
+Built tests/wii_thp; all 7,511 movie frames decode byte-identically to the original in Dolphin, and a deliberately broken constant is caught.
+- tool `Bash`: extract movies to the scratchpad, write and debug the test, control run, full run, logs
+
+## User
+Yes. Then what is left?
+
+## Claude
+Committing and pushing the THP work, then listing what remains.
+- tool `Bash`: content check, commit, push, read the gap list
