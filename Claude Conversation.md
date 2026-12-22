@@ -899,3 +899,14 @@ Yes
 ## Claude
 Committing and pushing the rail test, then checking GCC's class layouts against the offsets in the headers.
 - tool `Bash`: commit, push, layout check
+
+## Claude
+Checked class layouts with both compilers: 10 of 954 differ, none accessed by offset in the code searched.
+- tool `Bash`: DWARF and offsetof probes, searches, walkthrough
+
+## User
+Yes
+
+## Claude
+Committing the layout note, then sorting the unresolved names by kind of data.
+- tool `Bash`: commit, push, classify unresolved symbols against the dtk split

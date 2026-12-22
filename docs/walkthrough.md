@@ -449,3 +449,11 @@ differences in 200,000 single calls of each, 2,000 walks of up to 600 frames, or
 A planted `< 10` -> `<= 10` is caught (walks diverge). A planted `>` -> `>=` on the turn limit is not: at equality both
 branches give the same angle, so it is not a real change. Actor fields are at the same offsets under GCC (4, 12, 144).
 Note to check: class layouts in general may differ between MWCC and GCC (vtable pointer placement).
+
+### Walkthrough: class layouts, MWCC vs GCC
+Compiled `offsetof` of every header-annotated member and `sizeof` of its class with both compilers (954 classes, 10,655
+fields; 83 not compilable, mostly headers no built unit uses). 10 classes differ: vtable pointer at offset 0 under GCC
+(`J3DMtxBuffer`, `J3DTexture`, `J2DColorBlock`, `J2DTexGenBlock`, `DvdCommand_804B0FD0`) and GCC reusing a base class's tail
+padding (`J3DShapeMtxMulti`, `J3DShapeMtxMultiConcatView`, the three `Dvd*Command_` subclasses). No code found that reaches
+into them by offset. Consequence for linking: data taken from the original binary that holds vtables or instances of C++
+classes will not fit GCC-built code. `include/JSystem` holds old headers that no built unit uses. Script kept in scratchpad.
