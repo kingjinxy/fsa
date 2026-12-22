@@ -6,18 +6,9 @@
 #include "JSystem/JUtility/JUTAssert.h"
 #include "JSystem/JAudio/System/JASHeap.h"
 
-// GCC requires its own size_t for class operator new/delete; MWCC has no __SIZE_TYPE__ (u32 there).
-#ifndef __SIZE_TYPE__
-#define __SIZE_TYPE__ u32
-#endif
-
-#ifndef __MWERKS__
-#include "JSystem/JKernel/JKRHeap.h"
-namespace JASKernel { JKRHeap *getSystemHeap(); }
-#endif
 #include "dolphin/os/OSMutex.h"
 #include "types.h"
-
+#include "JSystem/JAudio/System/JASPort.h"
 
 struct JASGenericMemPool
 {
@@ -53,31 +44,30 @@ struct JASMemPool : public JASGenericMemPool
     typedef JASMemPool<T> JASMemPoolT;
 
     int getTotalMemCount() const {
-        typename JASThreadingModel::SingleThreaded<JASMemPoolT>::Lock(*this);
+        JAS_TYPENAME JASThreadingModel::SingleThreaded<JASMemPoolT>::Lock(*this);
         return JASGenericMemPool::getTotalMemCount();
     }
 
     int getFreeMemCount() const {
-        typename JASThreadingModel::SingleThreaded<JASMemPoolT>::Lock(*this);
+        JAS_TYPENAME JASThreadingModel::SingleThreaded<JASMemPoolT>::Lock(*this);
         return JASGenericMemPool::getFreeMemCount();
     }
 
     void newMemPool(int count) {
-        typename JASThreadingModel::SingleThreaded<JASMemPoolT>::Lock(*this);
-#line 58
+        JAS_TYPENAME JASThreadingModel::SingleThreaded<JASMemPoolT>::Lock(*this);
         JASGenericMemPool::newMemPool(sizeof(T), count);
     }
 
     void free(void *p, u32 n) {
         JUT_ASSERT(n == sizeof(T));
-        typename JASThreadingModel::SingleThreaded<JASMemPoolT>::Lock(*this);
+        JAS_TYPENAME JASThreadingModel::SingleThreaded<JASMemPoolT>::Lock(*this);
         JASGenericMemPool::free(p, n);
     }
 
     T *alloc(u32 n)
     {
         JUT_ASSERT(n == sizeof(T));
-        typename JASThreadingModel::SingleThreaded<JASMemPoolT>::Lock(*this);
+        JAS_TYPENAME JASThreadingModel::SingleThreaded<JASMemPoolT>::Lock(*this);
         return (T*)JASGenericMemPool::alloc(n); // evil cast fixes stuff
     }
 };

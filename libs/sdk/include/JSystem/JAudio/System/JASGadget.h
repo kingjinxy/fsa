@@ -42,13 +42,6 @@ public:
     static T *sInstance;
 };
 
-#ifndef __MWERKS__
-// GCC: one template definition, merged at link. MWCC: the DECL_WEAK lines in the .cpp files.
-template <class T>
-T *JASGlobalInstance<T>::sInstance;
-#endif
-#line 44
-
 template <class T>
 class JASPtrTable
 {
@@ -119,5 +112,11 @@ public:
 
     /* 0x0 */ JASPtrListAdaptor<T> *mList;
 };
+
+#ifndef __MWERKS__
+// GCC: one template definition, merged at link. MWCC: the DECL_WEAK lines in the .cpp files.
+template <class T>
+T *JASGlobalInstance<T>::sInstance;
+#endif
 
 #endif /* JAUDIO_JASGADGET_H */

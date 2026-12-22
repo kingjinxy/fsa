@@ -410,3 +410,11 @@ does not answer the final check. Found and fixed: `OSSleepThread` on the main th
 Dolphin's built-in GBA: 2503 needs a BIOS file; mGBA's substitute BIOS has no MultiBoot code and does not appear on the
 port; the `ps2tools` `gba_bios.bin` is not Nintendo's. A real BIOS dump is needed for that test. Not run on hardware, and
 not yet with JAudio's task running alongside the key step.
+
+### Walkthrough: original compiler check, and the matching gap
+Downloaded the repo's tools (dtk, objdiff, binutils, wibo, sjiswrap from GitHub; compilers from files.decomp.dev; ~110 MB,
+`build/` ~300 MB), with the user's OK. The pushed port edits broke the MWCC build: `typename` in `JASHeapCtrl.h` (539 units
+failed), and `#line` directives added to headers changed function order in 30 units. Fixed: macro in new `JASPort.h`, no
+`#line` in headers, `wii_line_check.py` rejects one. `ninja` ends in SHA-1 OK; 10,570 matched functions, as before the port.
+Of 987 unmatched functions (game build, objdiff): 827 are >=95 % similar, 133 80-95 %, 17 below, 10 have no code
+(one game function of 2.7 KB, the rest small JSystem ones).

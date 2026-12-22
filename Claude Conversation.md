@@ -834,3 +834,18 @@ Let's set aside the GBA for now. Remind me later to dump the BIOS. Commit and pu
 Saved the reminder; committing the GBA work and pushing to the fork.
 - tool `Write`: memory note
 - tool `Bash`: content check, commit, push
+
+## User
+What else can we do in the meantime? / Where are they downloading from? / Allow all of them, check the download sizes first
+
+## Claude
+Listed next steps and sources, downloaded ~110 MB, found the port edits broke the original compiler's build, fixed them (SHA-1 OK), and measured the matching gap.
+- tool `Bash`: size checks, ninja builds, bisect in a matching-branch worktree, header fixes, report
+
+## User
+Let's table this for now. Remind me at 5 pm today. For now, commit and push the compiler fixes.
+
+## Claude
+Committing and pushing the compiler-build fixes; setting a 5 pm reminder about the IDE relaunch.
+- tool `Bash`: content check, commit, push
+- tool `CronCreate`: 5 pm reminder
