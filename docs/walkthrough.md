@@ -378,3 +378,8 @@ The SDK's `GDBase.c` and `GDGeometry.c` are built into the shims unchanged. Unre
 also compares the bytes written by `GDPadCurr32`, `GDSetArray`, `GDSetArrayRaw`, `GDSetVtxDescv` and `GDInitGDLObj` with the
 originals in `main.dol`: no differences. Not checked: running such a list through libogc's GX (its cached vertex state does
 not see registers a list sets).
+
+### Walkthrough: audio memory (ARAM)
+`src/wii/ar_shim.c`: ARAM as 16 MiB of MEM2 with physical addresses; synchronous copy queue. Unresolved names 68 -> 63.
+`tests/wii_aram` passes in Dolphin (addresses, round trip with the game's cache invalidates, high-before-low queue order).
+Not run on a Wii; DSP playback from it is unverified.

@@ -93,3 +93,14 @@ The user extracts their own disc (`dolphin-tool extract`) and copies `sys/` and 
   measurably affect the game. Read and copy at full speed, add no artificial delays, and fix problems only if they show
   up. Frame and link timing are not covered by this and are still to be preserved.
 - Left: mounting SD/USB at boot (`fatInitDefault` and USB init, in the port's startup code), testing on hardware.
+
+## Audio memory (2026-12-22)
+
+ARAM is a 16 MiB block of MEM2 (`src/wii/ar_shim.c`, `tests/wii_aram`); what was in MEM1 stays in MEM1.
+
+- "ARAM addresses" are the block's physical addresses (0x10xxxxxx). Dolphin's source (`HW/DSP.cpp`, `ReadARAM`) has the
+  Wii DSP's sample reads go to physical memory, MEM2 when bit 28 is set, so the sound code needs no translation.
+- Copies run when posted, on the posting thread; callbacks with interrupts off. Destinations are flushed to memory,
+  because the game invalidates them afterwards as it would after a DMA.
+- Not checked: the sample path on a real Wii or with the game's DSP microcode, and whether that microcode (made for the
+  GameCube's DSP) runs on the Wii's. That is the first thing to test once audio tasks exist.

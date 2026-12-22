@@ -769,3 +769,14 @@ Commit and push, then let's move to audio memory
 ## Claude
 Committing the display-list builder and timing decision, then starting on the ARAM stand-in.
 - tool `Bash`: commit, push, read AR/ARQ users
+
+## Claude
+(after the push) Made ARAM a 16 MiB MEM2 block using physical addresses, checked against Dolphin's DSP source; test passes.
+- tool `Bash`: read AR/ARQ users and SDK code, fetch Dolphin sources from GitHub, write ar_shim and tests/wii_aram, docs
+
+## User
+Commit and push. As far as I know, the Wii's audio DSP is almost exactly the same as GC, but with differently sized samples. Check that against Dolphin
+
+## Claude
+Committing the ARAM work, then checking the claim against Dolphin's source on GitHub.
+- tool `Bash`: commit, push, fetch and read Dolphin DSP sources
