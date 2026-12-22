@@ -149,7 +149,6 @@
 #define GXSetTexCopyDst GX_SetTexCopyDst
 #define GXSetTexCopySrc GX_SetTexCopySrc
 #define GXSetTexRegionCallback GX_SetTexRegionCallback
-#define GXSetViewport GX_SetViewport
 #define GXSetVtxAttrFmt GX_SetVtxAttrFmt
 #define GXSetVtxDesc GX_SetVtxDesc
 #define GXSetVtxDescv GX_SetVtxDescv

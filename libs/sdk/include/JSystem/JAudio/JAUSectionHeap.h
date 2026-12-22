@@ -136,9 +136,13 @@ JAUSectionHeap *JAUNewSectionHeap(JKRSolidHeap *heap, bool p2);
 JAUSectionHeap *JAUNewSectionHeap(bool);
 
 // TODO: probably move this to a different file
+#ifdef __MWERKS__
 #define createJASInstance(TYPE) \
     template <> \
     DECL_WEAK TYPE *JASGlobalInstance<TYPE>::sInstance
+#else // GCC: JASGadget.h's template definition serves
+#define createJASInstance(TYPE) static_assert(true, "")
+#endif
 
 createJASInstance(JAUSectionHeap);
 createJASInstance(JAUSoundNameTable);

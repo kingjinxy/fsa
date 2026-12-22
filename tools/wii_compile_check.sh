@@ -22,6 +22,9 @@ compile() {
 }
 compile src/game "$out" game "$(ls src/game/*.cpp)" -Ilibs/sdk/include -Ilibs/sdk/msl_include -Iinclude -Isrc -Ibuild/G4SE01/include
 units=$(python3 -I tools/wii_jsystem_units.py)
+# JASWaveBank.cpp: not one of configure.py's units, but the port's link needs its isLoading().
+units="$units
+libs JSystem/JAudio/System/JASWaveBank.cpp"
 compile libs/jsystem "$out/jsystem" libs/jsystem "$(echo "$units" | sed -n 's|^libs |libs/jsystem/|p')" -Ilibs/sdk/include -Ilibs/sdk/msl_include -Ibuild/G4SE01/include
 M=src/PowerPC_EABI_Support/MSL
 compile src/JSystem "$out/srcjsystem" src/JSystem "$(echo "$units" | sed -n 's|^src |src/|p')" -Iinclude -Isrc -I$M/MSL_C/MSL_Common/Include \
@@ -36,9 +39,10 @@ for f in src/wii/*.c libs/sdk/dolphin/pad/Padclamp.c libs/sdk/dolphin/os/OSAlloc
     case $f in *card_shim.c|*dvd_shim.c) ;; *) false;; esac || inc="$inc -Ilibs/sdk/msl_include -std=gnu17";; esac
   case $f in */gba/*.c) inc="$inc -include string.h -Ibuild/G4SE01/include";; esac
   # the SDK's matrix code multiplies and adds separately (no fused contraction)
-  case $f in *mtx_ps.c|*sdk_code.c) inc="$inc -ffp-contract=off";; esac
+  case $f in *mtx_ps.c|*sdk_code.c|*gx_sphere.c) inc="$inc -ffp-contract=off";; esac
   powerpc-eabi-gcc -mrvl -DGEKKO -D__wii__ -O2 -w -fsigned-char $inc -c $f -o "$out/shim/$(basename $f .c).o" || echo "FAIL $f"
 done
+powerpc-eabi-g++ $CF -std=gnu++17 -fno-access-control -Ilibs/sdk/include -Ilibs/sdk/msl_include -c src/wii/jsys_shim.cpp -o "$out/shim/jsys_shim.o" || echo "FAIL jsys_shim"
 # Data no source defines, generated from the user's own main.dol (into the output directory only).
 python3 -I tools/wii_data.py "$out/wii_data.c" && powerpc-eabi-gcc -mrvl -DGEKKO -O2 -c "$out/wii_data.c" -o "$out/shim/wii_data.o" || echo "FAIL wii_data"
 # AT_ADDRESS variables must stay declarations: src/wii/hw_symbols.ld defines them at their addresses.

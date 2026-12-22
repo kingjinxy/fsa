@@ -6,3 +6,5 @@
 void GXPeekARGB(u16 x, u16 y, u32 *argb);
 void GXSetScissor(u32 x, u32 y, u32 w, u32 h);
 void GXGetScissor(u32 *x, u32 *y, u32 *w, u32 *h);
+void GXSetViewport(f32 x, f32 y, f32 w, f32 h, f32 nearz, f32 farz);
+void GXSetZScaleOffset(f32 scale, f32 offset);

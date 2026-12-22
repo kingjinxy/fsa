@@ -11,7 +11,11 @@ namespace std
     // TODO: where does this go?
     inline void __msl_error(const char *param_0)
     {
+#ifdef __MWERKS__
         fprintf(stderr, param_0);
+#else
+        printf("%s", param_0); // MSL's stderr is not there in the port
+#endif
         abort();
     }
 

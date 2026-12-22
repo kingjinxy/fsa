@@ -37,7 +37,7 @@ SKIP = ('DVD', 'CARD', 'AR', 'ARQ', 'DSP')
 # Not renames: different arguments (see docs/WII_SDK_SURVEY.md, signature check).
 WRAPPED = ('OSCreateAlarm', 'OSCancelAlarm', 'OSSetAlarm', 'OSSetPeriodicAlarm',
            'GXPeekARGB', 'OSResetSystem',
-           'GXSetScissor', 'VISetPreRetraceCallback')  # kept: the shims record the rectangle / count retraces  # GXPeekARGB: Dolphin writes A,R,G,B bytes; libogc's GXColor is r,g,b,a
+           'GXSetScissor', 'VISetPreRetraceCallback', 'GXSetViewport')  # kept: the shims record the rectangle / count retraces  # GXPeekARGB: Dolphin writes A,R,G,B bytes; libogc's GXColor is r,g,b,a
 # Same arguments, different name (checked against the headers by hand).
 EXTRA = {'GXInvalidateVtxCache': 'GX_InvVtxCache', 'GXSetProjection': 'GX_LoadProjectionMtx',
          'GXSetIndTexMtx': 'GX_SetIndTexMatrix', 'GXLoadLightObjImm': 'GX_LoadLightObj',

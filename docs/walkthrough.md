@@ -462,3 +462,9 @@ classes will not fit GCC-built code. `include/JSystem` holds old headers that no
 All 29 unresolved `lbl_` items are plain data (27 zero-filled, 2 with contents, no pointers or objects).
 `tools/wii_data.py` generates them from `main.dol` into the build output; the check script compiles it with the shims.
 Unresolved names 44 -> 15 (4 C, 11 C++).
+
+### Walkthrough: the last 15 names
+`src/wii/jsys_shim.cpp` (stripped engine members, message magic words), `gx_sphere.c` (`GXDrawSphere1`), depth range in
+`gx_shim.c` (`GXSetViewport`/`GXSetZScaleOffset`), `__lower_map` from `main.dol`, two GCC-only header fixes (MSL stderr,
+the JAU singleton macro), `JASWaveBank.cpp` added to the port's compile list. Unresolved names 15 -> 0; `ninja` still SHA-1
+OK. Not tested: the sphere and depth-range code (need drawing). Still a by-name check only; no link yet.

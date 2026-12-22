@@ -921,3 +921,14 @@ Yes
 ## Claude
 Committing and pushing the data generator, then resolving the last 15 names.
 - tool `Bash`: commit, push, read callers
+
+## Claude
+Resolved the last 15 names: no unresolved symbols; the original build still matches. Not linked yet.
+- tool `Bash`: shims, header fixes, compile, link analysis, ninja check, docs
+
+## User
+Yes
+
+## Claude
+Committing and pushing, then applying the renames and attempting the first link.
+- tool `Bash`: commit, push, link script

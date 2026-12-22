@@ -1,29 +1,14 @@
 # What a Wii link still lacks (2026-12-22)
 
-Build: USA `G4SE01`. All 528 game units and all 200 JSystem files `configure.py` builds compile with devkitPPC.
-**4902 undefined names, 15 unresolved: 4 C and 11 C++.** Nothing has been linked.
+Build: USA `G4SE01`. **No unresolved names** (4907 undefined across 757 objects, all provided by an object, a library, a
+rename or a linker-script symbol). This is a by-name check: nothing has been linked.
 
 ```sh
 tools/wii_compile_check.sh out
 python3 -I tools/wii_unresolved.py out out/jsystem out/srcjsystem out/shim --out out/unresolved
 ```
 
-## C (4)
-
-The 29 data items with no source are generated at build time from `orig/sys/main.dol` by `tools/wii_data.py`: all plain
-(zero-filled, or constants without pointers), so the MWCC/GCC layout differences do not apply to them.
-
-| Area | n | What | Plan |
-|---|---|---|---|
-| GX | 2 | `GXDrawSphere1`, `GXSetZScaleOffset` | need GX internals |
-| MSL | 2 | `__files`, `__lower_map` | newlib equivalents differ; resolve at the call sites |
-
-## C++ (11)
-
-| Names | Cause |
-|---|---|
-| `JASGlobalInstance<JAUSoundTable/SectionHeap/SoundNameTable>::sInstance` | GCC does not emit these three; needs a definition |
-| `JASWaveBank::isLoading`, `JKRThreadSwitch::draw` and destructor, `JSUOutputStream::_0C`, `JKRFileCache::getDvdPathName`, `JMessage::data::ga4cSignature*` | units not in the build, or MWCC emits them where GCC does not; not looked at |
+Next: apply the renames to the objects, write the startup code, link.
 
 ## Not covered by this list
 
