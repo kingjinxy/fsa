@@ -14,7 +14,9 @@ compile() {
   local src=$1 obj=$2 label=$3 list=$4; shift 4
   echo "$list" | CF="$CF $*" SRC="$src" OBJ="$obj" xargs -P6 -I{} sh -c '
     n=${1#$SRC/}; b=$(echo "${n%.*}" | tr / _)
-    case $1 in *.c) cc="powerpc-eabi-gcc -std=gnu17";; *) cc="powerpc-eabi-g++ -std=gnu++17 -fno-access-control";; esac
+    # libs/jsystem .c files are C++ to the original build too (cflags_jsystem_mkdd has -lang=c++).
+    case $1 in libs/jsystem/*.c) cc="powerpc-eabi-g++ -std=gnu++17 -fno-access-control -x c++";;
+      *.c) cc="powerpc-eabi-gcc -std=gnu17";; *) cc="powerpc-eabi-g++ -std=gnu++17 -fno-access-control";; esac
     $cc $CF -c $1 -o $OBJ/$b.o > $OBJ/$b.log 2>&1 || echo "FAIL $n"' sh {} | sort
   echo "$label compiled: $(ls "$obj"/*.o 2>/dev/null | wc -l) of $(echo "$list" | wc -l)"
 }
@@ -27,9 +29,9 @@ compile src/JSystem "$out/srcjsystem" src/JSystem "$(echo "$units" | sed -n 's|^
   -Isrc/PowerPC_EABI_Support/Runtime/Inc -idirafter libs/sdk/include -Ibuild/G4SE01/include -ffp-contract=off
 # The shims. card_shim.c, sdk_code.c and the SDK's Padclamp.c and OSAlloc.c use the SDK's headers; the others libogc's.
 mkdir -p "$out/shim"
-for f in src/wii/*.c libs/sdk/dolphin/pad/Padclamp.c libs/sdk/dolphin/os/OSAlloc.c libs/sdk/dolphin/gd/GDBase.c libs/sdk/dolphin/gd/GDGeometry.c; do
+for f in src/wii/*.c libs/sdk/dolphin/pad/Padclamp.c libs/sdk/dolphin/os/OSAlloc.c libs/sdk/dolphin/gd/GDBase.c libs/sdk/dolphin/gd/GDGeometry.c libs/sdk/dolphin/dsp/dsp.c libs/sdk/dolphin/dsp/dsp_task.c libs/sdk/dolphin/dsp/dsp_debug.c; do
   inc="-I$DEVKITPRO/libogc/include -Iinclude"
-  case $f in *card_shim.c|*dvd_shim.c|*sdk_code.c|*Padclamp.c|*OSAlloc.c|*/gd/*.c)
+  case $f in *card_shim.c|*dvd_shim.c|*sdk_code.c|*Padclamp.c|*OSAlloc.c|*/gd/*.c|*/dsp/*.c)
     inc="-Ilibs/sdk/include -Iinclude"
     case $f in *card_shim.c|*dvd_shim.c) ;; *) false;; esac || inc="$inc -Ilibs/sdk/msl_include -std=gnu17";; esac
   # the SDK's matrix code multiplies and adds separately (no fused contraction)

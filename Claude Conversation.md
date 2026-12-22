@@ -780,3 +780,35 @@ Commit and push. As far as I know, the Wii's audio DSP is almost exactly the sam
 ## Claude
 Committing the ARAM work, then checking the claim against Dolphin's source on GitHub.
 - tool `Bash`: commit, push, fetch and read Dolphin DSP sources
+
+## Claude
+Pushed the ARAM work. Dolphin's source: the DSP core is the same and the game's program is recognised; differences are ARAM and a slightly lower output rate, not sample sizes in hardware.
+- tool `Bash`: commit, push, clone Dolphin sources from GitHub, hash the game's DSP program, docs
+
+## User
+Let's check against Dolphin's LLE code for the DSP. [...] Does any of this change our design?
+
+## Claude
+Read the accelerator, clock and ROM code: no design change; one new risk (start-up writes into MEM2) and a small pitch correction to consider.
+- tool `Bash`: read Dolphin LLE sources and JASAiCtrl, docs
+
+## User
+I would like to see all parts of the game that depend on the GC's sample rate [...] if this game had originally been written for the Wii, what would it look like?
+
+## Claude
+Listed them: change sDacRate to 32000 and resample movie audio; keep the rest. Movies are authored for 32028.5 Hz; the player syncs video to audio, correcting my earlier drift warning.
+- tool `Bash`: search source and main.dol constants, read THP player, check movie headers, docs
+
+## User
+Understood, let's proceed with the audio work
+
+## Claude
+Set the Wii output rate, added movie-audio resampling, built the DSP task code, and showed the game's DSP program playing samples from MEM2 in Dolphin LLE.
+- tool `Bash`: resampler and test, game source changes, DSP shims, tests/wii_dsp, earlier tests, docs
+
+## User
+Yes
+
+## Claude
+Committing the audio work and pushing to the fork.
+- tool `Bash`: content check, commit, push

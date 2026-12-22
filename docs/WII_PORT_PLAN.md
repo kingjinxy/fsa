@@ -102,5 +102,48 @@ ARAM is a 16 MiB block of MEM2 (`src/wii/ar_shim.c`, `tests/wii_aram`); what was
   Wii DSP's sample reads go to physical memory, MEM2 when bit 28 is set, so the sound code needs no translation.
 - Copies run when posted, on the posting thread; callbacks with interrupts off. Destinations are flushed to memory,
   because the game invalidates them afterwards as it would after a DMA.
+- GameCube vs Wii DSP, checked against Dolphin's source (2026-12-22): one DSP core model for both; the game's program
+  (`jdsp` in `dsptask.c`, 7456 bytes) hashes to 0x2FCDF1EC, which Dolphin lists as Four Swords Adventures' Zelda-family
+  program. Differences: no ARAM (sample reads go to main memory), and the output rate is 48000/32000 Hz instead of
+  48043/32029 (0.09% lower). Dolphin also shows Nintendo's Wii builds of this program family (TP Wii, Galaxy) do not use
+  ARAM: they take a base address (command 0x0E) and DMA samples from main RAM. Why they changed is not in Dolphin. Lower
+  concern than it first looked: Dolphin's model of Nintendo's own Wii library (AXWii, `AXVoice.h`) reads samples through
+  the same accelerator from main memory, so that hardware path is in normal use. The DMA method stays the fallback.
+- Dolphin's low-level DSP code (`DSP/DSPAccelerator.cpp`, `HW/DSP.cpp`, `HW/DSPLLE`): address registers keep 30 bits,
+  enough for MEM2 physical addresses even as ADPCM nibble addresses (0x20xxxxxx). The DSP runs at CPU clock / 6: 81 MHz
+  on GameCube, 121.5 MHz on Wii. **Risk:** accelerator *writes* on Wii go to MEM2 at the "ARAM" offset (marked
+  unverified in Dolphin), and the family's program writes zeros to ARAM at start-up; low offsets would overwrite the
+  start of MEM2. Find the addresses with an LLE run (guard or reserve that area).
+- Block length is the program's choice, not the hardware's: the game mixes 80-sample subframes (2.5 ms at 32 kHz), 7 per
+  output buffer (17.5 ms). The 5 ms / 3 ms figures belong to Nintendo's AX library, which the game does not use.
 - Not checked: the sample path on a real Wii or with the game's DSP microcode, and whether that microcode (made for the
   GameCube's DSP) runs on the Wii's. That is the first thing to test once audio tasks exist.
+
+## Output sample rate: 32,028.5 Hz (GameCube) vs 32,000 Hz (Wii), 2026-12-22
+
+Searched the source and `main.dol`'s float constants and integer immediates (USA). The first two changes are made:
+
+| Where | Depends on | For the Wii |
+|---|---|---|
+| `JASAiCtrl.cpp` `sDacRate` (initial value and `setOutputRate`) | true output rate: pitch of effects, instruments, streams; sequence tempo | exactly 32000 |
+| Movie audio (`thp_read_thread`, `MixAudio`) | copied sample for sample; the files carry 534.34 samples per 59.94 Hz frame, i.e. authored for 32028.5 although the header says 32000 | resample 32028.5 -> 32000 |
+| `JASChannel.cpp:350`, `JASAiCtrl.cpp:161` (`32028.5f / dacRate`) | reference speed of envelopes and LFOs | keep |
+| `JASBank.cpp:82` `16736.016f` | a built-in waveform's rate, divided by `dacRate` | keep |
+| 48000 branches | 48 kHz output mode, which the game does not select | keep |
+| `THPPlayerSetVolume`: 32 samples per ms | volume ramp length | keep (exact on Wii) |
+| `JASTrack::seqTimeToDspTime`, other counts of audio subframes/frames | 2.5 ms per subframe instead of 2.4978 | keep (0.09% longer) |
+
+Without the movie resample: the player holds video back when it gets more than one frame ahead of the audio, so they stay
+in sync, but a frame repeats about every 19 s and movie audio is 0.09% low. Nothing has been run; no game code links yet.
+
+## Audio tasks (2026-12-22): the game's DSP program runs in Dolphin LLE
+
+The SDK's `dsp.c`, `dsp_task.c` and `dsp_debug.c` are built, with the game's `osdsp*.c` overriding the handler as in the
+original, and two interrupt hooks in `os_shim.c`. libogc's DSP layer is not used. `libs/jsystem/*.c` are compiled as C++,
+as the original build does. `tests/wii_dsp` (low-level emulation): the program boots, and one voice plays a sine from the
+ARAM block in MEM2, PCM16 (rms error 5 of 7976 peak) and ADPCM (56 of 8196), silent on the unconnected channel. Its
+start-up writes change `0x90000000-0x9000001F`; libogc's MEM2 arena starts at `0x90000800`.
+Not covered: real hardware; looping, pitch other than 1.0, filters, effects lines, many voices; the AI output path.
+
+Also made: `sDacRate` = 32000 on Wii; movie audio resampled 32028.5 -> 32000 (`include/wii/resample.h`,
+`tests/wii_resample`; 16 taps, error -84 dB at 440 Hz, -41 dB at 12 kHz). The movie player has not run.

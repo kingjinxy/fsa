@@ -32,7 +32,8 @@ for dp, _, fs in os.walk(DOLPHIN):
 ogc = set(re.findall(r'\b[A-Za-z_]\w*\b', read([LIBOGC + '/**/*.h'])))
 
 # Behavior differs on Wii (files on SD/USB, MEM2-backed ARAM): never a plain rename.
-SKIP = ('DVD', 'CARD', 'AR', 'ARQ')
+# DSP: the game links the SDK's own DSP task code (libogc's has its own handler and task list).
+SKIP = ('DVD', 'CARD', 'AR', 'ARQ', 'DSP')
 # Not renames: different arguments (see docs/WII_SDK_SURVEY.md, signature check).
 WRAPPED = ('OSCreateAlarm', 'OSCancelAlarm', 'OSSetAlarm', 'OSSetPeriodicAlarm',
            'GXPeekARGB', 'OSResetSystem',
@@ -46,8 +47,7 @@ EXTRA = {'GXInvalidateVtxCache': 'GX_InvVtxCache', 'GXSetProjection': 'GX_LoadPr
          'GXCallDisplayList': 'GX_CallDispList', 'GXSaveCPUFifo': 'GX_GetCPUFifo',
          'VISetNextFrameBuffer': 'VIDEO_SetNextFramebuffer', 'VIGetNextFrameBuffer': 'VIDEO_GetNextFramebuffer',
          'VIGetCurrentFrameBuffer': 'VIDEO_GetCurrentFramebuffer', 'VIGetTvFormat': 'VIDEO_GetCurrentTvMode',
-         'DSPCheckMailToDSP': 'DSP_CheckMailTo', 'DSPCheckMailFromDSP': 'DSP_CheckMailFrom',
-         'DSPReadMailFromDSP': 'DSP_ReadMailFrom', 'DSPSendMailToDSP': 'DSP_SendMailTo',
+        
          'C_MTXConcat': 'c_guMtxConcat', 'C_MTXInvXpose': 'c_guMtxInvXpose'}
 mapped, missing = {}, []
 for n in sorted(k for k in used if isinstance(used[k], str)):

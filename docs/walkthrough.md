@@ -383,3 +383,21 @@ not see registers a list sets).
 `src/wii/ar_shim.c`: ARAM as 16 MiB of MEM2 with physical addresses; synchronous copy queue. Unresolved names 68 -> 63.
 `tests/wii_aram` passes in Dolphin (addresses, round trip with the game's cache invalidates, high-before-low queue order).
 Not run on a Wii; DSP playback from it is unverified.
+
+### Walkthrough: GameCube vs Wii DSP, from Dolphin
+Same DSP core in Dolphin; the game's DSP program is known to it (0x2FCDF1EC). Differences: no ARAM, output rate 0.09% lower;
+Wii builds of this program family use main-RAM DMA instead of ARAM. Details in `docs/WII_PORT_PLAN.md` "Audio memory".
+Emulator source only, not hardware.
+
+### Walkthrough: DSP, low-level code
+Dolphin LLE source: no design change. Added to the plan: check the program's start-up ARAM writes (they would land at the
+start of MEM2), the pitch constant, and that block length is set by the game's software (2.5 ms subframes).
+
+### Walkthrough: everything that depends on the output sample rate
+Table in `docs/WII_PORT_PLAN.md`. Two changes proposed (`sDacRate` = 32000; resample movie audio); the rest stays. Found that
+the movies' audio is laid out at 32028.5 Hz. No code changed.
+
+### Walkthrough: audio work
+`sDacRate` 32000 on Wii and movie-audio resampler (host test). DSP task code from the SDK built in; JAudio `.c` as C++.
+Unresolved names 63 -> 50. `tests/wii_dsp`: the game's DSP program boots in Dolphin LLE and plays PCM16 and ADPCM from MEM2.
+Older tests (os, time, power, relaunch, aram) still pass. Found: renames are not applied at compile time, needed at link.

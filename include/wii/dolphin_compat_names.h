@@ -16,16 +16,6 @@
 #define AISetStreamVolRight AUDIO_SetStreamVolRight
 #define AIStartDMA AUDIO_StartDMA
 #define AIStopDMA AUDIO_StopDMA
-#define DSPAddTask DSP_AddTask
-#define DSPAssertInt DSP_AssertInt
-#define DSPCheckMailFromDSP DSP_CheckMailFrom
-#define DSPCheckMailToDSP DSP_CheckMailTo
-#define DSPGetDMAStatus DSP_GetDMAStatus
-#define DSPHalt DSP_Halt
-#define DSPInit DSP_Init
-#define DSPReadMailFromDSP DSP_ReadMailFrom
-#define DSPReset DSP_Reset
-#define DSPSendMailToDSP DSP_SendMailTo
 #define EXIAttach EXI_Attach
 #define EXIDeselect EXI_Deselect
 #define EXIDetach EXI_Detach

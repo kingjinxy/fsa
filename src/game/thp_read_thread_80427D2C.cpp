@@ -24,6 +24,9 @@
 #include <dolphin/ai.h>
 #include <dolphin/mtx.h>
 #include <dolphin/thp.h>
+#ifdef __wii__
+#include "wii/resample.h"
+#endif
 #include <string.h>
 #include "portable/BigEndian.h"
 #include "JSystem/JAudio/System/JASDriver.h"
@@ -913,6 +916,50 @@ static u16 VolumeTable[128] = {
 // FIXME: 98.87 %, regalloc-only; behaviour clean.
 // the loop's temporaries get r3-r7 permuted (target: buffer in
 // r3, sampleNum in r7, VolumeTable in r5); code otherwise identical.
+#ifdef __wii__
+// The movies carry audio at the GameCube's 32028.5 Hz and the Wii plays 32000 Hz: same loop as
+// below, through wii/resample.h.
+static Resampler resampler;
+
+static void MixAudio(s16* destination, s16* source, u32 sample) {
+    if (!(ActivePlayer.open && ActivePlayer.internalState == 2 && ActivePlayer.audioExist)) {
+        memset(destination, 0, sample * 4);
+        return;
+    }
+    for (s16* dst = destination; sample > 0; sample--, dst += 2) {
+        while (resample_wants(&resampler)) {
+            while (ActivePlayer.playAudioBuffer == NULL || ActivePlayer.playAudioBuffer->validSample == 0) {
+                if (!(ActivePlayer.playAudioBuffer = (THPAudioBuffer*)PopDecodedAudioBuffer(OS_MESSAGE_NOBLOCK))) {
+                    memset(dst, 0, sample * 4);
+                    return;
+                }
+                ActivePlayer.curAudioNumber++;
+            }
+            s16* curPtr = ActivePlayer.playAudioBuffer->curPtr;
+            resample_push(&resampler, curPtr[0], curPtr[1]);
+            ActivePlayer.playAudioBuffer->curPtr = curPtr + 2;
+            if (--ActivePlayer.playAudioBuffer->validSample == 0) {
+                PushFreeAudioBuffer(ActivePlayer.playAudioBuffer);
+                ActivePlayer.playAudioBuffer = NULL;
+            }
+        }
+
+        s32 in[2];
+        resample_pull(&resampler, &in[0], &in[1]);
+        if (ActivePlayer.rampCount != 0) {
+            ActivePlayer.rampCount--;
+            ActivePlayer.curVolume += ActivePlayer.deltaVolume;
+        } else {
+            ActivePlayer.curVolume = ActivePlayer.targetVolume;
+        }
+        u16 attenuation = VolumeTable[(s32)ActivePlayer.curVolume];
+        for (int ch = 0; ch < 2; ch++) {
+            s32 mix = 0.7f * (attenuation * in[ch] >> 15);
+            dst[ch] = mix < -0x8000 ? -0x8000 : mix > 0x7FFF ? 0x7FFF : mix;
+        }
+    }
+}
+#else
 static void MixAudio(s16* destination, s16* source, u32 sample) {
     if (ActivePlayer.open && ActivePlayer.internalState == 2 && ActivePlayer.audioExist) {
         s16* curPtr;
@@ -991,6 +1038,8 @@ static void MixAudio(s16* destination, s16* source, u32 sample) {
         memset(destination, 0, sample * 4);
     }
 }
+
+#endif
 
 static s16* audioCallback(s32 sample) {
     BOOL enabled;
@@ -1372,6 +1421,9 @@ static void PrepareReady(u8 msg) {
 }
 
 static bool THPPlayerPrepare(s32 frame, u8 flag, s32 audioTrack) {
+#ifdef __wii__
+    resample_reset(&resampler);
+#endif
     if (ActivePlayer.open && ActivePlayer.state == 0) {
         if (frame > 0) {
             if (ActivePlayer.header.offsetDataOffsets == 0) {

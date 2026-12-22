@@ -1,3 +1,4 @@
+#include <stdlib.h>
 #include <ogc/system.h>
 #include <wii/os_shim.h>
 
@@ -263,3 +264,26 @@ OSSwitchThreadCallback OSSetSwitchThreadCallback(OSSwitchThreadCallback cb) {
     switchCallback = cb;
     return old;
 }
+
+/* The one SDK interrupt hook the port needs: the DSP's (dolphin/dsp/dsp.c and the game's handler). */
+#define OS_INTERRUPT_DSP_DSP 7
+typedef void (*OSInterruptHandler)(s16 interrupt, OSContext *context);
+static OSInterruptHandler dspHandler;
+static void dspIrq(u32 irq, void *arg) {
+    (void)irq;
+    (void)arg;
+    if (dspHandler) dspHandler(OS_INTERRUPT_DSP_DSP, OSGetCurrentContext());
+}
+OSInterruptHandler __OSSetInterruptHandler(s16 interrupt, OSInterruptHandler handler) {
+    if (interrupt != OS_INTERRUPT_DSP_DSP) abort();
+    OSInterruptHandler old = dspHandler;
+    dspHandler = handler;
+    IRQ_Request(IRQ_DSP_DSP, dspIrq, NULL);
+    return old;
+}
+u32 __OSUnmaskInterrupts(u32 mask) {
+    if (mask != 0x80000000u >> OS_INTERRUPT_DSP_DSP) abort();
+    __UnmaskIrq(IRQMASK(IRQ_DSP_DSP));
+    return 0;
+}
+void OSRegisterVersion(const char *id) { (void)id; }

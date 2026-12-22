@@ -1,32 +1,33 @@
 # What a Wii link still lacks (2026-12-22)
 
 Build: USA `G4SE01`. All 528 game units and all 200 JSystem files `configure.py` builds compile with devkitPPC.
-**4872 undefined names, 63 unresolved: 46 C and 17 C++.** Nothing has been linked.
+**4881 undefined names, 50 unresolved: 39 C and 11 C++.** Nothing has been linked.
 
 ```sh
 tools/wii_compile_check.sh out
 python3 -I tools/wii_unresolved.py out out/jsystem out/srcjsystem out/shim --out out/unresolved
 ```
 
-## C (46)
+## C (39)
 
 | Area | n | What | Plan |
 |---|---|---|---|
 | `lbl_`/`fn_` and other data | ~50 | owned by split units with no source here | from the dtk splits in the real link |
 | GX | 2 | `GXDrawSphere1`, `GXSetZScaleOffset` | need GX internals |
 | GBA | 6 | `GBAInit/Reset/GetStatus/Read/Write/JoyBoot` | per-slot backends (`DS_CLIENT_DESIGN.md`) |
-| DSP | 8 | `__DSP_*` task functions, `DSP_CreateMap2` (needs `extern "C"`) | from `libs/sdk` or libogc's DSP layer; check task semantics |
 | MSL | 2 | `__files`, `__lower_map` | newlib equivalents differ; resolve at the call sites |
 
-## C++ (17)
+## C++ (11)
 
 | Names | Cause |
 |---|---|
-| `DsetupTable`, `DsyncFrame2`, `DspFinishWork`, `DsetMixerLevel`, `DSPReleaseHalt2`, `DspBoot` | C functions declared without `extern "C"` on the C++ side |
 | `JASGlobalInstance<JAUSoundTable/SectionHeap/SoundNameTable>::sInstance` | GCC does not emit these three; needs a definition |
 | `JASWaveBank::isLoading`, `JKRThreadSwitch::draw` and destructor, `JSUOutputStream::_0C`, `JKRFileCache::getDvdPathName`, `JMessage::data::ga4cSignature*` | units not in the build, or MWCC emits them where GCC does not; not looked at |
 
 ## Not covered by this list
+
+- **The rename header is not applied when compiling.** The analysis counts a renamed function as resolved, but the objects
+  still use the Dolphin names. The real link needs `dolphin_compat_names.h` applied to them (`objcopy --redefine-syms`).
 
 - Only names the objects reference. Duplicate definitions and weak-symbol problems will show up at link time.
 - The `AT_ADDRESS` symbols no unit uses, and the TRK and MSL sources under `src/`.

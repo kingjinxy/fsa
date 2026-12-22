@@ -47,7 +47,12 @@ static u32 sSubFrameCounter;
 
 static u8 sDspDacBufferCount = 3;
 static JASMixMode sMixMode   = MixMode_Extra;
+#ifdef __wii__
+static f32 sDacRate          = 32000.0f; // the Wii's output rate is exact
+#else
 static f32 sDacRate          = 32000.0f * 1.000890625f;
+#endif
+#line 51
 static u32 sSubFrames        = 7;
 
 void initAI(AIDCallback cb) {
@@ -97,7 +102,10 @@ void setOutputRate(JASOutputRate outputRate) {
         sSubFrames = 10;
         sDacRate = 48000.0f; // but i want this
     }
+#ifndef __wii__
     sDacRate *= 1.0008897f; // ?
+#endif
+#line 101
 }
 
 void updateDac() {
