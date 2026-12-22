@@ -484,3 +484,19 @@ screen (checked in a dumped frame). `tests/wii_os` passes. Not run on hardware.
 Left: the game arena is about 15.9 MiB against about 18.7 MiB on GameCube (the port builds with no -O flag; -O2 not
 tried). The dumped frame has faint dotted lines around the text rows, cause not checked. `main.c` still carries
 bring-up aids (panic register dump, watchdog thread). Booting with game files is next.
+
+## DATE: 2026-12-22 13:05:00 | SESSION: 367381c2-92e3-45b1-874d-08b36eba0f10
+
+### Walkthrough: boot with game files on a virtual SD card (USA G4SE01)
+Dolphin 2503, folder sync of `build/wii/sd/sync/` (a copy of `orig/sys/{fst,boot}.bin` and `orig/files`, git-ignored;
+`-C Dolphin.Core.WiiSDCard=True`, `...WiiSDCardEnableFolderSync=True`, `Dolphin.General.WiiSDCardSyncFolder`). Two bugs
+found and fixed:
+- `tolower` is only a weak declaration in MSL's ctype.h, so the link sent the call to address 0x80000000. Added MSL's
+  function to `sdk_shim.c`; `wii_link.sh` now fails on undefined weak references.
+- MWCC makes `'NIN_Logo'` a 64-bit constant, GCC silently keeps the last four characters, so every long pane tag lookup
+  failed (27 files in `src/game`). `tools/wii_multichar.py` rewrites them in copies the port build compiles.
+
+Result: the game loads audio and archives and runs 1361 frames without crashing. It draws the Nintendo logo, then only
+four coloured lights and sword glints on black. The original disc, captured the same way, shows character art and the
+title logo there; no port frame after 150 lights more than about 1% of the screen. Cause not investigated. Not run on
+hardware. Also unchecked: other GCC/MWCC differences hidden by the compile's `-w`.

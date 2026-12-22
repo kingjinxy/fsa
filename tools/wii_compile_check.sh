@@ -20,7 +20,9 @@ compile() {
     $cc $CF -c $1 -o $OBJ/$b.o > $OBJ/$b.log 2>&1 || echo "FAIL $n"' sh {} | sort
   echo "$label compiled: $(ls "$obj"/*.o 2>/dev/null | wc -l) of $(echo "$list" | wc -l)"
 }
-compile src/game "$out" game "$(ls src/game/*.cpp)" -Ilibs/sdk/include -Ilibs/sdk/msl_include -Iinclude -Isrc -Ibuild/G4SE01/include
+# The game's long character constants are rewritten for GCC in a copy (tools/wii_multichar.py).
+rm -rf "$out/gamesrc"; python3 -I tools/wii_multichar.py "$out/gamesrc" src/game/*.cpp || exit 1
+compile "$out/gamesrc" "$out" game "$(ls "$out"/gamesrc/*.cpp)" -iquote src/game -Ilibs/sdk/include -Ilibs/sdk/msl_include -Iinclude -Isrc -Ibuild/G4SE01/include
 units=$(python3 -I tools/wii_jsystem_units.py)
 # JASWaveBank.cpp: not one of configure.py's units, but the port's link needs its isLoading().
 units="$units

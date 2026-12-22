@@ -947,3 +947,24 @@ Yes. How difficult would it be to make a Wii ISO to load from? We could use RVZ 
 ## Claude
 
 - tool `Bash`: commit and push the link/boot work, check notes on disc images
+
+Committed and pushed (bea8e5337). Wii ISO: moderate work (disc image layout plus a disc-reading backend in dvd_shim.c); RVZ only helps in Dolphin, real hardware needs a USB loader and WBFS/ISO. Recommended staying with SD/USB files for now.
+
+## User
+
+Ok, proceed with the SD card image
+
+## Claude
+
+- tool `Bash`: build the card folder, boot Dolphin, debug two crashes (gdb), fix tolower and long character constants, rebuild, compare frames with the original disc
+- tool `Read`: view frame sheets
+
+The port now boots from the virtual SD card and runs the intro without crashing, but the character art and title logo do not draw. Not yet committed.
+
+## User
+
+Yes
+
+## Claude
+
+- tool `Bash`: commit and push the SD card boot fixes

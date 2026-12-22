@@ -197,3 +197,9 @@ const u32 __float_nan = 0x7FFFFFFF, __float_huge = 0x7F800000, __float_max = 0x7
 
 /* libogc's start-up has done everything before main(). */
 void OSInit(void) {}
+
+/* MSL's tolower (USA G4SE01 0x8006A36C). The game only declares it, weak, so without this the call goes nowhere. */
+int tolower(int c) {
+    extern const u8 __lower_map[];
+    return c == -1 ? -1 : __lower_map[(u8)c];
+}

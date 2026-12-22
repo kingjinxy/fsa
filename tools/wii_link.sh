@@ -20,5 +20,10 @@ done
 powerpc-eabi-g++ -DGEKKO -mrvl -mcpu=750 -meabi -mhard-float -fno-exceptions -fno-rtti \
   "$O"/link/*.o "$O"/shim/*.o -T src/wii/hw_symbols.ld -T rvl.ld $aliases -Wl,-Map,"$O/fsa.map" \
   -L$DEVKITPRO/libogc/lib/wii -lfat -logc -lm -o "$O/fsa.elf"
+# A weak declaration nothing defines links silently as a call to nowhere. (A pure virtual call
+# crashes on the GameCube too.)
+weak=$(comm -23 <(powerpc-eabi-nm "$O"/link/*.o "$O"/shim/*.o | awk '$1=="w"||$1=="v"{print $2}' | sort -u) \
+  <(powerpc-eabi-nm "$O/fsa.elf" | awk 'NF==3{print $3}' | sort -u) | grep -vx __cxa_pure_virtual || true)
+[ -z "$weak" ] || { echo "undefined weak references: $weak"; exit 1; }
 elf2dol "$O/fsa.elf" "$O/fsa.dol"
 powerpc-eabi-size "$O/fsa.elf"
