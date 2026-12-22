@@ -1163,3 +1163,22 @@ Yes
 ## Claude
 
 - tool `Write`/`Bash`: add tools/wii_patch.py, stricter flags, rebuild, boot, check the matching build, commit and push
+
+## User
+
+It looks like the screenshots you took were with the widescreen activated internally. I don't think it changes anything
+
+## Claude
+
+- tool `Bash`: rebuild the stage test from the new objects at 4:3 and rerun
+- tool `Read`: view frames
+
+The earlier stage test had old game code; rerun confirms the fixes.
+
+## User
+
+Yes
+
+## Claude
+
+- tool `Bash`: commit and push the logs

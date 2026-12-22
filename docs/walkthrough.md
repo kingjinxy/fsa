@@ -568,3 +568,5 @@ storage for the barrier's returned temporaries. The port adds `-fstack-reuse=non
 and missing returns / returned local addresses are now errors. Dolphin: title screen, menus, The Coast with dialogue,
 no crash. The barrier effect and message tags were not specifically exercised. `maybe-uninitialized`, `array-bounds`
 and `stringop-overflow` warnings are still unreviewed. The out-of-bounds writes themselves remain, as in the original.
+
+Correction: the stage run noted above used a test build with the new engine objects but old game objects (and the widened camera). Rerun with all objects from the new build, 4:3: title, menus, The Coast and its dialogue work, no crash.
