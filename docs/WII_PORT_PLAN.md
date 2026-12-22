@@ -78,6 +78,35 @@ devkitPro (`wii-dev`, `nds-dev`, `gba-dev`), JDK 21, Ghidra 12.2 (`~/tools/ghidr
 
   **Against Swiss's "Force Vertical Filter":** for 480p ("other video modes") Swiss's default (Auto = 0) is `{0, 0, 21, 22, 21, 0, 0}`, the same as this game's progressive mode, so **the game is already unblurred in 480p**. Swiss's patch matters when it forces a game that renders 480i into 480p: the interlaced filter would then stay on a progressive picture. That is the case to cover here too if a "force 480p" option is added later: pass the centre-only filter whatever mode object the game picked. The setting: a user choice stored beside the saves, **Original** (default, as the game) / **Light** / **Off**, which replaces the mode's `vfilter` at that one call (and `GXInit`'s). Swiss has a sixth variant for 240p/288p that is not relevant here. Check which looks right on the Wii's own 480i output.
 
+## Widescreen (2026-12-22)
+
+Decided (user): widescreen is an option; 4:3 stays available and is what comparisons with the original use. A later step
+changes game logic to use the 16:9 view too (players, camera zoom, on-screen checks), so in widescreen it will no longer
+play exactly like the original; 4:3 must stay unchanged.
+
+- Output is anamorphic: the same 608x448 frame, stretched by the TV.
+- First step, tried in a test build (not in the port): drawing only, in `Camera_804AA9E4::loadGXState_8030DFE8`, pass
+  `GXSetProjection` a copy of `mLoadedProjMtx_0xa4` with `m[0][0] *= 0.75` and `m[0][3]` shifting the view centre so it
+  stays within `mVisibleBox_0x154` (centred if the box is narrower than the wide view). Without the shift, level edges
+  show backdrop. Game matrices are untouched.
+- The tested code, replacing the `GXSetProjection` call (`<string.h>` is already included):
+
+  ```cpp
+  Mtx44 wide;
+  memcpy(wide, mLoadedProjMtx_0xa4, sizeof wide);
+  f32 half = (4.0f / 3.0f) / wide[0][0];           // half-width of the 16:9 view
+  f32 cx = -mLoadedViewMtx_0x74[0][3];             // view centre
+  f32 lo = mVisibleBox_0x154.i.x, hi = mVisibleBox_0x154.f.x;
+  f32 to = hi - lo < 2.0f * half ? 0.5f * (lo + hi)
+           : cx < lo + half ? lo + half : cx > hi - half ? hi - half : cx;
+  wide[0][0] *= 0.75f;
+  wide[0][3] = -(to - cx) * wide[0][0];
+  GXSetProjection(wide, GX_ORTHOGRAPHIC);
+  ```
+
+- Left: the Wii's 16:9 setting switches it (`CONF_GetAspectRatio`); HUD, menus, movies, fades; light/reflection
+  matrices; culling; rooms narrower than the view.
+
 ## Disc files (2026-12-22)
 
 The user extracts their own disc (`dolphin-tool extract`) and copies `sys/` and `files/` into `fsa/` on SD or USB

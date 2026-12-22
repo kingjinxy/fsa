@@ -543,3 +543,5 @@ shows only the water backdrop, with the entry path cut off at the 4:3 line; the 
 so widescreen ones need resizing to 812x448 to view.
 
 Decision (user, 2026-12-22): for widescreen at level edges, modify the camera (keep the wider view inside the level) since there is no level data beyond them.
+
+Tried the camera fix in the test build: a copy of the projection, made only at `GXSetProjection` in `loadGXState_8030DFE8`, a third wider and slid to stay within `mVisibleBox_0x154`. On The Coast the west edge now ends at the level (no water backdrop, no cut-off path); the game matrices, and so the on-screen checks, are unchanged. One spot in one stage; light/reflection matrices still assume 4:3 and were not examined. Not committed as port code.

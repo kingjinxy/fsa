@@ -1098,3 +1098,30 @@ Commit and push. Without real level data beyond the edges, modifying the camera 
 ## Claude
 
 - tool `Bash`: commit and push
+
+## User
+
+Can you show the level from before with the camera fix applied?
+
+## Claude
+
+- tool `Bash`: apply a drawing-only camera fix in the scratch build, boot The Coast, make a screenshot
+- tool `Read`: view frames
+
+The wider view now stays inside the level. Screenshot saved in the scratch directory.
+
+## User
+
+It's a good start, so let's keep the option for widescreen. For comparison we'll stick to 4:3. In the future we'll need to modify logic to accept widescreen
+
+## Claude
+
+- tool `Bash`: record the widescreen decisions and prototype in docs/WII_PORT_PLAN.md
+
+## User
+
+Keep the widescreen code for later. Commit and push. Could the widescreen and camera fix be written as a Gecko code?
+
+## Claude
+
+- tool `Bash`: put the camera code in the plan, commit and push, read the original loadGXState assembly
