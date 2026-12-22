@@ -570,3 +570,14 @@ no crash. The barrier effect and message tags were not specifically exercised. `
 and `stringop-overflow` warnings are still unreviewed. The out-of-bounds writes themselves remain, as in the original.
 
 Correction: the stage run noted above used a test build with the new engine objects but old game objects (and the widened camera). Rerun with all objects from the new build, 4:3: title, menus, The Coast and its dialogue work, no crash.
+
+## DATE: 2026-12-22 16:56:00 | SESSION: 367381c2-92e3-45b1-874d-08b36eba0f10
+
+### Walkthrough: stage music and sound effects (USA G4SE01)
+Dolphin's pipe input device drives the port (unmodified build) and the original disc with the same frame-timed presses;
+both reach Hyrule Castle and the Sanctuary. 234 s of DSP audio each, compared as 1 s band-energy patches with a free time
+offset: median similarity 0.96, level within about 1 dB; the last seconds differ only because the port is about 10 s
+ahead. Covered: menu sounds, the story, castle and sanctuary music and scripted effects. Not covered: player action
+sounds (no free control was reached), and a quiet effect missing under music could go unnoticed. No code changes.
+
+Correction: the port is about 6.5 s ahead at the end, not 10. The gap is 2.3 s after boot, steps to 4.0 s near 24 s and to 6.5 s near 186 s, flat in between: same playback speed, probably faster loads (not confirmed load by load).

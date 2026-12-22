@@ -1182,3 +1182,32 @@ Yes
 ## Claude
 
 - tool `Bash`: commit and push the logs
+
+## User
+
+check the sound effects and stage music
+
+## Claude
+
+- tool `Bash`: drive port and original through Dolphin pipe input, record and compare audio
+- tool `Read`: view progress sheets
+
+Music and scripted sounds match through the Sanctuary; player action sounds not exercised.
+
+## User
+
+Does the port load faster, is that why it runs 10 seconds ahead?
+
+## Claude
+
+- tool `Bash`: track the gap between the recordings over time
+
+Mostly yes; the gap is 6.5 s, not 10, and grows in steps.
+
+## User
+
+yes, commit and push the logs
+
+## Claude
+
+- tool `Bash`: commit and push
