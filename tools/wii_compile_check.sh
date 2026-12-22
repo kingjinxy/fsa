@@ -8,7 +8,7 @@
 cd "$(dirname "$0")/.." || exit 1
 out=${1:-build/wii_check}; mkdir -p "$out/jsystem" "$out/srcjsystem"
 export PATH=$DEVKITPPC/bin:$PATH
-CF="-mrvl -DGEKKO -D__wii__ -DNDEBUG=1 -fpermissive -w -fno-exceptions -fno-rtti -include $PWD/include/wii/mwcc_compat.h"
+CF="-mrvl -DGEKKO -D__wii__ -DNDEBUG=1 -fsigned-char -fpermissive -w -fno-exceptions -fno-rtti -include $PWD/include/wii/mwcc_compat.h"
 # compile <dir> <objdir> <label> <include flags...>: objects are named after the path below <dir>.
 compile() {
   local src=$1 obj=$2 label=$3 list=$4; shift 4
@@ -25,11 +25,16 @@ M=src/PowerPC_EABI_Support/MSL
 compile src/JSystem "$out/srcjsystem" src/JSystem "$(echo "$units" | sed -n 's|^src |src/|p')" -Iinclude -Isrc -I$M/MSL_C/MSL_Common/Include \
   -I$M/MSL_C/MSL_Common_Embedded/Math/Include -I$M/MSL_C/PPC_EABI/Include -I$M/MSL_C++/MSL_Common/Include \
   -Isrc/PowerPC_EABI_Support/Runtime/Inc -idirafter libs/sdk/include -Ibuild/G4SE01/include -ffp-contract=off
-# The shims. card_shim.c uses the SDK's headers; the others use libogc's.
+# The shims. card_shim.c, sdk_code.c and the SDK's Padclamp.c use the SDK's headers; the others libogc's.
 mkdir -p "$out/shim"
-for f in src/wii/*.c; do
-  inc="-I$DEVKITPRO/libogc/include -Iinclude"; [ $f = src/wii/card_shim.c ] && inc="-Ilibs/sdk/include -Iinclude"
-  powerpc-eabi-gcc -mrvl -DGEKKO -D__wii__ -O2 -w $inc -c $f -o "$out/shim/$(basename $f .c).o" || echo "FAIL $f"
+for f in src/wii/*.c libs/sdk/dolphin/pad/Padclamp.c; do
+  inc="-I$DEVKITPRO/libogc/include -Iinclude"
+  case $f in *card_shim.c|*dvd_shim.c|*sdk_code.c|*Padclamp.c)
+    inc="-Ilibs/sdk/include -Iinclude"
+    case $f in *card_shim.c|*dvd_shim.c) ;; *) false;; esac || inc="$inc -Ilibs/sdk/msl_include -std=gnu17";; esac
+  # the SDK's matrix code multiplies and adds separately (no fused contraction)
+  case $f in *mtx_ps.c|*sdk_code.c) inc="$inc -ffp-contract=off";; esac
+  powerpc-eabi-gcc -mrvl -DGEKKO -D__wii__ -O2 -w -fsigned-char $inc -c $f -o "$out/shim/$(basename $f .c).o" || echo "FAIL $f"
 done
 # AT_ADDRESS variables must stay declarations: src/wii/hw_symbols.ld defines them at their addresses.
 python3 -I tools/wii_hw_symbols.py --check "$out"

@@ -18,10 +18,14 @@
 #define AIStopDMA AUDIO_StopDMA
 #define DSPAddTask DSP_AddTask
 #define DSPAssertInt DSP_AssertInt
+#define DSPCheckMailFromDSP DSP_CheckMailFrom
+#define DSPCheckMailToDSP DSP_CheckMailTo
 #define DSPGetDMAStatus DSP_GetDMAStatus
 #define DSPHalt DSP_Halt
 #define DSPInit DSP_Init
+#define DSPReadMailFromDSP DSP_ReadMailFrom
 #define DSPReset DSP_Reset
+#define DSPSendMailToDSP DSP_SendMailTo
 #define EXIAttach EXI_Attach
 #define EXIDeselect EXI_Deselect
 #define EXIDetach EXI_Detach
@@ -38,6 +42,7 @@
 #define EXIUnlock EXI_Unlock
 #define GXAbortFrame GX_AbortFrame
 #define GXBegin GX_Begin
+#define GXCallDisplayList GX_CallDispList
 #define GXClearVtxDesc GX_ClearVtxDesc
 #define GXColor1u32 GX_Color1u32
 #define GXColor4u8 GX_Color4u8
@@ -89,6 +94,7 @@
 #define GXPosition3f32 GX_Position3f32
 #define GXPosition3s16 GX_Position3s16
 #define GXReadXfRasMetric GX_ReadXfRasMetric
+#define GXSaveCPUFifo GX_GetCPUFifo
 #define GXSetAlphaCompare GX_SetAlphaCompare
 #define GXSetAlphaUpdate GX_SetAlphaUpdate
 #define GXSetArray GX_SetArray
@@ -130,7 +136,6 @@
 #define GXSetPixelFmt GX_SetPixelFmt
 #define GXSetPointSize GX_SetPointSize
 #define GXSetProjection GX_LoadProjectionMtx
-#define GXSetScissor GX_SetScissor
 #define GXSetScissorBoxOffset GX_SetScissorBoxOffset
 #define GXSetTevAlphaIn GX_SetTevAlphaIn
 #define GXSetTevAlphaOp GX_SetTevAlphaOp
@@ -216,12 +221,15 @@
 #define SIUnregisterPollingHandler SI_UnregisterPollingHandler
 #define VIConfigure VIDEO_Configure
 #define VIFlush VIDEO_Flush
+#define VIGetCurrentFrameBuffer VIDEO_GetCurrentFramebuffer
 #define VIGetNextField VIDEO_GetNextField
+#define VIGetNextFrameBuffer VIDEO_GetNextFramebuffer
+#define VIGetTvFormat VIDEO_GetCurrentTvMode
 #define VIInit VIDEO_Init
 #define VISetBlack VIDEO_SetBlack
-#define VISetNextFrameBuffer VIDEO_SetNextFrameBuffer
+#define VISetNextFrameBuffer VIDEO_SetNextFramebuffer
 #define VISetPostRetraceCallback VIDEO_SetPostRetraceCallback
-#define VISetPreRetraceCallback VIDEO_SetPreRetraceCallback
 #define C_MTXOrtho guOrtho
-#define C_MTXLightOrtho guLightOrtho
 #define PSVECCrossProduct ps_guVecCross
+#define C_MTXConcat c_guMtxConcat
+#define C_MTXInvXpose c_guMtxInvXpose

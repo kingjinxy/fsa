@@ -77,3 +77,17 @@ devkitPro (`wii-dev`, `nds-dev`, `gba-dev`), JDK 21, Ghidra 12.2 (`~/tools/ghidr
   | `{0, 0, 21, 22, 21, 0, 0}` | the game's progressive mode; the SDK's own "off" | 0 / 100 / 0: no blend with neighbouring lines (the three centre taps only resolve the 3 MSAA samples of the same pixel) |
 
   **Against Swiss's "Force Vertical Filter":** for 480p ("other video modes") Swiss's default (Auto = 0) is `{0, 0, 21, 22, 21, 0, 0}`, the same as this game's progressive mode, so **the game is already unblurred in 480p**. Swiss's patch matters when it forces a game that renders 480i into 480p: the interlaced filter would then stay on a progressive picture. That is the case to cover here too if a "force 480p" option is added later: pass the centre-only filter whatever mode object the game picked. The setting: a user choice stored beside the saves, **Original** (default, as the game) / **Light** / **Off**, which replaces the mode's `vfilter` at that one call (and `GXInit`'s). Swiss has a sixth variant for 240p/288p that is not relevant here. Check which looks right on the Wii's own 480i output.
+
+## Disc files (2026-12-22)
+
+The user extracts their own disc (`dolphin-tool extract`) and copies `sys/` and `files/` into `fsa/` on SD or USB
+(`fsa/sys/fst.bin`, `fsa/sys/boot.bin`, `fsa/files/...`), next to `fsa/saves/`. SD is tried first.
+
+- The DVD calls are our own (`src/wii/dvd_shim.c`, built; `tests/wii_dvd`). File numbers, directory order and name
+  matching come from the disc's `fst.bin`.
+- One reader thread, by priority then age. A missing file or failed read is the drive's fatal error, so the game shows
+  its disc-error screen (whose text says "disc").
+- Differences from the drive: no seek time; a busy read is cancelled only after it finishes; callbacks run on the reader
+  thread with interrupts off instead of in an interrupt.
+- Timing: full speed first. Test movies, streamed audio and level loads on a real Wii; add delays only where needed.
+- Left: mounting SD/USB at boot (`fatInitDefault` and USB init, in the port's startup code), testing on hardware.

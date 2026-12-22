@@ -10,6 +10,10 @@ typedef struct OSCalendarTime {
     s32 seconds, minutes, hours, day_of_month, month, year, week_day, year_day, milliseconds, microseconds;
 } OSCalendarTime;
 
+void DCInvalidateRange(void *p, u32 n);
+void DCStoreRangeNoSync(void *p, u32 n);
+u32 VIGetRetraceCount(void);
+void PADSetAnalogMode(u32 mode);
 void OSPanic(const char *file, s32 line, const char *fmt, ...);
 void OSTicksToCalendarTime(OSTime ticks, OSCalendarTime *ct);
 u32 OSGetProgressiveMode(void);

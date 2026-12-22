@@ -142,21 +142,55 @@ void DCStoreRange(void *start, u32 len) { PPCDCacheStore(start, len); }
 u32 VIGetDTVStatus(void) { return VIDEO_HaveComponentCable() ? 1 : 0; }
 void VIWaitForRetrace(void) { VIDEO_WaitVSync(); }
 
-f32 PSVECMag(const guVector *v) { return sqrtf(v->x * v->x + v->y * v->y + v->z * v->z); }
-f32 PSVECDistance(const guVector *a, const guVector *b) {
-    guVector d = { a->x - b->x, a->y - b->y, a->z - b->z };
-    return PSVECMag(&d);
+/* PSVECMag, PSVECDistance and C_VECReflect are in mtx_ps.c. */
+
+/* libogc has these only as macros or inlines (the latter need asm labels to become symbols). */
+#undef DCInvalidateRange
+#undef DCStoreRangeNoSync
+#undef DCZeroRange
+void DCInvalidateRange(void *p, u32 n) { PPCDCacheInvalidate(p, n); }
+void DCStoreRangeNoSync(void *p, u32 n) {
+    for (u32 a = (u32)p & ~31u; a < (u32)p + n; a += 32) __asm__ volatile("dcbst 0,%0" :: "r"(a) : "memory");
+}
+void DCZeroRange(void *p, u32 n) { PPCDCacheZero(p, n); }
+void sym_PPCSync(void) __asm__("PPCSync");
+u32 sym_PPCMfmsr(void) __asm__("PPCMfmsr");
+void sym_PPCMtmsr(u32 v) __asm__("PPCMtmsr");
+u32 sym_PPCMfhid2(void) __asm__("PPCMfhid2");
+/* The SDK's PPCSync is an `sc` into its own exception handler, which ends in `sync`. */
+void sym_PPCSync(void) { __asm__ volatile("sync" ::: "memory"); }
+u32 sym_PPCMfmsr(void) { u32 v; __asm__ volatile("mfmsr %0" : "=r"(v)); return v; }
+void sym_PPCMtmsr(u32 v) { __asm__ volatile("mtmsr %0" :: "r"(v)); }
+u32 sym_PPCMfhid2(void) { u32 v; __asm__ volatile("mfspr %0,920" : "=r"(v)); return v; }
+
+/* libogc counts retraces but does not export the count: count in the pre-retrace callback. */
+static volatile u32 retraces;
+static VIRetraceCallback pre_cb;
+static int pre_hooked;
+static void on_pre_retrace(u32 n) {
+    retraces++;
+    if (pre_cb) pre_cb(n);
+}
+static void hook_pre_retrace(void) {
+    if (!pre_hooked) {
+        pre_hooked = 1;
+        VIDEO_SetPreRetraceCallback(on_pre_retrace);
+    }
+}
+VIRetraceCallback VISetPreRetraceCallback(VIRetraceCallback cb) {
+    VIRetraceCallback old = pre_cb;
+    pre_cb = cb;
+    hook_pre_retrace();
+    return old;
+}
+u32 VIGetRetraceCount(void) {
+    hook_pre_retrace();
+    return retraces;
 }
 
-/* libs/sdk/dolphin/mtx/vec.c */
-void C_VECReflect(const guVector *src, const guVector *normal, guVector *dst) {
-    guVector uI = { -src->x, -src->y, -src->z }, uN;
-    guVecNormalize(&uI);
-    uN = *normal;
-    guVecNormalize(&uN);
-    f32 cosA = guVecDotProduct(&uI, &uN);
-    dst->x = 2.0f * uN.x * cosA - uI.x;
-    dst->y = 2.0f * uN.y * cosA - uI.y;
-    dst->z = 2.0f * uN.z * cosA - uI.z;
-    guVecNormalize(dst);
-}
+/* The game only asks for mode 3, which is what libogc's PAD always uses. */
+void PADSetAnalogMode(u32 mode) { (void)mode; }
+
+u32 __OSFpscrEnableBits;
+/* MSL's float.h / math.h constants. */
+const u32 __float_nan = 0x7FFFFFFF, __float_huge = 0x7F800000, __float_max = 0x7F7FFFFF, __float_epsilon = 0x34000000;

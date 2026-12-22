@@ -35,13 +35,20 @@ ogc = set(re.findall(r'\b[A-Za-z_]\w*\b', read([LIBOGC + '/**/*.h'])))
 SKIP = ('DVD', 'CARD', 'AR', 'ARQ')
 # Not renames: different arguments (see docs/WII_SDK_SURVEY.md, signature check).
 WRAPPED = ('OSCreateAlarm', 'OSCancelAlarm', 'OSSetAlarm', 'OSSetPeriodicAlarm',
-           'GXPeekARGB', 'OSResetSystem')  # GXPeekARGB: Dolphin writes A,R,G,B bytes; libogc's GXColor is r,g,b,a
+           'GXPeekARGB', 'OSResetSystem',
+           'GXSetScissor', 'VISetPreRetraceCallback')  # kept: the shims record the rectangle / count retraces  # GXPeekARGB: Dolphin writes A,R,G,B bytes; libogc's GXColor is r,g,b,a
 # Same arguments, different name (checked against the headers by hand).
 EXTRA = {'GXInvalidateVtxCache': 'GX_InvVtxCache', 'GXSetProjection': 'GX_LoadProjectionMtx',
          'GXSetIndTexMtx': 'GX_SetIndTexMatrix', 'GXLoadLightObjImm': 'GX_LoadLightObj',
-         'C_MTXOrtho': 'guOrtho', 'C_MTXLightOrtho': 'guLightOrtho',
+         'C_MTXOrtho': 'guOrtho',
          'PSMTXMultVec': 'ps_guVecMultiply', 'PSMTXMultVecSR': 'ps_guVecMultiplySR',
-         'PSVECCrossProduct': 'ps_guVecCross'}
+         'PSVECCrossProduct': 'ps_guVecCross',
+         'GXCallDisplayList': 'GX_CallDispList', 'GXSaveCPUFifo': 'GX_GetCPUFifo',
+         'VISetNextFrameBuffer': 'VIDEO_SetNextFramebuffer', 'VIGetNextFrameBuffer': 'VIDEO_GetNextFramebuffer',
+         'VIGetCurrentFrameBuffer': 'VIDEO_GetCurrentFramebuffer', 'VIGetTvFormat': 'VIDEO_GetCurrentTvMode',
+         'DSPCheckMailToDSP': 'DSP_CheckMailTo', 'DSPCheckMailFromDSP': 'DSP_CheckMailFrom',
+         'DSPReadMailFromDSP': 'DSP_ReadMailFrom', 'DSPSendMailToDSP': 'DSP_SendMailTo',
+         'C_MTXConcat': 'c_guMtxConcat', 'C_MTXInvXpose': 'c_guMtxInvXpose'}
 mapped, missing = {}, []
 for n in sorted(k for k in used if isinstance(used[k], str)):
     for p, q in sorted(RULES, key=lambda r: -len(r[0])):

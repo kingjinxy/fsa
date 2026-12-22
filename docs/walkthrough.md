@@ -350,3 +350,16 @@ braces around `case` bodies, `typename`, cast-as-lvalue guarded, `JASGlobalInsta
 Found: inserted lines had moved `__LINE__` under asserts, which would have broken matching; `tools/wii_line_check.py` compares
 with `matching` and added `#line` where needed (0 moved now). MWCC still not run.
 Link analysis: 614 -> 138 unresolved (121 C, 17 C++), see `docs/WII_LINK_GAP.md`. wii_card and THP title-movie tests pass.
+
+### Walkthrough: renames and small shims; math checked against the original
+Added renames (`tools/wii_compat_map.py`), shims in `sdk_shim.c`/`gx_shim.c`, SDK code copied into `src/wii/sdk_code.c`, the SDK's
+paired-single routines in `src/wii/mtx_ps.c`. Unresolved names 138 -> 105. New `tests/wii_math` compares 12 functions with
+`main.dol` on 100,000 random inputs each: all match. It found: `PSVECMag`/`PSVECDistance`/`C_VECReflect` shims and libogc's
+`guLightOrtho` differed (replaced with the SDK's); and `msl_include/math.h` defined `__fabs`, `__fabsf`, `__frsqrte` as `(x)` for
+GCC, so every abs/sqrt through them was wrong (fixed). Also added `-fsigned-char` to the port flags (MWCC uses `-char signed`).
+`VISetNextFrameBuffer` was renamed to a name libogc lacks (fixed). Left: DVD, OS, GD, ARAM, GBA, DSP tasks.
+
+### Walkthrough: disc file access
+`src/wii/dvd_shim.c` + `dvd_thread.c` serve the DVD calls from `fsa/sys` and `fsa/files`; plan in `docs/WII_PORT_PLAN.md`.
+Host test `tests/wii_dvd/run.sh` against `orig/`: 167 files and 20 directories match the disc's table and bytes; priority
+order, cancel and a missing file behave. Not run on a Wii or in Dolphin.

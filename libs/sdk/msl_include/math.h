@@ -9,7 +9,12 @@
 extern "C" {
 #endif // ifdef __cplusplus
 
-#ifndef __MWERKS__
+#if defined(__GNUC__) && !defined(__MWERKS__) && !defined(__clang__)
+// The Wii port's GCC build: the real instructions.
+#define __fabs(x)    __builtin_fabs(x)
+#define __fabsf(x)   __builtin_fabsf(x)
+#define __frsqrte(x) __extension__({ double r_; __asm__("frsqrte %0,%1" : "=f"(r_) : "f"((double)(x))); r_; })
+#elif !defined(__MWERKS__)
 // Get clangd to shut up about __fabs being undefined.
 #define __fabs(x)    (x)
 #define __fabsf(x)   (x)

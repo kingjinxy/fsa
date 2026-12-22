@@ -699,3 +699,31 @@ Yes
 ## Claude
 Committing the JSystem work and line-number fix and pushing to the fork.
 - tool `Bash`: content check, commit, push
+
+## User
+do the renames and small shims
+
+## Claude
+Added the renames and shims (138 -> 105 unresolved), compared 12 functions with the original (all match after fixes), and fixed a math header that made abs and sqrt no-ops under GCC.
+- tool `Bash`: renames, shims, tests/wii_math, disassembly, header fix, sweeps, docs
+
+## User
+What is the plan for disc file access if we will have game files on an SD card or USB drive?
+
+## Claude
+Described the outline already decided and proposed layout, fst.bin lookup, a reader thread, errors and the timing risk.
+- tool `Bash`: grep docs and DVD call sites
+
+## User
+Go ahead
+
+## Claude
+Wrote the plan section and the DVD shim; the host test passes against the extracted disc.
+- tool `Bash`: read SDK DVD code, write dvd_shim, dvd_thread, tests/wii_dvd, link analysis, docs
+
+## User
+Yes
+
+## Claude
+Committing the renames, math fixes and disc-file shim and pushing to the fork.
+- tool `Bash`: content check, commit, push
