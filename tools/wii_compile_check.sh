@@ -39,5 +39,7 @@ for f in src/wii/*.c libs/sdk/dolphin/pad/Padclamp.c libs/sdk/dolphin/os/OSAlloc
   case $f in *mtx_ps.c|*sdk_code.c) inc="$inc -ffp-contract=off";; esac
   powerpc-eabi-gcc -mrvl -DGEKKO -D__wii__ -O2 -w -fsigned-char $inc -c $f -o "$out/shim/$(basename $f .c).o" || echo "FAIL $f"
 done
+# Data no source defines, generated from the user's own main.dol (into the output directory only).
+python3 -I tools/wii_data.py "$out/wii_data.c" && powerpc-eabi-gcc -mrvl -DGEKKO -O2 -c "$out/wii_data.c" -o "$out/shim/wii_data.o" || echo "FAIL wii_data"
 # AT_ADDRESS variables must stay declarations: src/wii/hw_symbols.ld defines them at their addresses.
 python3 -I tools/wii_hw_symbols.py --check "$out"

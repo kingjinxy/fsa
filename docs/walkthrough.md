@@ -457,3 +457,8 @@ fields; 83 not compilable, mostly headers no built unit uses). 10 classes differ
 padding (`J3DShapeMtxMulti`, `J3DShapeMtxMultiConcatView`, the three `Dvd*Command_` subclasses). No code found that reaches
 into them by offset. Consequence for linking: data taken from the original binary that holds vtables or instances of C++
 classes will not fit GCC-built code. `include/JSystem` holds old headers that no built unit uses. Script kept in scratchpad.
+
+### Walkthrough: data with no source
+All 29 unresolved `lbl_` items are plain data (27 zero-filled, 2 with contents, no pointers or objects).
+`tools/wii_data.py` generates them from `main.dol` into the build output; the check script compiles it with the shims.
+Unresolved names 44 -> 15 (4 C, 11 C++).

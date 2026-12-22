@@ -910,3 +910,14 @@ Yes
 ## Claude
 Committing the layout note, then sorting the unresolved names by kind of data.
 - tool `Bash`: commit, push, classify unresolved symbols against the dtk split
+
+## Claude
+All 29 missing data items are plain; generated from main.dol at build time. Unresolved names 44 -> 15.
+- tool `Bash`: classify symbols, tools/wii_data.py, sweep, link analysis, docs
+
+## User
+Yes
+
+## Claude
+Committing and pushing the data generator, then resolving the last 15 names.
+- tool `Bash`: commit, push, read callers
