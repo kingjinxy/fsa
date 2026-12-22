@@ -968,3 +968,133 @@ Yes
 ## Claude
 
 - tool `Bash`: commit and push the SD card boot fixes
+
+## User
+
+find out why the artwork and title logo don't draw
+
+## User
+
+Are you running Dolphin with the actual software renderer, or the hardware renderer running on the CPU?
+
+## Claude
+
+The actual Software Renderer backend, not a hardware backend on a CPU driver.
+
+## User
+
+Let's try OpenGL next time to see if there's a speed up. I know Dolphin's software renderer is quite slow
+
+## Claude
+
+- tool `Bash`: log title state and movie start in a scratch source copy, rebuild with -O2, boot, capture port and original
+- tool `Read`: view frame sheets
+
+The movie failed to start for lack of memory; with -O2 the intro and title screen match the original. OpenGL is about three times faster. Not yet committed.
+
+## User
+
+Dolphin should have its aspect ratio set to auto. Where does the extra memory usage come from?
+
+## Claude
+
+- tool `Bash`: check Dolphin aspect settings, compare section sizes of the port and main.dol
+
+Dolphin is on auto; the emulated Wii is set to 16:9. The port image is about 376 KiB larger than main.dol, less than the 638 KiB of unneeded unwind tables (.eh_frame).
+
+## User
+
+Let's keep them for debugging. Set the emulated Wii to 4:3 for now, but I would like to add widescreen support. Give me an initial overview of what that would require.
+
+## Claude
+
+- tool `Bash`: boot with the emulated Wii at 4:3, survey the camera and 2D code
+
+Gave a widescreen overview: anamorphic output, a wider orthographic view for drawing only, 2D layer handling, and the gameplay risk of widening the logic camera box.
+
+## User
+
+Why do you think the game is 608x448 instead of 640x480?
+
+## Claude
+
+- tool `Bash`: log this exchange
+
+The render modes show the picture at 666x448 within the 720x480 signal, leaving overscan margins; rendering fewer pixels saves fill and memory.
+
+## User
+
+Can we render a test screenshot using a 16:9 mode? I'm curious if stages actually show graphics beyond the 4:3 frame. The test can show just the stage graphics
+
+## User
+
+Can you fast forward in Dolphin?
+
+## User
+
+skip the story in the test build
+
+## Claude
+
+- tool `Bash`: build a scratch test version (scripted pad, faster story, wider camera), run Dolphin, stop 11 leftover emulators
+- tool `TaskStop`: stop the slow run
+- tool `Read`: view frames
+
+Stages do show scenery beyond 4:3 (Hyrule Castle). Screenshot saved in the scratch directory.
+
+## User
+
+Going forward, I want you to set the Wii to 4:3 for the game rendering in 4:3, and 16:9 for widescreen
+
+## Claude
+
+- tool `Write`: save the preference to memory
+
+Saved.
+
+## User
+
+Is Dolphin using the native res?
+
+## Claude
+
+Rendering at native; dumps were rescaled to the display shape.
+
+## User
+
+Set Dolphin to dump at internal res
+
+## Claude
+
+- tool `Bash`: set FrameDumpsResolutionType=2, verify 608x448, note in memory
+
+Done.
+
+## User
+
+Generally speaking, why are 2D graphics blurry in this game?
+
+## Claude
+
+- tool `Bash`: log this exchange
+
+Low-resolution pixel art enlarged by non-integer factors with smooth filtering; on hardware also the 608-to-666 stretch and the interlaced deflicker filter.
+
+## User
+
+Is there any way we can spawn directly into a stage? I want to see the widescreen in a regular stage
+
+## Claude
+
+- tool `Bash`: force the stage number in the scratch build, debug two hangs caused by the override, boot, make a screenshot
+- tool `Read`: view frames
+
+Loaded The Coast directly; screenshot saved in the scratch directory.
+
+## User
+
+Commit and push. Without real level data beyond the edges, modifying the camera sounds like the best option
+
+## Claude
+
+- tool `Bash`: commit and push

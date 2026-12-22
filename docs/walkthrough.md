@@ -500,3 +500,46 @@ Result: the game loads audio and archives and runs 1361 frames without crashing.
 four coloured lights and sword glints on black. The original disc, captured the same way, shows character art and the
 title logo there; no port frame after 150 lights more than about 1% of the screen. Cause not investigated. Not run on
 hardware. Also unchecked: other GCC/MWCC differences hidden by the compile's `-w`.
+
+## DATE: 2026-12-22 13:40:00 | SESSION: 367381c2-92e3-45b1-874d-08b36eba0f10
+
+### Walkthrough: missing intro movie and title logo (USA G4SE01)
+Cause: memory. The intro movie's `alloc(0x1C0000)` failed (776 KB free, checked with temporary logging in the build's
+source copy): the -O0 build's code took about 2.5 MB that the game needs. The port now builds game and engine with
+`-O2` and the flags that keep MWCC-style code working (no strict aliasing, wrapping overflow, keep null checks and
+pre-constructor stores, no devirtualisation); `act_sword_soldier.cpp` also keeps its inline functions, which other
+files call. Arena about 18.4 MiB (GameCube about 18.7).
+
+Result, Dolphin 2503 with the card folder: intro movie, title logo and the clouds title screen draw as in the original
+disc captured the same way; no crash. `-v OGL` works headless and ran about three times as many frames as
+`-v "Software Renderer"` in 75 s; use it from now on. Not run on hardware. Open: the port's frames are dumped 16:9
+(812x448 against 608x452), probably the emulated Wii's aspect setting stretching the 4:3 picture; no controller input
+tested; -O2 has only been exercised up to the title screen.
+
+Dolphin captures now set the emulated Wii to 4:3 (`-C SYSCONF.IPL.AR=False`; frames 608x452, as the original). `.eh_frame` is kept for debugging (user decision). Widescreen support is wanted; only an initial survey so far.
+
+## DATE: 2026-12-22 14:25:00 | SESSION: 367381c2-92e3-45b1-874d-08b36eba0f10
+
+### Walkthrough: scripted play to a stage, widescreen test (USA G4SE01)
+Test-only build in the session scratch directory (not committed): a `--wrap=PAD_Read` object supplying stick-left, A and
+Start pulses; story scroll speed 0.4 -> 20; world camera `C_MTXOrtho` half-width x 4/3; emulated Wii 16:9. The port goes
+title, mode select, file creation, single player with a controller, opening story, Hyrule Castle and the Four Sword
+Sanctuary, no crash in that span. In Hyrule Castle the side areas beyond 4:3 show real stage scenery up to near the
+edges, where the level's boundary walls are. The story's cloud background stays 4:3 wide (grey sides). One stage
+looked at; culling and gameplay effects not examined.
+
+Headless Dolphin needs `[GCPad1] Options/Always Connected = True` in `GCPadNew.ini`, or the port reports no controller.
+Killing a `systemd-run ... dolphin` wrapper from a script can orphan the emulator: 11 were left running and have been
+stopped; check `pgrep dolphin-emu-nog` afterwards. PNG compression level 1 and no orphans: about 24 frames/s.
+
+## DATE: 2026-12-22 15:15:00 | SESSION: 367381c2-92e3-45b1-874d-08b36eba0f10
+
+### Walkthrough: jumping straight to a stage (test build only, USA G4SE01)
+Setting `lbl_80529DEC.mStage_0x118/mLevel_0x11c` (and `field_0x128/0x12c`) at the top of
+`GameRoot_8049EF20::fn_80135A04` and `applyRequestedMode_80135494` loads that stage once single player starts
+(overriding later hangs: the boss archive is chosen in `fn_80135A04`). Stage (1,0), "The Coast", runs with four Links
+and HUD. At 16:9 with a widened camera: the right side shows more real scenery; the left, past the level's west edge,
+shows only the water backdrop, with the entry path cut off at the 4:3 line; the HUD stretches. Frames are raw 608x448,
+so widescreen ones need resizing to 812x448 to view.
+
+Decision (user, 2026-12-22): for widescreen at level edges, modify the camera (keep the wider view inside the level) since there is no level data beyond them.

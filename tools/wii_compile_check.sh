@@ -8,15 +8,21 @@
 cd "$(dirname "$0")/.." || exit 1
 out=${1:-build/wii_check}; mkdir -p "$out/jsystem" "$out/srcjsystem"
 export PATH=$DEVKITPPC/bin:$PATH
-CF="-mrvl -DGEKKO -D__wii__ -DNDEBUG=1 -fsigned-char -fpermissive -w -fno-exceptions -fno-rtti -include $PWD/include/wii/mwcc_compat.h"
+# Optimised, or the code is too big to leave the game its memory. The -f flags turn off GCC
+# assumptions that code written for MWCC breaks (type punning, overflow, `this == NULL`, stores
+# in operator new).
+OPT="-O2 -fno-strict-aliasing -fwrapv -fno-delete-null-pointer-checks -fno-lifetime-dse -fno-devirtualize -fno-devirtualize-speculatively"
+CF="$OPT -mrvl -DGEKKO -D__wii__ -DNDEBUG=1 -fsigned-char -fpermissive -w -fno-exceptions -fno-rtti -include $PWD/include/wii/mwcc_compat.h"
 # compile <dir> <objdir> <label> <include flags...>: objects are named after the path below <dir>.
 compile() {
   local src=$1 obj=$2 label=$3 list=$4; shift 4
-  echo "$list" | CF="$CF $*" SRC="$src" OBJ="$obj" xargs -P6 -I{} sh -c '
+  echo "$list" | CF="$CF $*" SRC="$src" OBJ="$obj" xargs -P${J:-6} -I{} sh -c '
     n=${1#$SRC/}; b=$(echo "${n%.*}" | tr / _)
     # libs/jsystem .c files are C++ to the original build too (cflags_jsystem_mkdd has -lang=c++).
     case $1 in libs/jsystem/*.c) cc="powerpc-eabi-g++ -std=gnu++17 -fno-access-control -x c++";;
       *.c) cc="powerpc-eabi-gcc -std=gnu17";; *) cc="powerpc-eabi-g++ -std=gnu++17 -fno-access-control";; esac
+    # other files call the inline math helpers of this file; MWCC emits them, GCC drops unused inlines.
+    case $1 in */act_sword_soldier.cpp) cc="$cc -fkeep-inline-functions";; esac
     $cc $CF -c $1 -o $OBJ/$b.o > $OBJ/$b.log 2>&1 || echo "FAIL $n"' sh {} | sort
   echo "$label compiled: $(ls "$obj"/*.o 2>/dev/null | wc -l) of $(echo "$list" | wc -l)"
 }
