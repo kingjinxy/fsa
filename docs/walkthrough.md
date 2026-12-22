@@ -368,3 +368,13 @@ order, cancel and a missing file behave. Not run on a Wii or in Dolphin.
 Scheduler lock, arena, contexts, error handler and switch callback in `os_shim.c`; SDK `OSAlloc.c` added to the shim build.
 Unresolved names 90 -> 76. New `tests/wii_os` found `OSResumeThread` never started a thread (fixed); it now checks threads,
 messages, mutex, condition, join, arena and scheduler lock. wii_time, wii_power and wii_relaunch still pass.
+
+### Walkthrough: timing decision
+User decision: assume disc and memory-copy timing don't measurably affect the game; no artificial delays, fix only if issues
+show up. Recorded in `docs/WII_PORT_PLAN.md`.
+
+### Walkthrough: display-list builder
+The SDK's `GDBase.c` and `GDGeometry.c` are built into the shims unchanged. Unresolved names 76 -> 68. `tests/wii_math` now
+also compares the bytes written by `GDPadCurr32`, `GDSetArray`, `GDSetArrayRaw`, `GDSetVtxDescv` and `GDInitGDLObj` with the
+originals in `main.dol`: no differences. Not checked: running such a list through libogc's GX (its cached vertex state does
+not see registers a list sets).

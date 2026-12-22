@@ -1,4 +1,4 @@
-// Compares the port's math and table-free SDK stand-ins with the originals in main.dol (USA),
+// Compares the port's math, pad and display-list code with the originals in main.dol (USA),
 // loaded at their own addresses, on random inputs. Outputs are compared bit for bit.
 #include <gccore.h>
 #include <ogc/cache.h>
@@ -39,6 +39,44 @@ static f32 rf(void) { // random sign and mantissa, exponent 2^-10..2^10
 }
 static void rvec(guVector *v, int n) { for (int i = 0; i < n * 3; i++) ((f32 *)v)[i] = rf(); }
 static void rmtx(Mtx m) { for (int i = 0; i < 12; i++) ((f32 *)m)[i] = rf(); }
+
+// Display-list builder. Types as in dolphin/gd.h; the original's current list pointer is at 0x8053A760.
+typedef struct { u8 *begin; s32 length; u8 *pos, *end; } GDL;
+typedef struct { u32 attr, type; } VtxDesc;
+extern GDL *__GDCurrentDL;
+void GDInitGDLObj(GDL *, u8 *, s32);
+void GDPadCurr32(void);
+void GDSetArray(u32, const void *, u8);
+void GDSetArrayRaw(u32, u32, u8);
+void GDSetVtxDescv(VtxDesc *);
+static u8 dl[2][512] ATTRIBUTE_ALIGN(32);
+static GDL list[2];
+// Both lists start `at` bytes in, over the same garbage.
+static void gd_reset(u32 at) {
+	for (int k = 0; k < 2; k++) {
+		for (int i = 0; i < 512; i++) dl[k][i] = i * 7 + at;
+		list[k] = (GDL){ dl[k], 512, dl[k] + at, dl[k] + 512 };
+	}
+	*(GDL **)0x8053A760 = &list[0];
+	__GDCurrentDL = &list[1];
+}
+static int gd_differs(void) {
+	return memcmp(dl[0], dl[1], 512) != 0 || list[0].pos - dl[0] != list[1].pos - dl[1];
+}
+#define GDCHECK(name, setup, orig, ours)                                 \
+	do {                                                             \
+		u32 bad = 0;                                             \
+		for (int i = 0; i < N / 10; i++) {                       \
+			setup;                                           \
+			u32 level = IRQ_Disable();                       \
+			orig;                                            \
+			IRQ_Restore(level);                              \
+			ours;                                            \
+			bad += gd_differs();                             \
+		}                                                        \
+		printf("%-20s %u of %u differ\n", name, bad, N / 10);    \
+		total += bad;                                            \
+	} while (0)
 
 #define N 100000
 static void dump(const void *a, const void *b, u32 n) { // bytes of the last iteration
@@ -112,6 +150,21 @@ int main(void)
 	      ORIG(PADClampCircle, 0x8004DA2C)(qa), PADClampCircle(qb));
 	CHECK("GXGetNumXfbLines", la, lb, (hgt = 2 + rnd() % 527, sa = 1.0f + (rnd() % 1000) / 1000.0f),
 	      la = ORIG(GXGetNumXfbLines, 0x8005C7E0)(hgt, sa), lb = GXGetNumXfbLines(hgt, sa));
+
+	static VtxDesc desc[16];
+	static u32 attr, data, stride;
+	GDCHECK("GDPadCurr32", gd_reset(rnd() % 256), ORIG(GDPadCurr32, 0x800710DC)(), GDPadCurr32());
+	GDCHECK("GDSetArray", (gd_reset(rnd() % 256), attr = (rnd() & 7) ? 9 + rnd() % 16 : 25, data = 0x80000000 + rnd() % 0x1800000, stride = rnd()),
+		ORIG(GDSetArray, 0x80071800)(attr, (void *)data, stride), GDSetArray(attr, (void *)data, stride));
+	GDCHECK("GDSetArrayRaw", (gd_reset(rnd() % 256), attr = (rnd() & 7) ? 9 + rnd() % 16 : 25, data = rnd(), stride = rnd()),
+		ORIG(GDSetArrayRaw, 0x80071A0C)(attr, data, stride), GDSetArrayRaw(attr, data, stride));
+	GDCHECK("GDSetVtxDescv",
+		({ gd_reset(rnd() % 256); int c = rnd() % 15; for (int k = 0; k < c; k++) desc[k] = (VtxDesc){ rnd() % 26, rnd() % 4 }; desc[c].attr = 0xFF; }),
+		ORIG(GDSetVtxDescv, 0x80071204)(desc), GDSetVtxDescv(desc));
+	GDCHECK("GDInitGDLObj", (gd_reset(0), data = rnd() % 256, stride = rnd() % 256),
+		({ ORIG(GDInitGDLObj, 0x80071098)(&list[0], dl[0] + data, stride); list[0].begin -= dl[0] - dl[1]; list[0].end -= dl[0] - dl[1]; }),
+		({ GDInitGDLObj(&list[1], dl[1] + data, stride);
+		   if (list[0].begin != list[1].begin || list[0].end != list[1].end || list[0].length != list[1].length) bad++; }));
 
 	printf("RESULT %u differences\n", total);
 	SYS_ResetSystem(SYS_POWEROFF, 0, 0);

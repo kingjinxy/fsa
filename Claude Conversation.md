@@ -748,3 +748,24 @@ commit and push it
 ## Claude
 Committing the OS functions and the thread fix and pushing to the fork.
 - tool `Bash`: content check, commit, push
+
+## User
+I think we should assume for now that disc timing and memory timing do not affect the game measurably, and only go back and fix things if issues crop up
+
+## Claude
+Recorded the decision in the port plan and walkthrough; frame and link timing are still preserved.
+- tool `Bash`: update docs
+
+## User
+do the display-list builder next
+
+## Claude
+Built the SDK's GD sources into the shims (76 -> 68 unresolved) and matched their output against the original.
+- tool `Bash`: compile list, GD checks in tests/wii_math, link analysis, docs
+
+## User
+Commit and push, then let's move to audio memory
+
+## Claude
+Committing the display-list builder and timing decision, then starting on the ARAM stand-in.
+- tool `Bash`: commit, push, read AR/ARQ users

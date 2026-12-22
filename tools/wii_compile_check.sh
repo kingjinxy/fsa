@@ -27,9 +27,9 @@ compile src/JSystem "$out/srcjsystem" src/JSystem "$(echo "$units" | sed -n 's|^
   -Isrc/PowerPC_EABI_Support/Runtime/Inc -idirafter libs/sdk/include -Ibuild/G4SE01/include -ffp-contract=off
 # The shims. card_shim.c, sdk_code.c and the SDK's Padclamp.c and OSAlloc.c use the SDK's headers; the others libogc's.
 mkdir -p "$out/shim"
-for f in src/wii/*.c libs/sdk/dolphin/pad/Padclamp.c libs/sdk/dolphin/os/OSAlloc.c; do
+for f in src/wii/*.c libs/sdk/dolphin/pad/Padclamp.c libs/sdk/dolphin/os/OSAlloc.c libs/sdk/dolphin/gd/GDBase.c libs/sdk/dolphin/gd/GDGeometry.c; do
   inc="-I$DEVKITPRO/libogc/include -Iinclude"
-  case $f in *card_shim.c|*dvd_shim.c|*sdk_code.c|*Padclamp.c|*OSAlloc.c)
+  case $f in *card_shim.c|*dvd_shim.c|*sdk_code.c|*Padclamp.c|*OSAlloc.c|*/gd/*.c)
     inc="-Ilibs/sdk/include -Iinclude"
     case $f in *card_shim.c|*dvd_shim.c) ;; *) false;; esac || inc="$inc -Ilibs/sdk/msl_include -std=gnu17";; esac
   # the SDK's matrix code multiplies and adds separately (no fused contraction)

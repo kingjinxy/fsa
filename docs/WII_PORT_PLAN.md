@@ -89,5 +89,7 @@ The user extracts their own disc (`dolphin-tool extract`) and copies `sys/` and 
   its disc-error screen (whose text says "disc").
 - Differences from the drive: no seek time; a busy read is cancelled only after it finishes; callbacks run on the reader
   thread with interrupts off instead of in an interrupt.
-- Timing: full speed first. Test movies, streamed audio and level loads on a real Wii; add delays only where needed.
+- Timing (decided 2026-12-22): assume that disc read timing and memory copy timing (ARAM stand-in in MEM2) don't
+  measurably affect the game. Read and copy at full speed, add no artificial delays, and fix problems only if they show
+  up. Frame and link timing are not covered by this and are still to be preserved.
 - Left: mounting SD/USB at boot (`fatInitDefault` and USB init, in the port's startup code), testing on hardware.

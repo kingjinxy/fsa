@@ -14,7 +14,7 @@ powerpc-eabi-gcc $M -w $OGC -ffp-contract=off -c src/wii/mtx_ps.c -o "$W/mtx_ps.
 for f in src/wii/sdk_shim.c src/wii/os_shim.c src/wii/relaunch.c src/wii/gx_shim.c; do
   powerpc-eabi-gcc $M -w $OGC -c $f -o "$W/$(basename $f .c).o"; done
 powerpc-eabi-gcc $M -w $SDK -c src/wii/card_shim.c -o "$W/card_shim.o"
-for f in src/wii/sdk_code.c libs/sdk/dolphin/pad/Padclamp.c; do
+for f in src/wii/sdk_code.c libs/sdk/dolphin/pad/Padclamp.c libs/sdk/dolphin/gd/GDBase.c libs/sdk/dolphin/gd/GDGeometry.c; do
   powerpc-eabi-gcc $M -w -std=gnu17 -ffp-contract=off -fsigned-char $SDK -I$root/libs/sdk/msl_include -c $f -o "$W/$(basename $f .c).o"; done
 cp orig/sys/main.dol "$W/main.dol"; cd "$W"
 powerpc-eabi-objcopy -I binary -O elf32-powerpc -B powerpc main.dol dol.o
