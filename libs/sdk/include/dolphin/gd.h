@@ -43,6 +43,10 @@ extern GDOverflowCallback overflowcb;
 
 ////////////////////////////////////////////
 
+#ifndef __MWERKS__
+#include <types.h> // size_t
+#endif
+
 /////////// GD HELPER FUNCTIONS ////////////
 
 static inline void __GDWrite(u8 data)

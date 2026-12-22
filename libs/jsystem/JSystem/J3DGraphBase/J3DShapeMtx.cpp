@@ -132,16 +132,18 @@ void J3DDifferedTexMtx::loadExecute(const Mtx p1)
 				u32 unk;
 				switch (tex_gen_src & 0x3f) {
 				case 9:
-				case 3:
+				case 3: {
 					Mtx& tmp5 = texMtxObj->getMtx(i);
 					mtx       = &tmp5;
 					break;
+				    }
 				case 6:
 				case 7:
-				case 1:
+				case 1: {
 					Mtx& tmp6 = texMtxObj->getMtx(i);
 					mtx       = &tmp6;
 					break;
+				    }
 				case 8:
 				case 2:
 					PSMTXInverse(j3dSys.mViewMtx, v88);

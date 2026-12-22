@@ -508,7 +508,7 @@ const char* TSequenceProcessor::process(const char* p1)
 		switch (mStatus) {
 		case STATUS_Normal:
 			break;
-		case STATUS_Jump:
+		case STATUS_Jump: {
 			if (!on_jump_isReady()) {
 				return mCurrent;
 			}
@@ -519,6 +519,7 @@ const char* TSequenceProcessor::process(const char* p1)
 				on_jump(data, mControl->getMessageText_begin());
 			}
 			break;
+		    }
 		case STATUS_Branch:
 			u32 tmp = on_branch_queryResult();
 			if (tmp > 0x7FFFFFFF) {
@@ -782,12 +783,13 @@ bool TSequenceProcessor::do_tag_(u32 tag, const void* data, u32 size)
 void TSequenceProcessor::do_systemTagCode_(u16 p1, const void* p2, u32 p3)
 {
 	switch (p1) {
-	case 6:
+	case 6: {
 		u32 ptr                   = *(u32*)p2;
 		mStatus                   = STATUS_Jump;
 		mProc.mJumpProc.mJumpFunc = &process_onJump_;
 		mProc.mJumpProc.mTarget   = ptr;
 		break;
+	    }
 	case 0:
 	case 1:
 	case 2:

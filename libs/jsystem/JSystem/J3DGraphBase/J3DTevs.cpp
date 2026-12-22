@@ -85,7 +85,9 @@ const J3DTevStageInfo j3dDefaultTevStageInfo = {
 // for SOME reason everything wants to act like this is non-const, but it lives in rodata.
 // the only workaround i've found to get it to do both is forcing the section here and leaving it
 // non-const. yes it sucks.
+#ifdef __MWERKS__
 __declspec(section ".rodata")
+#endif
 J3DIndTevStageInfo j3dDefaultIndTevStageInfo = {
 	0, // Ind stage
 	0, // Ind format
@@ -650,7 +652,9 @@ const GXColor j3dDefaultTevKColor = { 0xFF, 0xFF, 0xFF, 0xFF }; // White
 
 // the codebase treats this as non-const, despite it being in sdata2 and therefore const
 // forcing it is the only solution i've found -HP
+#ifdef __MWERKS__
 __declspec(section ".sdata2")
+#endif
 J3DTevSwapModeInfo j3dDefaultTevSwapMode = { 0, 0 };
 
 const J3DTevSwapModeTableInfo j3dDefaultTevSwapModeTable = { GX_CH_RED, GX_CH_GREEN, GX_CH_BLUE, GX_CH_ALPHA };

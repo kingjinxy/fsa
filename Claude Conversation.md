@@ -685,3 +685,17 @@ Yes. Then what is left?
 ## Claude
 Committing and pushing the THP work, then listing what remains.
 - tool `Bash`: content check, commit, push, read the gap list
+
+## User
+fix the JSystem compile errors, then rerun the link analysis
+
+## Claude
+All JSystem files in the build compile; unresolved symbols went from 614 to 138. Also found and fixed line-number shifts under asserts.
+- tool `Bash`: compile sweeps, header and source fixes, line check tool, link analysis, card and THP tests, docs
+
+## User
+Yes
+
+## Claude
+Committing the JSystem work and line-number fix and pushing to the fork.
+- tool `Bash`: content check, commit, push

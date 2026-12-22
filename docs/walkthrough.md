@@ -343,3 +343,10 @@ with the original `THPVideoDecode` (0x8042DA54, USA) and ours, comparing return 
 All three movies (608x448, 7,511 frames): 0 frames differ. Control: cc4 changed to 1.4143 gives 252 of 258 title frames bad.
 Limits: Dolphin only; ours built as C at -O2 (the game build includes it in a C++ unit); other decoder sizes (512x448, 640x480)
 not exercised. The port still needs `DCZeroRange` and `PPCMfhid2` (libogc has neither; the test defines them).
+
+### Walkthrough: JSystem compiles; link analysis redone
+All 200 JSystem files in `configure.py` compile (`tools/wii_jsystem_units.py` lists them). Fixes: include case/backslashes,
+braces around `case` bodies, `typename`, cast-as-lvalue guarded, `JASGlobalInstance::sInstance` template definition, `gd.h` size_t.
+Found: inserted lines had moved `__LINE__` under asserts, which would have broken matching; `tools/wii_line_check.py` compares
+with `matching` and added `#line` where needed (0 moved now). MWCC still not run.
+Link analysis: 614 -> 138 unresolved (121 C, 17 C++), see `docs/WII_LINK_GAP.md`. wii_card and THP title-movie tests pass.

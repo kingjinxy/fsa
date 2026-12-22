@@ -466,4 +466,6 @@ int JAISeMgr::getNumAudibleSe() const
     }
     return sum;
 }
+#ifdef __MWERKS__
 template <> DECL_WEAK JAISoundInfo *JASGlobalInstance<JAISoundInfo>::sInstance;
+#endif

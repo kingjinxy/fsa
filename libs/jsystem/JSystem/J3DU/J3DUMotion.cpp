@@ -113,7 +113,7 @@ void J3DMtxCalcBlend::calcBlend(Vec* scale, Vec* position, J3DAnmTransform** ani
 		position->x = position->y = position->z = 0.0f;
 		break;
 
-	case 1: // only one animation with enough weight, just calculate matrix and assign scale/position based on that anim's info
+	case 1: { // only one animation with enough weight, just calculate matrix and assign scale/position based on that anim's info
 		J3DTransformInfo info;
 		anims[maxAnim]->getTransform(id, &info);
 		*scale    = info.mScale;
@@ -146,6 +146,7 @@ void J3DMtxCalcBlend::calcBlend(Vec* scale, Vec* position, J3DAnmTransform** ani
 		anmMtx[1][1] = sinXZ * sinY + cosXZ;
 		break;
 
+		}
 	default:
 		scale->x = scale->y = scale->z = 0.0f;
 		position->x = position->y = position->z = 0.0f;
@@ -213,7 +214,7 @@ void J3DMtxCalcBlendSharedMotionT::calcBlend(Vec* scale, Vec* position, J3DAnmTr
 		position->x = position->y = position->z = 0.0f;
 		break;
 
-	case 1: // only one animation with enough weight, just calculate matrix and assign scale/position based on that anim's info
+	case 1: { // only one animation with enough weight, just calculate matrix and assign scale/position based on that anim's info
 		J3DTransformInfo info;
 		anims[maxAnim]->getTransform(id, &info);
 		info.mTranslation.x *= jnt->getTransformInfo().mTranslation.x;
@@ -250,6 +251,7 @@ void J3DMtxCalcBlendSharedMotionT::calcBlend(Vec* scale, Vec* position, J3DAnmTr
 
 		break;
 
+		}
 	default:
 		scale->x = scale->y = scale->z = 0.0f;
 		position->x = position->y = position->z = 0.0f;

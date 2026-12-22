@@ -198,7 +198,12 @@ public:
     JASTrackPort mTrackPort;           // 05c
     JASRegisterParam mRegisterParam;   // 080
 #ifndef __clang__
+#ifdef __MWERKS__
     union {
+#else
+    union TMove {
+        TMove() : array() {}
+#endif
         struct {
 #endif
             MoveParam_ volume;

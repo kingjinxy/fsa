@@ -2,8 +2,9 @@
    (force-included: -include wii/mwcc_compat.h). Same instructions as MWCC. */
 #pragma once
 #ifndef __MWERKS__
+#define __declspec(x) __attribute__((x))
 #ifdef __cplusplus
-extern "C++" {
+extern "C" {
 #endif
 static inline float __fres(float x) { float r; __asm__("fres %0,%1" : "=f"(r) : "f"(x)); return r; }
 static inline double __fsel(double c, double a, double b) { double r; __asm__("fsel %0,%1,%2,%3" : "=f"(r) : "f"(c), "f"(a), "f"(b)); return r; }

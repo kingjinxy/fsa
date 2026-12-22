@@ -155,13 +155,15 @@ void JUTResFont::setBlock()
         int magic = data->mMagic;
         switch (magic)
         {
-        case 'INF1':
+        case 'INF1': {
             mInfoBlock = (ResFONT::InfoBlock *)data;
             u32 u = mInfoBlock->mFontType;
             JUT_ASSERT(u < suAboutEncoding_);
             mIsLeadByte = (IsLeadByte *)&saoAboutEncoding_[u];
             break;
 
+            }
+#line 165
         case 'WID1':
             mWidthBlocks[widthNum] = (ResFONT::WidthBlock *)data;
             widthNum++;

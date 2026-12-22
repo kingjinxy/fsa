@@ -217,7 +217,7 @@ bool JMessage::TParse::parseBlock_next(const void** dataPtr, u32* outSize, u32 f
 	case 'INF1':
 		mResource->setData_block_info(header);
 		break;
-	case 'DAT1':
+	case 'DAT1': {
 		mResource->setData_block_messageData((char*)&header[2]);
 
 		u16 group = mResource->getGroupID();
@@ -233,6 +233,7 @@ bool JMessage::TParse::parseBlock_next(const void** dataPtr, u32* outSize, u32 f
 			}
 		}
 		break;
+	    }
 	case 'STR1':
 		mResource->setData_block_stringAttribute((char*)&header[2]);
 		break;

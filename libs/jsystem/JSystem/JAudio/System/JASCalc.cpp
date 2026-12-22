@@ -144,8 +144,17 @@ namespace JASCalc
     {
         for (n; n != 0; n--)
         {
+#ifdef __MWERKS__
             *dst++ = *((s16 *)s1)++;
+#else
+            *dst++ = *s1++;
+#endif
+#ifdef __MWERKS__
             *dst++ = *((s16 *)s2)++;
+#else
+            *dst++ = *s2++;
+#endif
+#line 149
         }
     }
 
@@ -161,10 +170,27 @@ namespace JASCalc
 
         for (size = size / (4 * sizeof(u32)); size != 0; size--)
         {
+#ifdef __MWERKS__
             copy1 = *((u32 *)usrc)++;
+#else
+            copy1 = *usrc++;
+#endif
+#ifdef __MWERKS__
             copy2 = *((u32 *)usrc)++;
+#else
+            copy2 = *usrc++;
+#endif
+#ifdef __MWERKS__
             copy3 = *((u32 *)usrc)++;
+#else
+            copy3 = *usrc++;
+#endif
+#ifdef __MWERKS__
             copy4 = *((u32 *)usrc)++;
+#else
+            copy4 = *usrc++;
+#endif
+#line 168
 
             *udest++ = copy1;
             *udest++ = copy2;

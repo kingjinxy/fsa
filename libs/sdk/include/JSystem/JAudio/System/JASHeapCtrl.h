@@ -11,6 +11,10 @@
 #define __SIZE_TYPE__ u32
 #endif
 
+#ifndef __MWERKS__
+#include "JSystem/JKernel/JKRHeap.h"
+namespace JASKernel { JKRHeap *getSystemHeap(); }
+#endif
 #include "dolphin/os/OSMutex.h"
 #include "types.h"
 
@@ -60,6 +64,7 @@ struct JASMemPool : public JASGenericMemPool
 
     void newMemPool(int count) {
         typename JASThreadingModel::SingleThreaded<JASMemPoolT>::Lock(*this);
+#line 58
         JASGenericMemPool::newMemPool(sizeof(T), count);
     }
 

@@ -1,14 +1,35 @@
 #!/bin/bash
-# Compile every src/game unit with devkitPPC (Wii) and list what fails.
+# Compile every src/game unit and every JSystem unit configure.py builds with devkitPPC (Wii) and list what fails.
 # usage: tools/wii_compile_check.sh [outdir]   (default: build/wii_check)
-# Same -D/-I as cflags_game; wii/mwcc_compat.h supplies MWCC's intrinsics.
+# Objects: outdir (game), outdir/jsystem (libs/jsystem), outdir/srcjsystem (src/JSystem), outdir/shim (src/wii).
+# Link analysis: tools/wii_unresolved.py outdir outdir/jsystem outdir/srcjsystem outdir/shim
+# MWCC does not enforce private access in these, and C is pre-C23 (`()` = any arguments).
+# Same -D/-I as the real build; wii/mwcc_compat.h supplies MWCC's intrinsics.
 cd "$(dirname "$0")/.." || exit 1
-out=${1:-build/wii_check}; mkdir -p "$out"
+out=${1:-build/wii_check}; mkdir -p "$out/jsystem" "$out/srcjsystem"
 export PATH=$DEVKITPPC/bin:$PATH
-ls src/game/*.cpp | xargs -P6 -I{} sh -c 'b=$(basename {} .cpp);
-  powerpc-eabi-g++ -mrvl -DGEKKO -D__wii__ -DNDEBUG=1 -fpermissive -w -fno-exceptions -fno-rtti -std=gnu++17 \
-  -include wii/mwcc_compat.h -Ilibs/sdk/include -Ilibs/sdk/msl_include -Iinclude -Isrc -Ibuild/G4SE01/include \
-  -c {} -o '"$out"'/$b.o > '"$out"'/$b.log 2>&1 || echo "FAIL $b"' | sort
-echo "compiled: $(ls "$out"/*.o | wc -l) of $(ls src/game/*.cpp | wc -l)"
+CF="-mrvl -DGEKKO -D__wii__ -DNDEBUG=1 -fpermissive -w -fno-exceptions -fno-rtti -include $PWD/include/wii/mwcc_compat.h"
+# compile <dir> <objdir> <label> <include flags...>: objects are named after the path below <dir>.
+compile() {
+  local src=$1 obj=$2 label=$3 list=$4; shift 4
+  echo "$list" | CF="$CF $*" SRC="$src" OBJ="$obj" xargs -P6 -I{} sh -c '
+    n=${1#$SRC/}; b=$(echo "${n%.*}" | tr / _)
+    case $1 in *.c) cc="powerpc-eabi-gcc -std=gnu17";; *) cc="powerpc-eabi-g++ -std=gnu++17 -fno-access-control";; esac
+    $cc $CF -c $1 -o $OBJ/$b.o > $OBJ/$b.log 2>&1 || echo "FAIL $n"' sh {} | sort
+  echo "$label compiled: $(ls "$obj"/*.o 2>/dev/null | wc -l) of $(echo "$list" | wc -l)"
+}
+compile src/game "$out" game "$(ls src/game/*.cpp)" -Ilibs/sdk/include -Ilibs/sdk/msl_include -Iinclude -Isrc -Ibuild/G4SE01/include
+units=$(python3 -I tools/wii_jsystem_units.py)
+compile libs/jsystem "$out/jsystem" libs/jsystem "$(echo "$units" | sed -n 's|^libs |libs/jsystem/|p')" -Ilibs/sdk/include -Ilibs/sdk/msl_include -Ibuild/G4SE01/include
+M=src/PowerPC_EABI_Support/MSL
+compile src/JSystem "$out/srcjsystem" src/JSystem "$(echo "$units" | sed -n 's|^src |src/|p')" -Iinclude -Isrc -I$M/MSL_C/MSL_Common/Include \
+  -I$M/MSL_C/MSL_Common_Embedded/Math/Include -I$M/MSL_C/PPC_EABI/Include -I$M/MSL_C++/MSL_Common/Include \
+  -Isrc/PowerPC_EABI_Support/Runtime/Inc -idirafter libs/sdk/include -Ibuild/G4SE01/include -ffp-contract=off
+# The shims. card_shim.c uses the SDK's headers; the others use libogc's.
+mkdir -p "$out/shim"
+for f in src/wii/*.c; do
+  inc="-I$DEVKITPRO/libogc/include -Iinclude"; [ $f = src/wii/card_shim.c ] && inc="-Ilibs/sdk/include -Iinclude"
+  powerpc-eabi-gcc -mrvl -DGEKKO -D__wii__ -O2 -w $inc -c $f -o "$out/shim/$(basename $f .c).o" || echo "FAIL $f"
+done
 # AT_ADDRESS variables must stay declarations: src/wii/hw_symbols.ld defines them at their addresses.
 python3 -I tools/wii_hw_symbols.py --check "$out"

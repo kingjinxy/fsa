@@ -10,7 +10,10 @@
 #include "JSystem/JAudio/System/JASAudioThread.h"
 
 // Move this shit to correct header + sym on shit
+#ifdef __MWERKS__
 DECL_WEAK JASAudioThread* JASGlobalInstance<JASAudioThread>::sInstance;
+#endif
+#line 14
 
 static void JAIStream_JASAramStreamCallback_(u32 type, JASAramStream *aramStream, void *stream)
 {
