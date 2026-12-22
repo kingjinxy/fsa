@@ -442,3 +442,10 @@ Smaller register-level differences were judged from the operation summary, not t
 stand-ins shared by both. No differences in calls, data hashes, card bytes, status or returned files. Planted bugs are
 caught (a loader limit off by one, only after aiming inputs at the limits; a wrong byte in the writer). Not covered: the
 real card layer, the real new-file function (`fn_803B933C`), sizes other than the game's, hardware.
+
+### Walkthrough: differential test of rail movement
+`tests/wii_diff/rail.cpp`: `fn_800FE090` and `stepAlongRail_800FDEA0` against the GCC -O2 build of `RailBase.cpp`; no
+differences in 200,000 single calls of each, 2,000 walks of up to 600 frames, or the JMath sine/arctangent tables.
+A planted `< 10` -> `<= 10` is caught (walks diverge). A planted `>` -> `>=` on the turn limit is not: at equality both
+branches give the same angle, so it is not a real change. Actor fields are at the same offsets under GCC (4, 12, 144).
+Note to check: class layouts in general may differ between MWCC and GCC (vtable pointer placement).

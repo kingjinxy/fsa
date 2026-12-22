@@ -888,3 +888,14 @@ Yes
 ## Claude
 Committing and pushing the save test, then building one for rail movement.
 - tool `Bash`: commit, push, read RailBase
+
+## Claude
+(continuing) Rail movement matches the original in 200,000 calls, 2,000 walks and the trig tables; a planted boundary bug is caught.
+- tool `Bash`: rail test, controls, walkthrough
+
+## User
+Yes
+
+## Claude
+Committing and pushing the rail test, then checking GCC's class layouts against the offsets in the headers.
+- tool `Bash`: commit, push, layout check
