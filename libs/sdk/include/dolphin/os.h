@@ -20,11 +20,17 @@ extern "C"
 #ifdef __MWERKS__
 #define AT_ADDRESS(xyz) : (xyz)
 #else
-#define AT_ADDRESS
+#define AT_ADDRESS(xyz)
 #endif
-volatile int __OSTVMode AT_ADDRESS(OS_BASE_CACHED | 0xCC);
-u32 __OSBusClock AT_ADDRESS(OS_BASE_CACHED | 0x00F8);  // sync with OSLoMem.h
-u32 __OSCoreClock AT_ADDRESS(OS_BASE_CACHED | 0x00FC); // sync with OSLoMem.h
+#ifdef __MWERKS__
+#define AT_ADDRESS_DECL
+#else
+// GCC has no AT_ADDRESS: these are only declared, and src/wii/hw_symbols.ld puts them at their addresses.
+#define AT_ADDRESS_DECL extern
+#endif
+AT_ADDRESS_DECL volatile int __OSTVMode AT_ADDRESS(OS_BASE_CACHED | 0xCC);
+AT_ADDRESS_DECL u32 __OSBusClock AT_ADDRESS(OS_BASE_CACHED | 0x00F8);  // sync with OSLoMem.h
+AT_ADDRESS_DECL u32 __OSCoreClock AT_ADDRESS(OS_BASE_CACHED | 0x00FC); // sync with OSLoMem.h
 #define OS_BUS_CLOCK (u32) __OSBusClock
 #define OS_CORE_CLOCK __OSCoreClock
 #define OS_TIMER_CLOCK (OS_BUS_CLOCK / 4)

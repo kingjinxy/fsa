@@ -198,12 +198,13 @@ void Link2Ending_804AE338::update() {
         field_0x230++;
         field_0x234 = 0x91;
         field_0x2B0 = 0;
-    case 5:
+    case 5: {
         UnknownENDM_804AA0FC* endm = field_0x254;
         if (endm->field_0x234 >= 0x4A49) {
             field_0x250->field_0x230 = 3;
             endm->field_0x231 = 1;
             field_0x230++;
+        }
         }
     case 6:
         if (field_0x2B0 == 0) {

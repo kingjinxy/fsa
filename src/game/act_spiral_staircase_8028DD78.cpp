@@ -321,7 +321,7 @@ void SpiralStaircase_804A7A68::update() {
             scrollTo(JGeometry::TVec2f(16.0f * offsetX(mSpawnParam_0x90) + field_0x238[0].x,
                                        16.0f * offsetY(mSpawnParam_0x90) + field_0x238[0].y));
             break;
-        case 7:
+        case 7: {
             for (s32 i = 0; i < 4; i++) {
                 if (fn_80230188(i)) {
                     JGeometry::TVec3f p = *getPlayerPos_8023E724(i);
@@ -344,6 +344,7 @@ void SpiralStaircase_804A7A68::update() {
         gGameRoot_8053AAF8->fn_80136798(0x13, 0);
         field_0x230 = 3;
         break;
+            }
     case 3:
         if (!(mSpawnParam_0x90 & 0x1000000)) {
             field_0x268 += 7;

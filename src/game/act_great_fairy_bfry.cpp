@@ -103,7 +103,7 @@ void GreatFairy_804AF338::init() {
         case 7:
             field_0x260 = 0x26A;
             break;
-        case 9:
+        case 9: {
             u32 mode = (gGameRoot_8053AAF8->field_0x83 >> (fn_8022F340(field_0x234) * 2)) & 3;
             if (mode == 2) {
                 field_0x260 = 0x27F;
@@ -111,6 +111,7 @@ void GreatFairy_804AF338::init() {
                 field_0x260 = 0x284;
             }
             break;
+            }
         case 10:
             field_0x260 = 0x265;
             break;

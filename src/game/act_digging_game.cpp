@@ -150,7 +150,7 @@ void DiggingGameKeeper_8049C970::update() {
             break;
         }
         switch (fn_8037EFB4(field_0x23c)) {
-        case 0:
+        case 0: {
             if (field_0x236 == 1) {
                 if (fn_80236228(field_0x23c) < 0) {
                     fn_8038470C(field_0x23c, 0x333);
@@ -176,6 +176,7 @@ void DiggingGameKeeper_8049C970::update() {
                 }
             }
             break;
+            }
         case 1:
             fn_8038470C(field_0x23c, 0x330);
             field_0x230 = 2;

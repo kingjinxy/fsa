@@ -458,7 +458,9 @@ namespace JGeometry {
     // no RaceMgr, and its units that keep an out-of-line copy of that ctor among their own helpers define it
     // themselves as a non-inline explicit specialization, which a header definition would forbid.
     // MWCC doesn't allow explicitly instantiating template constructors.
+#ifdef __MWERKS__
     template <> template <> inline void TVec3f::set(f32 X, f32 Y, f32 Z) { x = X; y = Y; z = Z; }
+#endif
 }
 
 #endif

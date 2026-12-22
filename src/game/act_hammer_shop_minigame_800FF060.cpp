@@ -291,7 +291,7 @@ void HammerShopMinigame_8049C858::update() {
             gAudioMgr_8053AF80->fn_80458508(0);
         }
         break;
-    case 5:
+    case 5: {
         gGameRoot2_8053AB10->field_0x24->addFocusPoint_8030C210(&mPos);
         field_0x248++;
         s32 status = getActorManager_801F856C()->fn_801F68E0();
@@ -310,6 +310,7 @@ void HammerShopMinigame_8049C858::update() {
             }
         }
         break;
+        }
     case 6:
         gGameRoot2_8053AB10->field_0x24->addFocusPoint_8030C210(&mPos);
         fn_8022FE80(field_0x240, getPlayerLayer_8023DE58(field_0x240), mSerial, false, false);

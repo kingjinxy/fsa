@@ -272,7 +272,7 @@ void TrickFloor_804A83A0::update() {
         field_0x230 = 1;
         break;
     }
-    case 1:
+    case 1: {
         s32 bit = field_0x238;
         if (bit != 0) {
             if (getGameView_802D6A9C()->isScreenFlagSet_802D800C(bit)) {
@@ -290,6 +290,7 @@ void TrickFloor_804A83A0::update() {
             startSound_801F0E34(0x3001B, 0);
         }
         break;
+        }
     case 2:
         switch (field_0x234) {
         case 0:

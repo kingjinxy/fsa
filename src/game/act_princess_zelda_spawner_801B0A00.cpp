@@ -530,7 +530,7 @@ void PrincessZeldaSpawner_804A35AC::update() {
         startSound_801F0E34(0x400BA, 0);
         mPos.set(pos);
         field_0x230 = 22;
-    case 22:
+    case 22: {
         setCameraFocus(field_0x264);
         requestSpot();
         field_0x244++;
@@ -556,6 +556,7 @@ void PrincessZeldaSpawner_804A35AC::update() {
         field_0x238 = 200;
         field_0x244 = 0;
         field_0x230 = 23;
+        }
     case 23:
         if (field_0x238 == 0) {
             getActorManager_801F856C()->fn_801F6884();

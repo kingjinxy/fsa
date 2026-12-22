@@ -47,7 +47,7 @@ void Merchant_8049CD48::update() {
     box.f.y += mPos.y;
     fn_80239914(&box, mLayer_0x4, mSerial);
     switch (mState) {
-    case 0:
+    case 0: {
         fn_8022FEB8(&box, mLayer_0x4, mSerial, true, false);
         s32 player = fn_8022FD8C(mSerial);
         if (player >= 0) {
@@ -64,6 +64,7 @@ void Merchant_8049CD48::update() {
             }
         }
         break;
+        }
     case 1:
         fn_8022FF8C(mPlayer, &box, mLayer_0x4, mSerial, true, false);
         if (fn_80388CAC(mPlayer, mSerial)) {

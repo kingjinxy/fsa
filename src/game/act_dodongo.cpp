@@ -575,7 +575,7 @@ void Dodongo_804A3334::fn_801ACFF4() {
             break;
         }
         break;
-    case 6:
+    case 6: {
         setAnim(2);
         s32 serial = field_0x264;
         if (serial >= 0) {
@@ -618,6 +618,7 @@ void Dodongo_804A3334::fn_801ACFF4() {
             // fallthrough
         } else {
             break;
+        }
         }
     case 7:
         if (mTimers[1] == 1) {

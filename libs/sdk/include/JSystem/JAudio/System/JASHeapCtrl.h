@@ -6,6 +6,11 @@
 #include "JSystem/JUtility/JUTAssert.h"
 #include "JSystem/JAudio/System/JASHeap.h"
 
+// GCC requires its own size_t for class operator new/delete; MWCC has no __SIZE_TYPE__ (u32 there).
+#ifndef __SIZE_TYPE__
+#define __SIZE_TYPE__ u32
+#endif
+
 #include "dolphin/os/OSMutex.h"
 #include "types.h"
 
@@ -44,30 +49,30 @@ struct JASMemPool : public JASGenericMemPool
     typedef JASMemPool<T> JASMemPoolT;
 
     int getTotalMemCount() const {
-        JASThreadingModel::SingleThreaded<JASMemPoolT>::Lock(*this);
+        typename JASThreadingModel::SingleThreaded<JASMemPoolT>::Lock(*this);
         return JASGenericMemPool::getTotalMemCount();
     }
 
     int getFreeMemCount() const {
-        JASThreadingModel::SingleThreaded<JASMemPoolT>::Lock(*this);
+        typename JASThreadingModel::SingleThreaded<JASMemPoolT>::Lock(*this);
         return JASGenericMemPool::getFreeMemCount();
     }
 
     void newMemPool(int count) {
-        JASThreadingModel::SingleThreaded<JASMemPoolT>::Lock(*this);
+        typename JASThreadingModel::SingleThreaded<JASMemPoolT>::Lock(*this);
         JASGenericMemPool::newMemPool(sizeof(T), count);
     }
 
     void free(void *p, u32 n) {
         JUT_ASSERT(n == sizeof(T));
-        JASThreadingModel::SingleThreaded<JASMemPoolT>::Lock(*this);
+        typename JASThreadingModel::SingleThreaded<JASMemPoolT>::Lock(*this);
         JASGenericMemPool::free(p, n);
     }
 
     T *alloc(u32 n)
     {
         JUT_ASSERT(n == sizeof(T));
-        JASThreadingModel::SingleThreaded<JASMemPoolT>::Lock(*this);
+        typename JASThreadingModel::SingleThreaded<JASMemPoolT>::Lock(*this);
         return (T*)JASGenericMemPool::alloc(n); // evil cast fixes stuff
     }
 };
@@ -228,12 +233,12 @@ struct JASPoolAllocObject
         memPool_.newMemPool(count);
     }
 
-    static void operator delete(void *mem, u32 n)
+    static void operator delete(void *mem, __SIZE_TYPE__ n)
     {
         memPool_.free(mem, n);
     }
 
-    static void *operator new(u32 n) {
+    static void *operator new(__SIZE_TYPE__ n) {
         return memPool_.alloc(n);
     }
 
@@ -281,11 +286,11 @@ struct JASPoolAllocObject_MultiThreaded
         memPool_.newMemPool(count);
     }
 
-    static void *operator new(u32 n)
+    static void *operator new(__SIZE_TYPE__ n)
     {
         return memPool_.alloc(n);
     }
-    static void operator delete(void *mem, u32 n)
+    static void operator delete(void *mem, __SIZE_TYPE__ n)
     {
         memPool_.free(mem, n);
     }

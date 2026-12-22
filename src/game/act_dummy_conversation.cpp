@@ -64,7 +64,7 @@ void DummyConversation_804B1A48::update() {
             fn_8023061C(player, 0);
         }
         break;
-    case 1:
+    case 1: {
         fn_8022FE80(player, mLayer_0x4, mSerial, 0, 0);
         s32 owner = fn_8022FD8C(mSerial);
         if (owner == player) {
@@ -76,6 +76,7 @@ void DummyConversation_804B1A48::update() {
             }
         }
         break;
+        }
     case 2:
         fn_8022FE80(player, mLayer_0x4, mSerial, 0, 0);
         if (fn_80388CAC(player, mSerial)) {

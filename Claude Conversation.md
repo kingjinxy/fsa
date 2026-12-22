@@ -370,3 +370,281 @@ finish the sprite-list reading first
 ## Claude
 
 Documented the sprite pipeline. The GBA has no map composer; the screens are sprites and background tiles selected by the host.
+
+## User
+
+Start the DS client design pass
+
+## Claude
+
+- tool `Bash`: Read the spec's DS section and open questions, counted the game's GBA SDK calls
+- tool `Write`: Write `docs/DS_CLIENT_DESIGN.md`
+- tool `Bash`: Log the session
+
+Wrote the design: a per-slot backend table under the six `GBA*` calls, a small request/reply wire format, the DS client modules, and milestones. Boot over Download Play is still unproven.
+
+## User
+
+I have used applications before that use the Wii's capability to host DS Download Play. However, I'm not sure how many DSes the Wii can communicate with. I'm not sure about the DS unsigned image, but I think it is rather insecure. Later we can check those specifics. Let's do the Wii compatibility layer for now
+
+## Claude
+
+- tool `Bash`: Read the survey and listed the SDK headers
+- tool `Bash`: Counted which SDK functions the game references
+- tool `Bash`: Checked which names libogc already provides (none)
+- tool `Bash`: Wrote and ran `tools/wii_compat_map.py`, generated the name header
+- tool `Bash`: Updated the survey and logs
+
+Sized the layer: 448 SDK functions referenced, 221 map by name rule, 227 need a hand shim. Names only so far; signatures are unchecked.
+
+## User
+
+OS shim
+
+## Claude
+
+- tool `Bash`: Listed the 84 unmapped OS functions and how the game uses thread, message and mutex structs
+- tool `Bash`: Read libogc's LWP, message, tuxedo thread and sync code
+- tool `Bash`: Wrote `include/wii/os_shim.h` and `src/wii/os_shim.c`, compiled them with devkitPPC
+- tool `Bash`: Fixed the interrupt level bit, wrote `docs/WII_OS_SHIM.md`, logged the session
+
+Wrote the OS shim over libogc's new kernel. It compiles; it has not run. `OSCancelThread` and the timebase are the open issues.
+
+## User
+
+The five callers
+
+## Claude
+
+- tool `Bash`: Found the five `OSCancelThread` callers
+- tool `Bash`: Read each caller's context
+- tool `Bash`: Checked in libogc's thread code that a suspended thread is never woken
+- tool `Bash`: Added the cancel, detach and stack fields to the shim, compiled it
+- tool `Bash`: Updated `docs/WII_OS_SHIM.md` and the logs
+
+Three callers are the movie threads, one is `JKRThread`'s destructor, one is the GX thread before a reset.
+
+## User
+
+The time base
+
+## Claude
+
+- tool `Bash`: Read the OS time macros and searched for hard-coded clock values
+- tool `Bash`: Checked how libogc sets the clock constants and the low-memory bus clock
+- tool `Bash`: Added the time functions and macros, compiled for Wii and GameCube with compile-time asserts
+- tool `Bash`: Updated `docs/WII_OS_SHIM.md` and the logs
+
+The game derives its timing from `OS_TIMER_CLOCK`, so taking the constants from libogc fixes the 1.5x difference for the whole game.
+
+## User
+
+A small low priority item: is there any way to tell if a save came from GC, and can we make them cross compatible? (playtime wrong between a real GC and Nintendont on Wii; import a GC save from the card and convert it, optionally convert back and write to the card)
+
+## Claude
+
+- tool `Bash`: Searched the save code for clock-dependent values
+- tool `Bash`: Read the save stamp, file-select display and play-time code
+- tool `Bash`: Wrote `docs/WII_SAVE_COMPAT.md` and logged the session
+
+Found one clock-dependent value in the save (the last-used stamp) and wrote the plan. No code.
+
+## User
+
+It is the timestamp that I'm thinking of. Add 1 and 3 to the plan. Nintendont does adjust the timer.
+
+## Claude
+
+- tool `Bash`: Updated `docs/WII_SAVE_COMPAT.md`, `docs/WII_PORT_PLAN.md` and the logs
+
+Added the timestamp conversion and the real-card import and write-back to the plan; Nintendont saves need no conversion.
+
+## User
+
+Compile the renamed calls for signature mismatches
+
+## Claude
+
+- tool `Bash`: Wrote and ran `tools/wii_sig_check.py`, then classified results by severity
+- tool `Bash`: Compared enum constants between the Dolphin headers and libogc, and counted the ones the game uses
+- tool `Bash`: Checked the callers of the mismatched SI and FIFO calls
+- tool `Bash`: Recorded the results in `docs/WII_SDK_SURVEY.md` and the logs
+
+Of the 221 renamed calls, 93 match exactly, 89 differ only in integer types, and 14 differ for real; the four alarm functions are not simple renames.
+
+## User
+
+Yes
+
+## Claude
+
+- tool `Bash`: Read the alarm API and the alarm callers
+- tool `Bash`: Wrote the alarm wrappers and removed the alarm renames, compiled
+- tool `Bash`: Compared the six struct layouts and the three enum values
+- tool `Bash`: Wrapped `GXPeekARGB` and compiled it
+- tool `Bash`: Updated the survey, shim doc and logs
+
+Alarms are wrappers now. One more real mismatch turned up: `GXPeekARGB` returns the channels in a different byte order.
+
+## User
+
+I suspect the INTLC enumerated values are related to interlacing, with the odd and even fields. The copy makes me think it's about blurring the interlaced output like many games do to reduce flickering on CRTs. A low priority item is to allow for enabling or disabling the blur.
+
+## Claude
+
+- tool `Bash`: Searched the copy-mode and filter calls in the game, JSystem and the GX sources
+- tool `Bash`: Read the GX copy code and the render mode tables
+- tool `Bash`: Added the finding to the survey and the blur option to the plan, logged the session
+
+The INTLC modes pick the field, as the user said; the blur is the copy filter, which the game always enables. A setting can pass the filter off.
+
+## User
+
+How does the blurring compare to Swiss's anti blur patches in 480p?
+
+## Claude
+
+- tool `Bash`: Searched Swiss on GitHub (code search unavailable)
+- tool `Bash`: Shallow-cloned Swiss into the scratchpad and found the vertical filter code
+- tool `Bash`: Read Swiss's filter tables and tooltips
+- tool `Bash`: Rewrote the blur option in the plan and logged the session
+
+The game's 480p mode already uses the centre-only filter that is Swiss's 480p default; Swiss's patch matters when forcing a 480i game to 480p.
+
+## User
+Compile real game code against the shim
+
+## Claude
+Compiled all game units with devkitPPC: 506 of 528 build to objects after header fixes and a compat header; listed the 26 unresolved SDK symbols and the 22 failing units. Nothing linked or run; no MWCC rebuild yet.
+- tool `Bash`: find game files, run per-unit and full compile sweeps, nm symbol checks
+- tool `Edit`/`Write`: mwcc_compat.h, wii_compile_check.sh, JSUList/JASHeapCtrl/Vec.h fixes, docs
+
+## User
+Continue
+
+## Claude
+Closed 24 of the 26 SDK gaps (shim file plus 9 renames); GXDrawSphere1 and GXSetZScaleOffset remain. Compile and symbol check only.
+- tool `Bash`: libogc lookups, compile sdk_shim.c, rerun the unresolved-symbol check
+- tool `Write`/`Edit`: sdk_shim.c/.h, mapper EXTRA table, docs
+
+## User
+Read the six reset call sites and write the real OSResetSystem shim
+
+## Claude
+Read the call sites, wrote the shim (hot reset to menu, RESTART via a launcher hook), removed the wrong rename, corrected the doc. Open: RESTART strategy and the missing framework.dol.
+- tool `Bash`: read call sites and OSReset.c, compile the shim
+- tool `Edit`/`Write`: sdk_shim.c/.h, mapper, docs
+
+## User
+1. Let's do the faithful option.
+
+## Claude
+Wrote the relaunch (MEM2 image + asm stub + reset code/save region hand-over) and a headless Dolphin test; passes with controls. Not tested on hardware or from SD.
+- tool `Bash`: read DOL layout, build, Dolphin runs (killed my own hung Dolphin process)
+- tool `Write`/`Edit`: relaunch.c/h, sdk_shim changes, tests/wii_relaunch, docs
+
+## User
+Check the RVZ for framework.dol
+
+## Claude
+Listed the disc (dolphin-tool, 187 entries): no .dol files, no DOL/ directory. framework.dol does not exist on the USA disc; the code path is a dev leftover that soft-locks on a retail disc. Docs updated.
+- tool `Bash`: find the RVZ, try single-file extract, list the volume
+- tool `Edit`: WII_OS_SHIM.md, logs
+
+## User
+Map the reset button to the Wii
+
+## Claude
+Mapped OSGetResetSwitchState to libogc (level bit + event pulse). Builds, untested on a press; power button still unmapped.
+- tool `Bash`: read the game's polling code and libogc's reset handling, compile, rerun relaunch test
+- tool `Edit`: sdk_shim.c/.h, docs
+
+## User
+Map the power button
+
+## Claude
+Power event becomes a reset press for the game's own shutdown, OSResetSystem powers off, 5 s fallback. Tested with a stand-in event in headless Dolphin; real press untested.
+- tool `Bash`: libogc callback lookup, compile, three-mode Dolphin test (fixed a test hang)
+- tool `Write`/`Edit`: sdk_shim.c, tests/wii_power, docs
+
+## User
+Write the save writer's window
+
+## Claude
+Added OSSaveWindowBegin/End (nesting counter) that OSResetSystem and the power fallback wait on, with caps; tests compare against no-window runs in headless Dolphin. The save writer itself doesn't exist yet, so nothing calls it.
+- tool `Edit`/`Write`: sdk_shim.c/.h, tests/wii_power, docs
+- tool `Bash`: compile, Dolphin runs (first timing test failed: Dolphin's clock isn't real time; switched to relative comparison)
+
+## User
+Write the CARD-to-file shim
+
+## Claude
+Wrote card_shim (16 calls, .gci files, durable writes inside the save window) with a host test replaying the game's sequence; passes. Not run on libfat/Dolphin/hardware. Flagged that the save stamp still holds Wii ticks and proposed a GameCube timebase for a decision.
+- tool `Bash`: read the game's card usage and SDK CARD sources, compile (host and PPC), run the test
+- tool `Write`/`Edit`: card_shim.c/.h, tests/wii_card, sdk_shim static assert, docs
+
+## User
+Yes, use the GameCube timebase
+
+## Claude
+Switched os_shim to the GameCube clock constants with kernel<->game tick conversion (time and alarms), added OSTimeInit, a Dolphin test (plus a failing control), and updated the docs and plan. Other tests still pass.
+- tool `Edit`/`Write`: os_shim.h/.c, card_shim.h, tests/wii_time, docs
+- tool `Bash`: compile, Dolphin runs, rerun the card/relaunch/power tests
+
+## User
+Write the linker definitions
+
+## Claude
+Generated hw_symbols.ld from the AT_ADDRESS declarations and found that the game objects defined the clock variables themselves because of a broken AT_ADDRESS macro in libs/sdk/include/dolphin/os.h; fixed it, added a check, and tested the game's OS_TIMER_CLOCK against the linker-defined symbol in Dolphin.
+- tool `Bash`: grep declarations, compile sweep, nm/objdump checks, Dolphin test
+- tool `Write`/`Edit`: tools/wii_hw_symbols.py, src/wii/hw_symbols.ld, os.h fix, tests, docs
+
+## User
+Proceed with the unresolved symbol list
+
+## Claude
+Compiled the JSystem units for the Wii, wrote tools/wii_unresolved.py and docs/WII_LINK_GAP.md: 614 unresolved symbols (140 C, 474 C++), sorted by area with a plan.
+- tool `Bash`: JSystem compile sweeps, nm over all objects and the libraries, demangle and group
+- tool `Write`: tools/wii_unresolved.py, docs/WII_LINK_GAP.md, logs
+
+## User
+Yes, read the Nintendont source
+
+## Claude
+Read Nintendont's PatchTimers.c and skimmed GCNCard.c and Patch.c: it rewrites GC clock constants to Wii values in the game binary; we keep GC constants and convert in OSGetTime.
+- tool `Bash`: clone and read Nintendont kernel sources
+
+## User
+Grep the game sources for hard-coded timer literals
+
+## Claude
+No hard-coded timer literals in src, include or libs; all timing goes through the OS_*_CLOCK macros and OSGetTime/OSGetTick.
+- tool `Bash`: grep for clock constants and macro uses
+
+## User
+Write the findings in. It sounds like Nintendont has to work in some different ways because it doesn't have source code access, so we'll stick with our approach
+
+## Claude
+Wrote the comparison into docs/WII_OS_SHIM.md, docs/walkthrough.md and this log.
+- tool `Bash`: append to the docs and logs
+
+## User
+Fix the 18 case label errors
+
+## Claude
+Wrapped the offending case bodies in braces with a script that reads GCC's error and note lines; 523 of 528 game units now compile for the Wii.
+- tool `Bash`: compile sweep, fix script, rerun sweep
+
+## User
+Fix the JASHeapCtrl Lock typename error
+
+## Claude
+Added typename to the dependent Lock statements; 525 of 528 game units now compile for the Wii.
+- tool `Bash`: edit JASHeapCtrl.h, rerun compile sweep
+
+## User
+Commit and push, then look into the last 3
+
+## Claude
+Committing the Wii port work to the wii-port branch on the fork, then looking at the three units that still fail to compile.
+- tool `Bash`: status and content checks, commit, push

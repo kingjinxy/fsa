@@ -710,7 +710,7 @@ void Door_804A8D88::update() {
         field_0x254 = 17;
         field_0x230 = 0xD;
         break;
-    case 0xD:
+    case 0xD: {
         field_0x254--;
         if (field_0x254 != 0) {
             break;
@@ -726,6 +726,7 @@ void Door_804A8D88::update() {
         field_0x254 = 15;
         field_0x230 = 0xE;
         break;
+        }
     case 0xE:
         if (field_0x254 == 0) {
             bool done = false;

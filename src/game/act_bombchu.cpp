@@ -112,7 +112,7 @@ void Bombchu_804AB464::init() {
         field_0x275 = 0;
         break;
     }
-    case 3:
+    case 3: {
         field_0x23c = 300;
         field_0x24c = 10;
         field_0x230 = 2;
@@ -129,6 +129,7 @@ void Bombchu_804AB464::init() {
         mVel_0x3c.z = 0.0f;
         field_0x275 = 0;
         break;
+        }
     case 5:
         field_0x23c = 300;
         mSpawnParam_0x90 = 0;

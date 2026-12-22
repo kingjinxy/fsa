@@ -177,11 +177,11 @@ public:
     JSUTree<T> *getEndChild() const { return nullptr; }
     JSUTree<T> *getFirstChild() const { return (JSUTree<T> *)getFirstLink(); }
     JSUTree<T> *getLastChild() const { return (JSUTree<T> *)getLastLink(); }
-    JSUTree<T> *getNextChild() const { return (JSUTree<T> *)mNext; }
-    JSUTree<T> *getPrevChild() const { return (JSUTree<T> *)mPrev; }
-    u32 getNumChildren() const { return mLinkCount; } // In TP Debug getNumLinks() gets called here, however that kills something in JKRHeap::find(inline depth?)
-    T *getObject() const { return (T *)mData; }
-    JSUTree<T> *getParent() const { return (JSUTree<T> *)mPtrList; }
+    JSUTree<T> *getNextChild() const { return (JSUTree<T> *)this->mNext; }
+    JSUTree<T> *getPrevChild() const { return (JSUTree<T> *)this->mPrev; }
+    u32 getNumChildren() const { return this->mLinkCount; } // In TP Debug getNumLinks() gets called here, however that kills something in JKRHeap::find(inline depth?)
+    T *getObject() const { return (T *)this->mData; }
+    JSUTree<T> *getParent() const { return (JSUTree<T> *)this->mPtrList; }
 };
 
 template <typename T>

@@ -124,3 +124,196 @@
 
 - Read `FUN_02029220`, `FUN_02028F40`, `FUN_02028E7C`, `FUN_0202816C`, `FUN_02028210` and `FUN_02028254`: scroll copy, a sort and merge of two 19-entry sprite lists by a 2-bit priority and layer mask, kind groups choosing the uploaded sob file, cel lookup into an OAM shadow (128 slots) with flips and on-the-fly affine from a sine table. Added to `docs/GBA_LINK_PROTOCOL.md`. Confirms there is no map composer: the map and item screens are sprites and background tiles chosen by the host.
 - Left: `FUN_02028630` (player marks), `FUN_02028B44` (player sprites), `FUN_0202724C`; `bg_a_spl`; palette address low bit; sound parameters; the Yaz0 routine.
+
+## DATE: 2026-12-21 | SESSION: ds-client-design
+
+### Walkthrough: DS client design pass
+
+- Counted the game's GBA SDK calls: only `GBAInit/Reset/GetStatus/Read/Write/JoyBoot`. Designed the DS link as a per-slot backend table under those six calls, so the host code stays unchanged. Wrote `docs/DS_CLIENT_DESIGN.md`: wire format, boot options, DS client modules, differences from the GBA, milestones.
+- Left: Wi-Fi spike on hardware (boot is unproven), the three unread routines, `bg_a_spl`, sound parameters. Not committed.
+
+## DATE: 2026-12-21 | SESSION: wii-compat-sizing
+
+### Walkthrough: Wii compat layer, sizing
+
+- Added `tools/wii_compat_map.py`: finds the Dolphin SDK functions the game and JSystem reference (448) and maps them to libogc by name rule. 221 map by name (`include/wii/dolphin_compat_names.h`, names only, signatures unchecked); 227 need a hand shim (OS 84, DVD 42, CARD and AR/ARQ on purpose, GX 17, GBA 12, GD 12, ...). No name is shared with libogc. Recorded in `docs/WII_SDK_SURVEY.md`.
+- Left: compile the renames against libogc to find signature mismatches; the OS shim design; the `__MWERKS__` file list. Not committed.
+
+## DATE: 2026-12-21 | SESSION: wii-os-shim
+
+### Walkthrough: OS shim
+
+- Found that the installed libogc is the tuxedo kernel: `LWP_CreateThread` starts at once (the OS creates suspended) and `MQ_Send` cannot block. Wrote `include/wii/os_shim.h` and `src/wii/os_shim.c` on `KThread`, `KRMutex`, `KCondVar` directly: threads, mutexes, conds, message queues, interrupt control. Compiles with devkitPPC; not run. Notes and gaps in `docs/WII_OS_SHIM.md`.
+- Left: `OSCancelThread` (needs a decision), timebase (Wii 60.75 MHz vs GC 40.5 MHz), scheduler lock, heaps, contexts; run it in Dolphin. Not committed.
+
+## DATE: 2026-12-21 | SESSION: os-cancel-thread
+
+### Walkthrough: OSCancelThread callers
+
+- Read the 5 callers: three THP threads' `cancel()`, `JKRThread::~JKRThread`, and the GX thread in `shutdownForReset`. Added `OSCancelThread` (suspend for good, which the kernel never undoes), `OSDetachThread`, the `stackBase`/`stackEnd` fields JKRThread reads, and a `cancelled` flag for `OSIsThreadTerminated`. Compiles; not run. Known difference from the OS: held mutexes are not released. Recorded in `docs/WII_OS_SHIM.md`.
+- Left: the timebase, scheduler lock, heaps; Dolphin run. Not committed.
+
+## DATE: 2026-12-21 | SESSION: os-timebase
+
+### Walkthrough: timebase
+
+- Dolphin's `os.h` takes the bus clock from low memory; the game derives every tick conversion from `OS_TIMER_CLOCK` and I found no hard-coded 40.5 MHz or 162 MHz value. Added `OSGetTime`, `OSGetTick` and the `OS_*_CLOCK` and tick macros to `include/wii/os_shim.h` from libogc's `PPC_BUS_CLOCK`; compile-time asserts check 60.75 MHz on Wii. Builds for GameCube too. Not run. Recorded in `docs/WII_OS_SHIM.md`.
+- Left: literal tick counts not derived from the macros (check per area), calendar/RTC, scheduler lock, heaps. Not committed.
+
+## DATE: 2026-12-21 | SESSION: save-compat
+
+### Walkthrough: GC and Wii save compatibility
+
+- Read the save code. The only clock-dependent value is the `s64` stamp at offset 0 (`OSGetTime()` when last used), shown as a date by `OSTicksToCalendarTime`; it is under the checksum. The hours and minutes in messages come from a message-manager counter, not the clock. A save has no platform marker; a Wii stamp read as GameCube lands in the future, the reverse can't be detected. Plan (store GameCube ticks on both consoles, convert at the load and write boundary, detect Nintendont stamps) in `docs/WII_SAVE_COMPAT.md`. No code. Not committed.
+- Left: confirm which "playtime" the user saw, Nintendont's timebase, a real-card test.
+
+## DATE: 2026-12-21 | SESSION: save-compat-plan
+
+### Walkthrough: save timestamp in the plan
+
+- The user confirmed the wrong value is the save's timestamp and that Nintendont adjusts the timer (its saves already hold GameCube ticks). Added the timestamp conversion and the real-card import and write-back to `docs/WII_PORT_PLAN.md`; step 2 (Nintendont saves) in `docs/WII_SAVE_COMPAT.md` now needs no work. Not committed.
+
+## DATE: 2026-12-21 | SESSION: wii-sig-check
+
+### Walkthrough: signature check of the renamed calls
+
+- Added `tools/wii_sig_check.py`: text comparison of Dolphin and libogc prototypes for the 221 renamed pairs. 93 identical, 89 differ only in integer widths or type names, 6 point to differently named structs, 14 real mismatches (4 alarm functions, 2 GX-thread calls, 2 FIFO getters, 3 SI calls, 3 matrix false alarms), 19 not found (inline or macro). Of 332 enum constants the game uses, 318 exist in libogc by name; 14 absent; 3 differ in value. Recorded in `docs/WII_SDK_SURVEY.md`. No compiler run: the prototypes were compared as text.
+- Left: take the alarm pairs out of the name header and write wrappers; check the 6 struct layouts and 3 enum values. Not committed.
+
+## DATE: 2026-12-21 | SESSION: wii-alarms-layouts
+
+### Walkthrough: alarm wrappers and layout checks
+
+- Took the four alarm functions out of the rename header and wrote them on `KTickTask` (`OSAlarm` stays a plain struct: JFWAlarm and GbaAlarm subclass it). Checked the six struct layouts: four are the same; `GXVtxDescList` differs but is unused; `GXPeekARGB` has a different byte order, so it is now a wrapper (`src/wii/gx_shim.c`, used by `tile_map_802F5040.cpp`). The three differing enum values are mis-numbered in the game's own header and unused. The game must build with GCC's default 4-byte enums. Everything compiles with devkitPPC; none of it has run. Recorded in `docs/WII_SDK_SURVEY.md` and `docs/WII_OS_SHIM.md`.
+- Left: `OSCancelAlarms`, scheduler lock, heaps, compile real game code against the shim. Not committed.
+
+## DATE: 2026-12-21 | SESSION: interlace-blur
+
+### Walkthrough: interlace copy modes and the blur option
+
+- The user's reading of `GX_COPY_INTLC_EVEN/ODD` is right: field selection for the XFB copy. `libs/sdk_gx` has them as 0/2/3 (as libogc); only `include/dolphin/gx/GXEnum.h` has 0/1/2, unused, left alone. The blur is `GXSetCopyFilter`'s vertical filter (`JFWDisplay.cpp:100` always enables it; the game's interlaced mode uses `{8,8,10,12,10,8,8}`). Added the blur toggle to `docs/WII_PORT_PLAN.md` under "Options (low priority)" as a user setting that passes `GX_DISABLE`. No code. Not committed.
+
+## DATE: 2026-12-21 | SESSION: blur-vs-swiss
+
+### Walkthrough: the blur against Swiss's vertical filter patch
+
+- Shallow-cloned `emukidid/swiss-gc` (GitHub) and read its vertical filter code. The taps are weights for the lines above / centre / below (0-1, 2-4, 5-6). The game's interlaced `{8,8,10,12,10,8,8}` is Swiss's 25/50/25 deflicker; the game's progressive `{0,0,21,22,21,0,0}` is centre-only, Swiss's default for 480p, so the game is already unblurred in 480p. Swiss's patch matters when forcing a 480i game to 480p. Rewrote the blur option in `docs/WII_PORT_PLAN.md` (Original / Light / Off). No code. Not committed.
+
+## DATE: 2026-12-21 | SESSION: compile-game-against-shim
+
+### Walkthrough: compile the game with devkitPPC
+Wrote `tools/wii_compile_check.sh` and `include/wii/mwcc_compat.h` (MWCC intrinsics).
+Fixed four header issues for GCC (JSUList, JASHeapCtrl, Vec.h). 506 of 528 game units now
+compile; 22 left (mostly `case` labels crossing initializers). Listed the 26 SDK symbols still
+unresolved after shim + rename header. Not linked, not run. Left: the 26 gaps, the 22 units,
+an MWCC rebuild to confirm the header edits are neutral (no `build/` here yet; needs the
+tool download, ask first). Initially misread an empty result as success (g++ wasn't on PATH);
+caught it by checking for objects.
+
+## DATE: 2026-12-21 | SESSION: sdk-gaps
+
+### Walkthrough: close the SDK gaps
+Added `src/wii/sdk_shim.c` + `include/wii/sdk_shim.h` (OSPanic, calendar time, progressive mode,
+reset code, cache, VI, vector helpers) and 9 hand renames in `tools/wii_compat_map.py`
+(225 renames now). The symbol check shows 2 SDK symbols left: GXDrawSphere1, GXSetZScaleOffset.
+Not linked or run. Behavior differences (progressive mode not persisted, reset code 0) are
+in docs/WII_OS_SHIM.md.
+
+## DATE: 2026-12-21 | SESSION: os-reset
+
+### Walkthrough: OSResetSystem shim
+Read the six call sites. Wrote `OSResetSystem`, `OSGetResetCode` (now `OSBootResetCode`), `OSSetBootDol(u32)` in
+`src/wii/sdk_shim.c`; `OSResetSystem` taken out of the rename header (libogc's SYS_HOTRESET means something else).
+Corrected the earlier "always 0, no soft reset" note. Compiles; not run. Left: the RESTART
+relaunch (launcher stub), and the second DOL /DOL/framework.dol is not extracted.
+
+## DATE: 2026-12-21 | SESSION: relaunch
+
+### Walkthrough: faithful RESTART
+`src/wii/relaunch.c` (+ header): DOL image kept in MEM2, asm stub copies sections/bss and jumps, reset code
+and save region survive. `tests/wii_relaunch/run.sh` passes in headless Dolphin (A embeds B, controls hang).
+Not tried on hardware; the SD read path wasn't exercised (no usable Dolphin SD image yet).
+Lessons: Dolphin ignores SIGTERM while a program spins (use `timeout -s KILL`); `grep` hides NUL-containing logs
+(`-a`); libfat needs fsync before a restart. Left: the real-hardware test, framework.dol, the reset button.
+
+## DATE: 2026-12-21 | SESSION: framework-dol
+
+### Walkthrough: is there a /DOL/framework.dol?
+Listed the USA RVZ with `dolphin-tool extract -l` (187 entries): no `.dol` files and no `DOL/` directory. The
+`GameMode` state that opens it can't succeed on a retail disc, so the port needs no second DOL. Left:
+whether that state is reachable from the menu.
+
+## DATE: 2026-12-21 | SESSION: reset-button
+
+### Walkthrough: reset button on the Wii
+`OSGetResetSwitchState` / `OSGetResetButtonState` in `src/wii/sdk_shim.c`: PI level bit via `SYS_ResetButtonDown()`
+plus a one-poll pulse from libogc's reset callback. Compiles; relaunch test still passes; the press itself is untested.
+Left: console check; the Wii power button (no callback = does nothing).
+
+## DATE: 2026-12-21 | SESSION: power-button
+
+### Walkthrough: power button
+Power event in `sdk_shim.c` is shown to the game as a reset press; `OSResetSystem` powers off when it was requested, with a
+5 s fallback. `tests/wii_power/run.sh` passes in headless Dolphin (event stands in via `SYS_DoPowerCB`). Test bug found: a
+loop with `VIDEO_WaitVSync` and no `VIDEO_Init` never returns. Left: real press, save-writer window, the fallback losing unsynced writes.
+
+## DATE: 2026-12-21 | SESSION: save-window
+
+### Walkthrough: save window
+`OSSaveWindowBegin/End` in `sdk_shim.c`; `OSResetSystem` waits (10 s cap) and the power fallback waits (15 s cap) while open.
+`tests/wii_power/run.sh` extended (modes 3 and 4, compared against the no-window run because Dolphin's clock runs fast).
+There is no save writer yet, so nothing opens a window; the future CARD-to-file shim must. Caps not tested.
+
+## DATE: 2026-12-21 | SESSION: card-shim
+
+### Walkthrough: CARD API over .gci files
+`src/wii/card_shim.c` defines the 16 CARD calls the game uses on one virtual card in a directory; each file is a .gci.
+Host test `tests/wii_card/run.sh` replays the game's sequence and checks the .gci bytes and save-window balance: PASS.
+Compiles for the Wii; not run on libfat, Dolphin or hardware. Open: the game's own save stamp still holds Wii ticks
+(plan step 1 unmet); proposal: a GameCube timebase in os_shim. Needs the user's decision.
+
+## DATE: 2026-12-21 | SESSION: gc-timebase
+
+### Walkthrough: GameCube timebase
+`os_shim`: OS_*_CLOCK are the GameCube constants; OSGetTime/OSGetTick convert kernel ticks x 2/3; alarms x 3/2; `OSTimeInit()` writes the
+clocks to 0x800000F8/FC for the game's own headers. `tests/wii_time/run.sh` passes (and fails on a deliberately wrong expectation);
+card, relaunch and power tests still pass. Docs and plan updated (save stamp is met by the timebase, no boundary conversion).
+Left: linker definitions for the AT_ADDRESS symbols (`__OSBusClock` etc.), a console check, low-memory side effects.
+
+## DATE: 2026-12-21 | SESSION: hw-symbols
+
+### Walkthrough: linker definitions
+`tools/wii_hw_symbols.py` generates `src/wii/hw_symbols.ld` (45 AT_ADDRESS symbols) and checks that no object defines one.
+Found and fixed: `libs/sdk/include/dolphin/os.h` defined AT_ADDRESS as an empty object-like macro for GCC, so all 506
+game objects defined `__OSBusClock`/`__OSCoreClock`/`__OSTVMode` as variables initialised to their addresses.
+`tests/wii_time` now links with the script and checks the game's own OS_TIMER_CLOCK: PASS. MWCC text unchanged (not rebuilt).
+Left: the rest of the link (see the unresolved list), `-msdata` caution, 42 symbols unreferenced so far.
+
+## DATE: 2026-12-22 | SESSION: unresolved-symbols
+
+### Walkthrough: the unresolved-symbol list
+`tools/wii_unresolved.py` computes it; `docs/WII_LINK_GAP.md` has the result: 614 unresolved (140 C, 474 C++). The C++ ones come from
+units that don't compile (24 game, ~40 JSystem; mostly `case` labels). The C ones sort into data owned by other units, renames,
+small shims, OS, GD, GX internals, DVD, AR/ARQ, GBA. Compiled `libs/jsystem` for the Wii for the first time (175/210).
+Nothing linked. Left: the fixes and shims listed there.
+
+## DATE: 2026-12-22 | SESSION: nintendont-comparison
+
+### Walkthrough: Nintendont timer/CARD comparison
+Read Nintendont's `PatchTimers.c`, skimmed `GCNCard.c` and the CARD/reset parts of `Patch.c`. It rewrites GC clock constants in the
+game binary because it has no source; we keep GC constants and convert in `OSGetTime`, so we stay with our approach. Grepped the
+game sources for hard-coded timer literals: none. Written up in `docs/WII_OS_SHIM.md` ("Timebase compared with Nintendont").
+Left: `DI.c`/`EXI.c`/DVD patches unread; constants folded into the original binary only show up on hardware.
+
+## DATE: 2026-12-22 | SESSION: case-labels
+
+### Walkthrough: `jump to case label` errors
+GCC rejects a `case` that crosses an initialised local; MWCC accepts it. Wrapped the earlier case's body in `{ }` in 18 game units
+(script in the session scratchpad, one brace pair per error, no code moved). Compile sweep: 523 of 528 units now compile for the Wii (was 506).
+Not rebuilt with MWCC (no `build/`); braces around a case body should not change codegen but that is unverified.
+Left: `act_ganon` (template line 328), `thp_read_thread` (`#error`), `tu_80400DC4` (msg_data.inc), `actor_sound_obj`, `audio_mgr` (JASHeapCtrl.h `Lock` typename).
+
+### Walkthrough: JASHeapCtrl `Lock` typename
+Added `typename` to the `JASThreadingModel::SingleThreaded<...>::Lock(*this)` statements in `JASHeapCtrl.h` (GCC needs it for a
+dependent type). `actor_sound_obj` and `audio_mgr` now compile; 525 of 528 game units compile for the Wii. MWCC not rebuilt.
+Left: `act_ganon`, `thp_read_thread`, `tu_80400DC4`.

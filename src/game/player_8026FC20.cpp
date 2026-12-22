@@ -2612,7 +2612,7 @@ void Player_804A6F38::fn_802756E4() {
     }
     switch (mAttackKind_0x45c) {
     case 0:
-    case 1:
+    case 1: {
         setFacingBoxes_80276E5C();
         s16 dir = angle; // the angle is compared as an s16 (extsh at the compare only)
         if (dir <= -0x7000) {
@@ -2644,6 +2644,7 @@ void Player_804A6F38::fn_802756E4() {
             mFrontPos_0x30c.add(mPos);
         }
         break;
+        }
     case 2:
     case 3:
     case 4:

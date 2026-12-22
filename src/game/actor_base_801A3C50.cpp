@@ -187,7 +187,7 @@ s32 ActorBase_804A5770::fn_801A5400(const JGeometry::TBox2f* box, JGeometry::TVe
                 field_0x48 = JGeometry::TVec3f(1.4f, 0.5f, 0.0f);
             }
             break;
-        case 16:
+        case 16: {
             s32 life = mLife;
             life -= fn_8023B5B4(player);
             mLife = life;
@@ -216,6 +216,7 @@ s32 ActorBase_804A5770::fn_801A5400(const JGeometry::TBox2f* box, JGeometry::TVe
                 }
             }
             // fall through
+            }
         case 2:
             if (field_0xc4) {
                 result = 0xFF;

@@ -281,7 +281,7 @@ void WhackAMoleShop_8049C8EC::fn_80100D28() {
             field_0x247 = 2;
         }
         break;
-    case 6:
+    case 6: {
         gGameRoot2_8053AB10->field_0x24->addFocusPoint_8030C210(&mPos);
         field_0x234++;
         s32 count = getActorManager_801F856C()->fn_801F68E0();
@@ -298,6 +298,7 @@ void WhackAMoleShop_8049C8EC::fn_80100D28() {
             }
         }
         break;
+        }
     case 7:
         gGameRoot2_8053AB10->field_0x24->addFocusPoint_8030C210(&mPos);
         fn_8022FE80(field_0x238, getPlayerLayer_8023DE58(field_0x238), mSerial, false, false);

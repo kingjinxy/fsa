@@ -1519,7 +1519,7 @@ void Ganon_804A25F0::update() {
             setAlive_8018A598(false);
         }
         break;
-    case 35:
+    case 35: {
         field_0x264 = mSpawnParam_0x90 - 20;
         u32 kind = mSpawnParam_0x90 - 20;
         for (s32 i = 0; i < 4; i++) {
@@ -1530,6 +1530,7 @@ void Ganon_804A25F0::update() {
         field_0x234[0] = 40;
         mState = 36;
         // fall through
+        }
     case 36:
         copyVec3_80196D70(&mPos, &field_0x2dc);
         mPos.x += field_0x2f4 * sinShort_801544FC(field_0x2b6);

@@ -30,6 +30,8 @@ Personal fork of the decomp (see CLAUDE.md, "Wii port and DS link"). Target buil
 - **Wii U (Wii mode):** supported. GBAs can't connect there (no GBA link through the USB GameCube adapter), so only DS slots work. Wii mini has no ports either.
 - **Assets:** read from SD card or USB drive (both supported), from the user's own extracted disc. Never committed.
 - **Saves:** keep the GameCube memory-card layout so existing saves work. Written to the SD card or USB drive.
+  - **Timestamp (low priority, details in `WII_SAVE_COMPAT.md`):** the save's last-used stamp is in console ticks (GameCube 40.5 MHz, Wii 60.75 MHz). The port gives the game the GameCube timebase (`os_shim`: `OSGetTime` is Wii ticks x 2/3, the clock constants are the GameCube's), so the files hold GameCube ticks with no conversion or checksum rewrite at the file boundary; Wii saves are valid GameCube saves and old ones show the right date.
+  - **Real memory cards:** import a save from a GameCube card on the Wii's card slots (original Wii only), converting the stamp, and optionally write a save back to a card in the game's own card-file format. Unverified on hardware.
 - **Slot assignment (for now):** a GBA takes the slot of the controller port it is plugged into (port 1 is slot 1, and so on). DSes take the open slots, lowest first, in the order they connected to the Wii. A later menu will let players choose which player goes to which slot; until then the rule above is fixed.
 - **DS count:** unknown how many DSes one Wii can serve. A player limit above 4 is not planned until this is measured (see Open questions).
 
@@ -63,3 +65,15 @@ Read from shallow clones of `devkitPro/libogc`, `devkitPro/dswifi`, `blocksds/ds
 ## Environment
 
 devkitPro (`wii-dev`, `nds-dev`, `gba-dev`), JDK 21, Ghidra 12.2 (`~/tools/ghidra`), capstone (`~/venvs/re`), melonDS 1.1 (`~/tools/melonds`), Dolphin, mGBA. Hello-worlds for Wii and DS compile and link; neither has been run.
+
+## Options (low priority)
+
+- **Interlace blur (deflicker filter) on or off.** Not the field-copy mode (`GX_COPY_INTLC_*`); the blur is the vertical filter the copy to the XFB applies, `GXSetCopyFilter(aa, sample_pattern, vf, vfilter)`. `JFWDisplay.cpp:100` always passes `vf = GX_ENABLE` with the render mode's `vfilter`. The seven taps (sum 64) weight the line above, the centre and the line below: taps 0-1, 2-4 and 5-6 (checked against Swiss's own descriptions, `emukidid/swiss-gc` `cube/swiss/source/patcher.c` and `gui/settings.c`):
+
+  | Filter | Where | Blend (above / centre / below) |
+  |---|---|---|
+  | `{8, 8, 10, 12, 10, 8, 8}` | the game's interlaced 640x448 mode (`lbl_8049F090`, `pane_ctrl_804023D0.cpp`, `tu_8013AAD4.cpp`) | 25 % / 50 % / 25 % (deflicker) |
+  | `{4, 8, 12, 16, 12, 8, 4}` | Swiss's lighter option | 18.75 % / 62.5 % / 18.75 % |
+  | `{0, 0, 21, 22, 21, 0, 0}` | the game's progressive mode; the SDK's own "off" | 0 / 100 / 0: no blend with neighbouring lines (the three centre taps only resolve the 3 MSAA samples of the same pixel) |
+
+  **Against Swiss's "Force Vertical Filter":** for 480p ("other video modes") Swiss's default (Auto = 0) is `{0, 0, 21, 22, 21, 0, 0}`, the same as this game's progressive mode, so **the game is already unblurred in 480p**. Swiss's patch matters when it forces a game that renders 480i into 480p: the interlaced filter would then stay on a progressive picture. That is the case to cover here too if a "force 480p" option is added later: pass the centre-only filter whatever mode object the game picked. The setting: a user choice stored beside the saves, **Original** (default, as the game) / **Light** / **Off**, which replaces the mode's `vfilter` at that one call (and `GXInit`'s). Swiss has a sixth variant for 240p/288p that is not relevant here. Check which looks right on the Wii's own 480i output.
