@@ -870,3 +870,21 @@ commit and push the walkthrough, then review the 133 functions
 ## Claude
 Committing and pushing the log, then comparing the 133 functions at 80-95 %.
 - tool `Bash`: commit, push, comparison script
+
+## Claude
+Reviewed the 133 functions at 80-95 %: no behaviour difference found beyond rounding; added the result to the walkthrough.
+- tool `Bash`: comparison script, disassembly of candidates, source reading, walkthrough
+
+## User
+I'm not entirely convinced that the differences won't matter [...] / Are any of the functions good candidates for automated testing? / Yes
+
+## Claude
+Listed candidates, then built tests/wii_diff for the save writer and loader: no differences in 3,000 cases each, and planted bugs are caught.
+- tool `Bash`: find self-contained functions, write and run the differential test, controls, walkthrough
+
+## User
+Yes
+
+## Claude
+Committing and pushing the save test, then building one for rail movement.
+- tool `Bash`: commit, push, read RailBase

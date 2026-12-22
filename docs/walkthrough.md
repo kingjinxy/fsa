@@ -426,3 +426,19 @@ MWCC object. No behaviour difference found. Constants match in all 17; 12 have i
 extra `frsp` on an already-single value; `drawSprite_801F06F0` calls `PSMTXCopy` where the original copies inline;
 three functions load an unchanged field once more or once less; `__sinit_JAUAudience_cpp` lacks the pool construction
 (other units construct the same pools). Not proven: operand wiring in reordered code was not traced.
+
+### Walkthrough: review of the 133 functions at 80-95 %
+Same comparison as for the 17 (calls, constants by value, field offsets, globals, operations), then disassembly of the
+candidates. 91 identical in every check; 42 with some difference. No behaviour difference found. Candidates that looked
+real turned out dead code the original computes and discards (`Explosion::update`, `TinglesTowerWarp fn_801B56A0`), a
+block the original shares or duplicates (`LeafEffectNPC`, `FourSwitchMonitor`), stack offsets (`fn_80300E1C`, the save
+writer `fn_803BBF08`), equivalent casts, masks and branch layouts, or separate vs fused multiply-add (rounding:
+`IronBallHoming`, `Gohma`, `StoneArrghus`). The source's "behaviour drift" labels mostly describe code shape, not behaviour.
+Smaller register-level differences were judged from the operation summary, not traced instruction by instruction.
+
+### Walkthrough: differential test of the save functions
+`tests/wii_diff/run.sh`: `fn_803BBF08` (writer) and `fn_803BAEF4` (loader) from `main.dol` against the GCC -O2 build of
+`tu_803BACF8.cpp`, 3,000 random cases each on a fake card with failing calls; card, clock, resource and new-file calls are
+stand-ins shared by both. No differences in calls, data hashes, card bytes, status or returned files. Planted bugs are
+caught (a loader limit off by one, only after aiming inputs at the limits; a wrong byte in the writer). Not covered: the
+real card layer, the real new-file function (`fn_803B933C`), sizes other than the game's, hardware.
