@@ -418,3 +418,11 @@ failed), and `#line` directives added to headers changed function order in 30 un
 `#line` in headers, `wii_line_check.py` rejects one. `ninja` ends in SHA-1 OK; 10,570 matched functions, as before the port.
 Of 987 unmatched functions (game build, objdiff): 827 are >=95 % similar, 133 80-95 %, 17 below, 10 have no code
 (one game function of 2.7 KB, the rest small JSystem ones).
+
+### Walkthrough: review of the 17 least similar functions (under 80 %, USA)
+Compared calls, loaded float constants (by value), struct offsets and arithmetic/branch opcodes of the original and our
+MWCC object. No behaviour difference found. Constants match in all 17; 12 have identical operation sets. Differences:
+`fn_801EA108` (tu_801E9AFC) adds separately where the original fuses multiply-add (rounding only); `fn_801EDD0C` has an
+extra `frsp` on an already-single value; `drawSprite_801F06F0` calls `PSMTXCopy` where the original copies inline;
+three functions load an unchanged field once more or once less; `__sinit_JAUAudience_cpp` lacks the pool construction
+(other units construct the same pools). Not proven: operand wiring in reordered code was not traced.

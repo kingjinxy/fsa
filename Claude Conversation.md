@@ -849,3 +849,24 @@ Let's table this for now. Remind me at 5 pm today. For now, commit and push the 
 Committing and pushing the compiler-build fixes; setting a 5 pm reminder about the IDE relaunch.
 - tool `Bash`: content check, commit, push
 - tool `CronCreate`: 5 pm reminder
+
+## User
+review the 17 least similar functions
+
+## Claude
+No behaviour difference found beyond rounding in one drawing function; the method does not prove operand-for-operand equivalence.
+- tool `Bash`: list low matches, compare calls, constants, offsets and opcodes, read disassembly, walkthrough
+
+## User
+Remind me, are we reviewing these because the decomp isn't complete? / Would you expect the Wii to run GC differently?
+
+## Claude
+Yes: unmatched functions are reconstructions. The Wii CPU behaves like the GameCube's; differences come from the surrounding hardware and the compiler.
+- (no tools)
+
+## User
+commit and push the walkthrough, then review the 133 functions
+
+## Claude
+Committing and pushing the log, then comparing the 133 functions at 80-95 %.
+- tool `Bash`: commit, push, comparison script
