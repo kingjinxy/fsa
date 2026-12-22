@@ -116,3 +116,26 @@ void OSSetAbsAlarm(OSAlarm *a, OSTime time, OSAlarmHandler handler);
 void OSSetPeriodicAlarm(OSAlarm *a, OSTime start, OSTime period, OSAlarmHandler handler);
 void OSCancelAlarm(OSAlarm *a);
 OSTick OSGetTick(void);
+
+/* Scheduler lock: no other thread preempts the caller until the matching enable. Calls nest;
+   both return the previous depth. */
+s32 OSDisableScheduler(void);
+s32 OSEnableScheduler(void);
+/* The game's MEM1 arena: everything libogc had left of it on the first call. */
+void *OSGetArenaLo(void);
+void *OSGetArenaHi(void);
+void OSSetArenaLo(void *p);
+void OSSetArenaHi(void *p);
+
+/* Exception contexts and handlers. libogc handles exceptions and FPU state itself, so these only
+   keep what the callers store (JUTException's crash screen, JAudio's DSP interrupt). */
+typedef struct OSContext OSContext;
+OSContext *OSGetCurrentContext(void);
+void OSSetCurrentContext(OSContext *c);
+void OSClearContext(OSContext *c);
+void OSFillFPUContext(OSContext *c);
+u32 OSGetStackPointer(void);
+typedef void (*OSErrorHandler)(u16 error, OSContext *context, ...);
+OSErrorHandler OSSetErrorHandler(u16 error, OSErrorHandler handler);
+typedef void (*OSSwitchThreadCallback)(OSThread *from, OSThread *to);
+OSSwitchThreadCallback OSSetSwitchThreadCallback(OSSwitchThreadCallback cb);

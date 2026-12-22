@@ -1,3 +1,4 @@
+#include <ogc/system.h>
 #include <wii/os_shim.h>
 
 static OSThread mainThread;
@@ -35,7 +36,7 @@ BOOL OSCreateThread(OSThread *t, OSThreadStartFunction func, void *param, void *
 s32 OSResumeThread(OSThread *t) {
     u32 lvl = IRQ_Disable();
     s32 old = t->k.suspend;
-    if (t->k.suspend > 0 && --t->k.suspend == 0) KThreadResume(&t->k);
+    if (old > 0) KThreadResume(&t->k); /* it takes one off the count itself */
     IRQ_Restore(lvl);
     return old;
 }
@@ -198,3 +199,67 @@ void OSSetPeriodicAlarm(OSAlarm *a, OSTime start, OSTime period, OSAlarmHandler 
 }
 
 void OSCancelAlarm(OSAlarm *a) { KTickTaskStop(&a->task); }
+
+/* The kernel has no scheduler lock: run at its highest priority instead. The caller still
+   yields if it blocks, as it would with the scheduler disabled. */
+static s32 sched_depth;
+static u16 sched_prio;
+s32 OSDisableScheduler(void) {
+    u32 lvl = IRQ_Disable();
+    s32 old = sched_depth++;
+    if (old == 0) {
+        sched_prio = KThreadGetSelf()->baseprio;
+        KThreadSetPrio(KThreadGetSelf(), 0);
+    }
+    IRQ_Restore(lvl);
+    return old;
+}
+s32 OSEnableScheduler(void) {
+    u32 lvl = IRQ_Disable();
+    s32 old = sched_depth--;
+    if (old == 1) KThreadSetPrio(KThreadGetSelf(), sched_prio);
+    IRQ_Restore(lvl);
+    return old;
+}
+
+/* The game builds its heaps in the whole arena. Taking all of MEM1 from libogc sends its
+   malloc on to MEM2. */
+static void *arenaLo, *arenaHi;
+static void claimArena(void) {
+    static int claimed;
+    if (claimed) return;
+    claimed = 1;
+    arenaLo = SYS_GetArena1Lo();
+    arenaHi = SYS_GetArena1Hi();
+    SYS_SetArena1Lo(arenaHi);
+}
+void *OSGetArenaLo(void) { claimArena(); return arenaLo; }
+void *OSGetArenaHi(void) { claimArena(); return arenaHi; }
+void OSSetArenaLo(void *p) { claimArena(); arenaLo = p; }
+void OSSetArenaHi(void *p) { claimArena(); arenaHi = p; }
+
+static u8 context[768] __attribute__((aligned(8))); /* room for the SDK's OSContext; stays zero */
+OSContext *OSGetCurrentContext(void) { return (OSContext *)context; }
+void OSSetCurrentContext(OSContext *c) { (void)c; }
+void OSClearContext(OSContext *c) { (void)c; }
+void OSFillFPUContext(OSContext *c) { (void)c; }
+u32 OSGetStackPointer(void) {
+    u32 sp;
+    __asm__("mr %0,1" : "=r"(sp));
+    return sp;
+}
+/* Stored, never called: a crash shows libogc's exception screen, not the game's. */
+static OSErrorHandler errorHandlers[17];
+OSErrorHandler OSSetErrorHandler(u16 error, OSErrorHandler handler) {
+    if (error >= 17) return 0;
+    OSErrorHandler old = errorHandlers[error];
+    errorHandlers[error] = handler;
+    return old;
+}
+/* Stored, never called: only JKRThreadSwitch registers one, and nothing creates it. */
+static OSSwitchThreadCallback switchCallback;
+OSSwitchThreadCallback OSSetSwitchThreadCallback(OSSwitchThreadCallback cb) {
+    OSSwitchThreadCallback old = switchCallback;
+    switchCallback = cb;
+    return old;
+}

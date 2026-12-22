@@ -25,11 +25,11 @@ M=src/PowerPC_EABI_Support/MSL
 compile src/JSystem "$out/srcjsystem" src/JSystem "$(echo "$units" | sed -n 's|^src |src/|p')" -Iinclude -Isrc -I$M/MSL_C/MSL_Common/Include \
   -I$M/MSL_C/MSL_Common_Embedded/Math/Include -I$M/MSL_C/PPC_EABI/Include -I$M/MSL_C++/MSL_Common/Include \
   -Isrc/PowerPC_EABI_Support/Runtime/Inc -idirafter libs/sdk/include -Ibuild/G4SE01/include -ffp-contract=off
-# The shims. card_shim.c, sdk_code.c and the SDK's Padclamp.c use the SDK's headers; the others libogc's.
+# The shims. card_shim.c, sdk_code.c and the SDK's Padclamp.c and OSAlloc.c use the SDK's headers; the others libogc's.
 mkdir -p "$out/shim"
-for f in src/wii/*.c libs/sdk/dolphin/pad/Padclamp.c; do
+for f in src/wii/*.c libs/sdk/dolphin/pad/Padclamp.c libs/sdk/dolphin/os/OSAlloc.c; do
   inc="-I$DEVKITPRO/libogc/include -Iinclude"
-  case $f in *card_shim.c|*dvd_shim.c|*sdk_code.c|*Padclamp.c)
+  case $f in *card_shim.c|*dvd_shim.c|*sdk_code.c|*Padclamp.c|*OSAlloc.c)
     inc="-Ilibs/sdk/include -Iinclude"
     case $f in *card_shim.c|*dvd_shim.c) ;; *) false;; esac || inc="$inc -Ilibs/sdk/msl_include -std=gnu17";; esac
   # the SDK's matrix code multiplies and adds separately (no fused contraction)

@@ -727,3 +727,24 @@ Yes
 ## Claude
 Committing the renames, math fixes and disc-file shim and pushing to the fork.
 - tool `Bash`: content check, commit, push
+
+## User
+do the OS functions next
+
+## Claude
+Added the remaining OS functions (90 -> 76 unresolved) and found and fixed OSResumeThread never starting a thread.
+- tool `Bash`: read callers and libogc, write shims and tests/wii_os, run tests, docs
+
+## User
+The GC has the same 24 MB main RAM as the Wii, and also 16 MB of ARAM. [...] Are we still keeping everything that was in MEM1 where it was?
+
+## Claude
+Yes: MEM1 contents stay in MEM1, ARAM moves to MEM2. Open items: the port binary's size against the GameCube's arena, and ARAM copy timing and audio addresses.
+- (no tools)
+
+## User
+commit and push it
+
+## Claude
+Committing the OS functions and the thread fix and pushing to the fork.
+- tool `Bash`: content check, commit, push

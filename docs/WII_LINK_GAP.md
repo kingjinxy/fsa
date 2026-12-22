@@ -1,19 +1,18 @@
 # What a Wii link still lacks (2026-12-22)
 
 Build: USA `G4SE01`. All 528 game units and all 200 JSystem files `configure.py` builds compile with devkitPPC.
-**4868 undefined names, 90 unresolved: 73 C and 17 C++.** Nothing has been linked.
+**4872 undefined names, 76 unresolved: 59 C and 17 C++.** Nothing has been linked.
 
 ```sh
 tools/wii_compile_check.sh out
 python3 -I tools/wii_unresolved.py out out/jsystem out/srcjsystem out/shim --out out/unresolved
 ```
 
-## C (73)
+## C (59)
 
 | Area | n | What | Plan |
 |---|---|---|---|
 | `lbl_`/`fn_` and other data | ~50 | owned by split units with no source here | from the dtk splits in the real link |
-| OS | 14 | scheduler lock, arenas, heaps, contexts, stack pointer, error handler | `WII_OS_SHIM.md` "Not done" |
 | GX | 2 | `GXDrawSphere1`, `GXSetZScaleOffset` | need GX internals |
 | GD | 7 | display-list builder | compile Dolphin's `GD*.c` |
 | GBA | 6 | `GBAInit/Reset/GetStatus/Read/Write/JoyBoot` | per-slot backends (`DS_CLIENT_DESIGN.md`) |

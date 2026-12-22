@@ -363,3 +363,8 @@ GCC, so every abs/sqrt through them was wrong (fixed). Also added `-fsigned-char
 `src/wii/dvd_shim.c` + `dvd_thread.c` serve the DVD calls from `fsa/sys` and `fsa/files`; plan in `docs/WII_PORT_PLAN.md`.
 Host test `tests/wii_dvd/run.sh` against `orig/`: 167 files and 20 directories match the disc's table and bytes; priority
 order, cancel and a missing file behave. Not run on a Wii or in Dolphin.
+
+### Walkthrough: the remaining OS functions
+Scheduler lock, arena, contexts, error handler and switch callback in `os_shim.c`; SDK `OSAlloc.c` added to the shim build.
+Unresolved names 90 -> 76. New `tests/wii_os` found `OSResumeThread` never started a thread (fixed); it now checks threads,
+messages, mutex, condition, join, arena and scheduler lock. wii_time, wii_power and wii_relaunch still pass.
