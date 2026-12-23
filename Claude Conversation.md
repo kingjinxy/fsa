@@ -1380,3 +1380,5 @@ Commit and push, but note that it still needs testing. How fast is the serial co
 
 - tool `Bash`: note that testing is still needed, commit and push
 - tool `Bash`: look up the link timing in local sources and Dolphin on GitHub
+
+Committed and pushed, with the walkthrough noting that the GBA link still needs testing. From Dolphin's link model (not measured on hardware): 200 kbit/s to the GBA, 250 kbit/s back, about 13 kB/s of payload with the SDK's gap between transfers.
