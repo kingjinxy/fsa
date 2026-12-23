@@ -628,3 +628,14 @@ without a frame writes `HANG` with the main thread's pc and stack (tested with a
 
 End of day, on the Wii (user): no progressive prompt. Quit plus immediate restart now crashes; the fetched card log ends
 with the previous run's "leaving to the Homebrew Channel". Power button not tried. To-dos are in WII_PORT_PLAN.md.
+
+## DATE: 2026-12-23 09:00:00 | SESSION: 367381c2-92e3-45b1-874d-08b36eba0f10
+
+### Walkthrough: GBA link against an emulated GBA with a real BIOS
+USA `G4SE01`, Dolphin, not hardware. `tests/wii_gba` can now send the game's own `client_thread.bin`
+(`PROGRAM=orig/agb/client_thread.bin SIDEV=13`); the upload returns 0 on Dolphin's built-in GBA. It first ended in
+`GBA_JOYBOOT_UNKNOWN_STATE` because the test sent its own `GBAReset` before the upload; removed. The fake-GBA run still
+receives 4092 of 4092 bytes. The whole port with the emulated GBA on port 1 (no GameCube controller): GBA buttons drive
+the title and menus, a save file is created, a single-player game starts and reaches the prologue. No port code changed.
+Left: the GBA's own screen (not visible in headless Dolphin), a stage with the GBA view, two to four GBAs, comparison
+with the original disc, real hardware. **The GBA link still needs testing**: it has only run against emulators.

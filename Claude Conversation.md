@@ -1344,3 +1344,39 @@ yes, commit and push
 ## Claude
 
 - tool `Bash`: commit and push
+
+## User
+
+Check the downloads folder for GBA BIOS dumps
+
+## Claude
+
+- tool `Bash`: list the downloads folder
+- tool `Bash`: hash the file inside gba_bios.zip without extracting it
+- tool `Bash`: update the BIOS reminder note
+
+Found gba_bios.zip holding a 16 KB gba_bios.bin whose SHA-1 matches the standard GBA BIOS. It stays outside the repository.
+
+## User
+
+Let's resume GBA<-->Wii communication work
+
+## Claude
+
+- tool `Bash`: read the plan, earlier GBA test and SDK boot code
+- tool `Bash`: run the GBA link test against Dolphin's built-in GBA with the real BIOS, then with an instrumented copy of the boot code
+- tool `Bash`: update tests/wii_gba to send the game's GBA program and drop its extra reset
+- tool `Bash`: run the whole port with an emulated GBA in port 1, pressing GBA buttons
+- tool `Read`: view the captured TV frames
+- tool `Bash`: append to the walkthrough and this log
+
+The port's upload of the game's GBA program succeeds on an emulated GBA with the real BIOS, and in the full port the GBA's buttons drive the menus into a single-player game. The earlier failure was caused by the test itself. Not yet tried on hardware.
+
+## User
+
+Commit and push, but note that it still needs testing. How fast is the serial connection with the GBAs?
+
+## Claude
+
+- tool `Bash`: note that testing is still needed, commit and push
+- tool `Bash`: look up the link timing in local sources and Dolphin on GitHub
