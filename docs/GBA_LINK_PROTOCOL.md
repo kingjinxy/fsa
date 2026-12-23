@@ -330,7 +330,7 @@ State lives in one struct: byte 0 = phase (0 handshake, 1 data), byte 1 = handsh
 | State | Event | Action |
 |---|---|---|
 | 1 | host read the game code | go to 2 |
-| 2 | host wrote a word equal to the expected code (struct+0x14) | `JOYSTAT = 0x30`, store it, go to 3. A different word is ignored. |
+| 2 | host wrote a word equal to the expected code (struct+0x14) | `JOYSTAT = 0x30`, store it, go to 3. A different word drops the link (`JOYSTAT` 0, state 0). |
 | 3 | host wrote `4` (host `0x04000000`) | send packet word 0 (struct+0x18), go to 4, counter = 4 |
 | 4 | host read a word | send the next of 8 words (struct+0x18..0x37). After the eighth: if struct+0x1b is set go to 5, else enter the data phase |
 | 5 | host wrote a tick word | store and echo it in `JOY_TRANS`, go to 6 |
@@ -341,11 +341,13 @@ This matches the host's steps one-for-one, so the doc's handshake section holds.
 ### Data phase (confirmed in outline)
 
 Each received word is looked at as `w >> 28`:
-- `w == 2`: start receiving the 8-word host packet (command 2). `w == 3`: acknowledge (command 3), nothing else.
+- `w == 2`: start receiving the 8-word host packet (command 2). `w == 3` (command 3): the link drops, as after any unexpected word, and the host has to reset and handshake again.
 - kinds 5 to 14: the first word of a record. Bits 25-24 pick the record size from the table at `0x202F3F0`, bytes `1A 18 10 0C` words. The GBA stores that many words into a buffer, then sends the key word.
 - kinds 1-4 are ignored by the receive step.
 
-A receive handler jump table on the data state (12 entries) implements the sequence; its entries are **todo**.
+The receive handler's jump table on the data state (12 entries at `0x02025B14`): 0 = new word (above), 2 = the host's packet, 5, 7, 11 = the rest of a record; every other state drops the link. A read by the host in data state 0 also drops it. Command 2's eight words are collected, sent back with the GBA's own byte 2 and word `0xC` kept, and committed once all eight are read.
+
+After a JOY boot (byte at `0x020000C4` non-zero) the GBA's packet starts as: byte 0 = that boot mode, byte 1 = the client id at `0x020000C5`, byte 2 = the cartridge header byte `0x080000B2`, byte 3 = 1 (so the handshake includes the tick), word 4 = the tick the host patched at `0xC8`, word `0xC` = the cartridge's game code, the rest 0. The expected game code is the header's, i.e. the disc ID the host patched in.
 
 ### Key word, as the GBA builds it (confirmed, `FUN_02026890`, once per main-loop pass)
 

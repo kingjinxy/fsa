@@ -639,3 +639,12 @@ receives 4092 of 4092 bytes. The whole port with the emulated GBA on port 1 (no 
 the title and menus, a save file is created, a single-player game starts and reaches the prologue. No port code changed.
 Left: the GBA's own screen (not visible in headless Dolphin), a stage with the GBA view, two to four GBAs, comparison
 with the original disc, real hardware. **The GBA link still needs testing**: it has only run against emulators.
+
+## DATE: 2026-12-23 12:00:00 | SESSION: 367381c2-92e3-45b1-874d-08b36eba0f10
+
+### Walkthrough: DS client, link core
+USA `G4SE01`. New `ds/`: `source/joy.c` behaves as the GBA program's JOY interrupt handler (read from
+`client_main.bin`, including the data-state jump table), `source/main.c` shows the key word; `make -C ds` builds
+`fsa_client.nds`. `tests/ds_joy/run.sh` runs the console's handshake, tick, frames (all 1,024 key states), packet sync
+and link drops against it on the PC: PASS. Corrected `docs/GBA_LINK_PROTOCOL.md`: a wrong word and command 3 drop the
+link. The `.nds` has not run on a DS or in melonDS. Left: transport, asset upload, screens, sprites, text, sound.

@@ -77,6 +77,11 @@ Differences from the GBA to handle:
 - Input: DS keys map one-to-one onto the GBA's; touch is ignored.
 - The DS has no JOY status flags; the `joy` module sets them from message state.
 
+## Status
+
+2026-12-23: `ds/source/joy.c` (the link core) is written and passes `tests/ds_joy/run.sh`; `ds/` builds `fsa_client.nds` with
+`make` (buttons only, no Wi-Fi). Next: the message transport, then assets and drawing.
+
 ## Milestones
 
 1. Spike: the Wii hosts Download Play and a DS runs a hello client (decides Boot).

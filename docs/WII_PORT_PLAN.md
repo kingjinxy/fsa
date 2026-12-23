@@ -131,6 +131,11 @@ waiting only for a save being written.
 - **Delay the Nintendo logo until after the video mode change**, so that it fades in smoothly (user).
 - Power button's direct power off: not yet tried on the Wii.
 - GBA connectivity, DS connectivity, widescreen.
+- **Wii side of Download Play** (serving the DS client): still to be written; after the DS Wi-Fi testing (user,
+  2026-12-23).
+- **GBA link traffic: test on the Wii** (2026-12-23): log transfers (count, size, time per port) to see how often records
+  go out and what they cost, and whether the serial link explains the half-rate GBA view (guess: one transfer at a time
+  across the four ports). Dolphin's model gives about 13 kB/s per transfer stream; not measured on hardware.
 
 ## To do: enhancements
 

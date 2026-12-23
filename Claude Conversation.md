@@ -1382,3 +1382,48 @@ Commit and push, but note that it still needs testing. How fast is the serial co
 - tool `Bash`: look up the link timing in local sources and Dolphin on GitHub
 
 Committed and pushed, with the walkthrough noting that the GBA link still needs testing. From Dolphin's link model (not measured on hardware): 200 kbit/s to the GBA, 250 kbit/s back, about 13 kB/s of payload with the SDK's gap between transfers.
+
+## User
+
+Make a note to test that. Later we'll run DS testing, but can you estimate the WiFi bandwidth necessary?
+
+## Claude
+
+- tool `Bash`: read the DS client design and plan
+- tool `Bash`: add the GBA link traffic test to the plan and append to this log
+
+Noted the test in the plan. Estimate, assuming one full 104-byte record per DS per frame: about 6 kB/s (50 kbit/s) of data per DS, about 210 kbit/s for four. Airtime is the real limit because the packets are small: roughly a quarter of each frame per DS at 1 Mbit/s and a sixth at 2 Mbit/s.
+
+## User
+
+Does Dolphin have anything related to DS communication?
+
+## Claude
+
+- tool `Bash`: read Dolphin's wireless driver source from GitHub
+- tool `Bash`: append to this log
+
+Only a stub of the Wii's wireless driver (`/dev/net/wd`): mode and link-state bookkeeping and a fake scan result. Sending frames and changing the beacon do nothing, and no DS is emulated, so DS boot and local wireless cannot be tested in Dolphin.
+
+## User
+
+Again, we can do DS testing later. Can we start on writing the Download Play program?
+
+## Claude
+
+- tool `Bash`: read the DS client design, protocol notes and the game's link code
+- tool `Bash`: disassemble the GBA program's receive handler and its jump table
+- tool `Bash`: write ds/ (link core, main, Makefile) and tests/ds_joy, build and test
+- tool `Bash`: correct the protocol notes and update the logs
+
+Started the DS client that Download Play will send. Its link core passes a PC test that plays the console's side of the protocol, and it builds into an .nds. It has no Wi-Fi or drawing yet and has not run on a DS.
+
+## User
+
+Yes. We do also need to write the Wii side that serves the download, but let's save that for after we do testing on WiFi
+
+## Claude
+
+- tool `Bash`: note the Wii side of Download Play in the plan, commit and push
+
+Noted in the plan as coming after the Wi-Fi tests, and committed and pushed the DS client core.
