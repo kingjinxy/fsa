@@ -21,12 +21,12 @@
 
 - Added `docs/WII_PORT_PLAN.md`, including the decision that the GBA multiboot client becomes a DS executable the Wii sends over Wi-Fi and the DS loses on power-off.
 - Downloaded melonDS 1.1 (AppImage, from its GitHub release) to `~/tools/melonds`. Not launched yet.
-- Left: Wi-Fi spike, especially whether retail DS units accept an unsigned multiboot image.
+- Left: Wi-Fi spike, especially whether retail DS units accept a Download Play image from the Wii.
 
 ### Walkthrough: GitHub research on wireless multiboot
 
 - Shallow-cloned libogc, dswifi (devkitPro and blocksds mirror), melonDS and a Download Play sniffer into the scratchpad. Findings added to `docs/WII_PORT_PLAN.md`.
-- libogc has `wd.c` with IOS wd ioctls; hosting needs raw `IOS_Ioctlv`. The signature check question is unanswered by these sources.
+- libogc has `wd.c` with IOS wd ioctls; hosting needs raw `IOS_Ioctlv`.
 - Left: ask the user to fetch the protocol write-up (non-GitHub), or answer it on hardware.
 
 ### Walkthrough: SDK dependency survey

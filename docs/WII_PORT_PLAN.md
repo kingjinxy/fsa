@@ -17,7 +17,7 @@ Personal fork of the decomp (see CLAUDE.md, "Wii port and DS link"). Target buil
 - The Wii shares it with the DS over Wi-Fi at session start, the way the GameCube JOY-boots the GBA. Nothing is installed on the DS: the program lives in RAM and is lost when the DS powers off.
 - The DS executable is built into the Wii build as data (a build output, like any other asset, never committed).
 - **(unverified)** The Wii can host a DS wireless-multiboot (Download Play style) session from homebrew, through IOS `/dev/net/wd` or a libogc path.
-- **(unverified)** A retail DS or DSi will accept the unsigned image. Download Play clients may check a signature on the header. If they do, this design needs a different delivery (user-installed client, flashcart) and the plan below changes.
+- **(unverified)** A retail DS or DSi will accept a Download Play image hosted by the Wii. If not, this design needs a different delivery (user-installed client, flashcart) and the plan below changes.
 - **(unverified)** Size and RAM limits of a Download Play image. The GBA image is small, so the DS one should fit comfortably.
 
 ### Other decisions
@@ -40,13 +40,13 @@ Personal fork of the decomp (see CLAUDE.md, "Wii port and DS link"). Target buil
 Read from shallow clones of `devkitPro/libogc`, `devkitPro/dswifi`, `blocksds/dswifi`, `melonDS-emu/melonDS` and `manassehpawlos-oss/NDS-Download-Play-Sniffer`.
 
 - **libogc has a Wii wireless driver.** `libogc/wd.c` and `gc/ogc/wd.h` (added Dec 2026) open `/dev/net/wd/command` and implement init, scan and info. The header also defines the IOS ioctls a host needs: `CHANGE_BEACON`, `CHANGE_GAMEINFO`, `SET_LINKSTATE`, `MP_SEND_FRAME`, `SEND_FRAME`, `RECV_FRAME`, `RECV_NOTIFICATION`. Only scan and info have wrappers, so hosting means calling the rest through `IOS_Ioctlv` ourselves. This makes the Wii-as-host step plausible, not proven.
-- **The signature question is not answered by these sources.** melonDS emulates the Wi-Fi hardware only. The Download Play client lives in the DS system software, which melonDS doesn't contain. The sniffer parses beacons and CRCs and says nothing about signatures. `devkitPro/dswifi` has no multiboot or Download Play code; `blocksds/dswifi` provides NiFi (DS-to-DS local multiplayer with custom frames), which does not boot code on a DS.
+- **Whether a retail DS accepts Wii-hosted Download Play is not answered by these sources.** melonDS emulates the Wi-Fi hardware only. The Download Play client lives in the DS system software, which melonDS doesn't contain. The sniffer parses beacons and CRCs. `devkitPro/dswifi` has no multiboot or Download Play code; `blocksds/dswifi` provides NiFi (DS-to-DS local multiplayer with custom frames), which does not boot code on a DS.
 - **Protocol write-ups exist outside GitHub.** The sniffer's README credits a Download Play protocol write-up (preserved on the Wayback Machine) and a Retrocomputing StackExchange thread. Neither has been read; both are outside GitHub, so the user would need to fetch them.
-- **Fallback client delivery** if retail DS units reject unsigned images: a client the user installs once (the DS client in this plan, run from a flashcart or a DSi/3DS launcher), then NiFi-style frames for the link.
+- **Fallback client delivery** if retail DS units reject Wii-hosted Download Play: a client the user installs once (the DS client in this plan, run from a flashcart or a DSi/3DS launcher), then NiFi-style frames for the link.
 
 ## Steps
 
-1. **Wi-Fi feasibility spike.** Test (a) Wii to DS packets, (b) the Wii hosting a multiboot session and (c) the signature question above. Needs a real Wii and DS or DSi. Fallback if it fails: user-installed DS client, or a PC or phone relay.
+1. **Wi-Fi feasibility spike.** Test (a) Wii to DS packets and (b) the Wii hosting a multiboot session that a retail DS accepts. Needs a real Wii and DS or DSi. Fallback if it fails: user-installed DS client, or a PC or phone relay.
 2. **GBA protocol spec.** Disassemble `orig/agb/client_thread.bin` (capstone, Ghidra) and trace the JOY Bus traffic in `libs/sdk/dolphin/gba/` and the game's `gba_*` units. Output: message formats, timing and the UI the GBA draws.
 3. **GameCube build on Wii.** Boot the existing game under libogc with no link.
 4. **Link abstraction.** Pluggable transport behind the game's GBA calls.

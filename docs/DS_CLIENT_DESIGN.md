@@ -50,10 +50,18 @@ Reliability: the host already retries and checks CRC and tick. Keep both. If the
 
 Unknown, to settle with the spike on real hardware (`WII_PORT_PLAN.md` step 1):
 - Can libogc's `wd` driver host a Download Play beacon at all (it needs `IOS_Ioctlv` calls with no wrapper)?
-- Does a retail DS/DSi accept an unsigned image?
+- Does a retail DS/DSi accept a Download Play image hosted by the Wii?
 - After boot, does the client keep the same wireless link, or re-join through dswifi? The wire format above does not depend on it; only the transport underneath does.
 
 If hosting does not work, the fallback is that the user launches a pre-installed client (flashcart or homebrew), and the Wii side is unchanged apart from the boot step.
+
+### Found on GitHub (2026-12-23, read from READMEs and source; nothing tried)
+
+- `FIX94/wii-ds-rom-sender` (MIT, last pushed 2017): Wii homebrew that serves `.nds` files over Download Play through
+  `/dev/net/wd/command` (`IOS_Ioctlv`). Answers "can the Wii host it".
+- `ATEMVEGETA/Wii-DS-Link`: unofficial melonDS and Dolphin builds that link to each other, Download Play included,
+  by its README; tested there with other games only.
+- Also: `LiEnby/wireshark-download-play` (packet dissector), `tarikbc/dsbeam` and `Jameswill-Winsock/airkiosk` (hosts on other hardware).
 
 ## DS client structure
 

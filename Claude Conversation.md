@@ -134,7 +134,7 @@ The second
 
 ## Claude
 
-libogc has a wd driver, so a Wii host is plausible. Nothing on GitHub answers the signature question. Asked the user to fetch two non-GitHub write-ups.
+libogc has a wd driver, so a Wii host is plausible. Whether a retail DS accepts Wii-hosted Download Play is unanswered by these sources. Asked the user to fetch two non-GitHub write-ups.
 
 ## User
 
@@ -385,7 +385,7 @@ Wrote the design: a per-slot backend table under the six `GBA*` calls, a small r
 
 ## User
 
-I have used applications before that use the Wii's capability to host DS Download Play. However, I'm not sure how many DSes the Wii can communicate with. I'm not sure about the DS unsigned image, but I think it is rather insecure. Later we can check those specifics. Let's do the Wii compatibility layer for now
+I have used applications before that use the Wii's capability to host DS Download Play. However, I'm not sure how many DSes the Wii can communicate with. Later we can check those specifics. Let's do the Wii compatibility layer for now
 
 ## Claude
 
@@ -1570,3 +1570,13 @@ Yes
 - tool `Bash`: run the GBA and DS link tests, commit and push, repackage the card with `fsa/smooth`
 
 Committed and pushed; the card build is repackaged with the smoothing option on.
+
+## User
+
+How finished is the DS program? / Is there anything you can find on GitHub regarding Download Play?
+
+## Claude
+
+- tool `Bash`: search GitHub and read the READMEs and source of Download Play projects; note them in the DS design
+
+Only the link logic is written. FIX94's wii-ds-rom-sender already serves DS programs from a Wii. A third-party Dolphin/melonDS pair claims to link the two.
