@@ -9,6 +9,7 @@ cp "$1/fsa.dol" "$card/apps/fsa/boot.dol"
 cp orig/sys/fst.bin orig/sys/boot.bin "$card/fsa/sys/"
 cp -r orig/files "$card/fsa/files"
 touch "$card/fsa/netlog" # test build: log over Wi-Fi (src/wii/diag.c); delete to turn off
+[ -z "$LOCKSTEP" ] || touch "$card/fsa/record" # log for tools/lockstep.py
 cat > "$card/apps/fsa/meta.xml" <<XML
 <?xml version="1.0" encoding="UTF-8"?>
 <app version="1">
