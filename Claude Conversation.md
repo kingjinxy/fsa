@@ -1211,3 +1211,136 @@ yes, commit and push the logs
 ## Claude
 
 - tool `Bash`: commit and push
+
+## User
+
+Let's look into zram
+
+## Claude
+
+- tool `Bash`: inspect swap, memory and /tmp use (read-only)
+
+Suggested systemd-zram-generator; noted 3.6 GB of session temp files held in RAM. Nothing installed or deleted.
+
+## User
+
+yes, delete them. Then I will install zram
+
+## Claude
+
+- tool `Bash`: check the items, delete large temporary files from the session scratch directory
+
+## User
+
+I would like to start testing on a real Wii. Are we at that point yet, or are we missing crucial functionality?
+
+## Claude
+
+- tool `Bash`: log this exchange
+
+Ready for a first smoke test with a GameCube controller; crash reporting and SD packaging should be prepared first.
+
+## User
+
+Add network debugging as a plan item with low priority. My Wii is NTSC, and I will use my SD card. Add the button combo to return to the Homebrew Channel: R + Z + B + D-pad down on the gamecube controller.
+
+## Claude
+
+- tool `Bash`: add the exit combo, restore the crash screen, packaging script, plan item; test in Dolphin
+- tool `Read`: view frames
+
+SD card folder ready in build/wii/card. Not committed.
+
+## User
+
+Ok, I now have the Wii on the network at the IP address I gave before. What can we do for debugging over the network. I'm making this high priority
+
+## Claude
+
+- tool `Bash`: check wiiload, libogc debug support and the Wii's open ports
+
+## User
+
+yes, go ahead with wiiload and the live log
+
+## Claude
+
+- tool `Write`/`Bash`: network log in src/wii/diag.c, wii_send.sh, wii_log.sh, build
+
+## User
+
+Let's just try on Wii
+
+## Claude
+
+- tool `TaskStop`: stop the Dolphin test
+- tool `Bash`: upload the build over FTP, start the log listener. Network log and new crash screen untested in Dolphin.
+
+## User
+
+Can you try Wiiload?
+
+## Claude
+
+- tool `Bash`: send the build with wiiload, read the live log
+
+## User
+
+It's crashed... (typed the crash screen)
+
+## Claude
+
+- tool `Bash`: symbolise, find the libogc LCStoreBlocks bug, fix, send with wiiload, replace the log listener
+
+## User
+
+I am running through the intro
+
+## User
+
+It seems to be running just fine now... add a todo: full-rate updates for the virtual and real GBA screens.
+
+## Claude
+
+- tool `Bash`: add the to-do item, note the confirmed fix
+
+## User
+
+Pressing R, Z, B , and D-pad down also took me back to the title screen before exiting
+
+## Claude
+
+- tool `Bash`: make the combo quit directly, test in Dolphin, upload to the card over FTP
+
+## User
+
+It's a black screen. I haven't seen stutters, but do change it to be once a second. I left the previous run with the exit combo. Powering the Wii on and off fixes it
+
+## Claude
+
+- tool `Bash`: timed log sync, hang report, test in Dolphin, upload to the card
+
+## User
+
+I tried pushing the power button and it sent me to the title screen before shutting down... the progressive mode prompt should not come up... reproduced the crash by quitting then booting again. The FTP server is up.
+
+## Claude
+
+- tool `Bash`: fetch the card log, direct power off, Wii progressive setting, cleanup before quitting, tests, upload
+
+## User
+
+Stopping on this for today. (progressive fix confirmed; delay the Nintendo logo until after the mode change; quit and restart crashed; pull the log; can install HBC in Dolphin; todos: GBA, DS, widescreen)
+
+## Claude
+
+- tool `Bash`: fetch the card log, record to-dos
+- tool `TaskStop`: stop the log listener
+
+## User
+
+yes, commit and push
+
+## Claude
+
+- tool `Bash`: commit and push

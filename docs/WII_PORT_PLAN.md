@@ -112,6 +112,33 @@ play exactly like the original; 4:3 must stay unchanged.
 matrix in r3 as above, calls it and restores both. HUD and menus would still stretch; the display must be set to 16:9
 by hand. Not written or tested.
 
+## Testing on hardware (2026-12-22)
+
+NTSC Wii, SD card. `tools/wii_package.sh <objdir>` lays the card out in `build/wii/card`. A crash shows libogc's
+screen (registers and call stack; photograph it), also after `OSPanic`. R + Z + B + D-pad down on a GameCube controller
+returns to the Homebrew Channel at once (not through the game's reset, which only goes to the title screen),
+waiting only for a save being written.
+
+- **Network debugging (high priority, 2026-12-22):** push builds with `wiiload` (port 4299, Homebrew Channel), stream
+  the log to the computer over Wi-Fi, then crash reports. libogc's TCP GDB stub only drives the GameCube broadband
+  adapter. The Wii is at a LAN address the user gives.
+
+## To do next (2026-12-22, end of day)
+
+- **Quit, then start again at once: crashes** (open). The card log holds only the run that quit, so the failed start
+  dies before the port opens the card; the cleanup before quitting did not fix it. Next: the user installs the Homebrew
+  Channel in Dolphin to reproduce it; get the crash screen's addresses if one shows.
+- **Delay the Nintendo logo until after the video mode change**, so that it fades in smoothly (user).
+- Power button's direct power off: not yet tried on the Wii.
+- GBA connectivity, DS connectivity, widescreen.
+
+## To do: enhancements
+
+- **Full-rate GBA view** (user, 2026-12-22): some elements of the on-TV GBA screen (inside houses and caves) and of the
+  real GBA program appear to render/update at half or a third of the frame rate. Raise them to full rate if possible;
+  DS only is acceptable if the GBA can't. Cause not yet investigated; measure the original first (frame and link timing
+  rule). This is a change from the original's behaviour, made on purpose.
+
 ## Disc files (2026-12-22)
 
 The user extracts their own disc (`dolphin-tool extract`) and copies `sys/` and `files/` into `fsa/` on SD or USB

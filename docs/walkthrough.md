@@ -581,3 +581,50 @@ ahead. Covered: menu sounds, the story, castle and sanctuary music and scripted 
 sounds (no free control was reached), and a quiet effect missing under music could go unnoticed. No code changes.
 
 Correction: the port is about 6.5 s ahead at the end, not 10. The gap is 2.3 s after boot, steps to 4.0 s near 24 s and to 6.5 s near 186 s, flat in between: same playback speed, probably faster loads (not confirmed load by load).
+
+## DATE: 2026-12-22 SESSION: 367381c2-92e3-45b1-874d-08b36eba0f10
+
+### Walkthrough: preparing the first hardware test (USA G4SE01)
+- R + Z + B + D-pad down returns to the Homebrew Channel (`--wrap=PAD_Read`, the power button's path: waits for a save).
+- Bring-up crash handler and watchdog removed, so libogc's crash screen shows; `OSPanic` traps into it.
+- `tools/wii_package.sh` lays out `build/wii/card` (256 MB, holds game files: not to be committed).
+- Dolphin 2503: combo pressed through the pipe device, the port logs that it leaves and the emulator exits (no Homebrew
+  stub there, so the actual return is untested). A deliberately crashing scratch build reports exception, registers and
+  stack over an emulated USB Gecko; the on-screen version could not be captured.
+- Network debugging added to the plan, low priority.
+
+## DATE: 2026-12-22 SESSION: 367381c2-92e3-45b1-874d-08b36eba0f10
+
+### Walkthrough: first run on a Wii, and its first crash (USA G4SE01)
+- First hardware crash (DSI in `LCStoreData` under `THPVideoDecode`, after YES at the progressive prompt): libogc 3's
+  `LCStoreBlocks` converts the locked-cache address to physical instead of the memory address. Replaced by the SDK's
+  in `sdk_shim.c` (`--wrap=LCStoreBlocks`). Dolphin does not fault on it, so only hardware could show it.
+- `src/wii/diag.c`: log to `sd:/fsa/log.txt`, log over Wi-Fi (port 4405, if `sd:/fsa/netlog` exists; buffers in MEM2),
+  crash screen 608 wide. `tools/wii_send.sh` (wiiload) and `tools/wii_log.py`. Worked on the Wii: crash screen readable,
+  Wi-Fi log, wiiload. The fix's effect on the Wii is not yet confirmed here.
+
+Confirmed on the Wii (user): with the LCStoreBlocks fix the intro and game run; video and audio look accurate, not compared closely.
+
+Combo sent a reset press, which the game answers by returning to its title screen; the quit came from the 5 s fallback. It now quits directly once no save is being written (Dolphin: 2 frames after the press). The power button uses the same reset-press path and likely shows the title screen for 5 s before powering off.
+
+## DATE: 2026-12-22 SESSION: 367381c2-92e3-45b1-874d-08b36eba0f10
+
+### Walkthrough: black screen on relaunch (open), log syncing and hang report
+User: after quitting with the combo, the next launch sometimes stays black; a power cycle fixes it. Cause unknown; the
+DSP program left running is one suspect. `diag.c` now syncs the log once a second and on quitting, and after 10 s
+without a frame writes `HANG` with the main thread's pc and stack (tested with a stalling scratch build in Dolphin).
+
+## DATE: 2026-12-22 SESSION: 367381c2-92e3-45b1-874d-08b36eba0f10
+
+### Walkthrough: power button, progressive setting, relaunch black screen (USA G4SE01)
+- User confirmed on the Wii: the power button showed the title screen first; a black screen follows quitting with the
+  combo and starting again at once. The card log then held only the previous run (ending "leaving..."), so the failed
+  start died before the port opens the card.
+- Power button now powers off directly once no save is being written; `tests/wii_power` updated and passes.
+- Progressive scan follows the Wii's setting, no prompt (user request; differs from the GameCube on purpose).
+  `wii_patch.py` patches `boot_loader_803FF2C4.cpp` and `tu_801344C0.cpp` copies. Checked in Dolphin, both settings.
+- Black screen: attempted fix, unverified (no Homebrew Channel in Dolphin): `diag_shutdown` closes the log, unmounts
+  SD/USB, `net_deinit`, halts and resets the DSP before `_exit`.
+
+End of day, on the Wii (user): no progressive prompt. Quit plus immediate restart now crashes; the fetched card log ends
+with the previous run's "leaving to the Homebrew Channel". Power button not tried. To-dos are in WII_PORT_PLAN.md.

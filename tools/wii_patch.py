@@ -48,7 +48,10 @@ def sub(text, pattern, replacement, count):
 
 out = pathlib.Path(sys.argv[1])
 screen = J + "J2DGraph/J2DScreen.cpp"
-for path in [*ENDS, screen, "src/game/act_hyrule_castle_barrier.cpp"]:
+# Progressive scan follows the Wii's setting: no prompt, and the mode is picked at boot.
+BOOT = "src/game/boot_loader_803FF2C4.cpp"
+ROOT = "src/game/tu_801344C0.cpp"
+for path in [*ENDS, screen, "src/game/act_hyrule_castle_barrier.cpp", BOOT, ROOT]:
     game = path.startswith("src/game/")
     target = out / "gamesrc" / pathlib.Path(path).name if game else out / "patched" / path
     text = (target if game else pathlib.Path(path)).read_text(encoding="latin-1")
@@ -61,6 +64,14 @@ for path in [*ENDS, screen, "src/game/act_hyrule_castle_barrier.cpp"]:
         # Positions returned as the address of a temporary: GCC returns null. Give each a home.
         text = sub(text, r"return &(JGeometry::TVec3f\([^;]*\));", r"static JGeometry::TVec3f t; t = \1; return &t;", 1)
         text = sub(text, r"p = &(JGeometry::TVec3f\([^;]*\));", r"{ static JGeometry::TVec3f t; t = \1; p = &t; }", 4)
+    if path == BOOT:
+        text = sub(text, r"if \(VIGetDTVStatus\(\) != 0\) \{", "if (0) {", 1)
+        text = sub(text, r"(field_0x10 = 1;\s*)OSSetProgressiveMode\(0\);(\s*\}\s*\} else \{\s*field_0x6c = 4;)", r"\1\2", 1)
+        # a cold start picks interlaced and left the switch to the prompt
+        text = sub(text, r"(\} else \{\s*JUTVideo::sManager->setRenderMode\()&lbl_8048C17C\);",
+                   r"\1OSGetProgressiveMode() ? &lbl_8048C1B8 : &lbl_8048C17C);", 1)
+    if path == ROOT:
+        text = sub(text, r"if \(lbl_80529DEC\.mSaveRegion\.f\.field_0x10 == 1\) \{", "if (1) {", 1)
     if not game:
         target.parent.mkdir(parents=True, exist_ok=True)
         text = f'#line 1 "{path}"\n' + text

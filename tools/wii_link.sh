@@ -17,7 +17,7 @@ awk '!seen[$2]++' "$O/link/renames" > "$O/link/renames.1"
 for d in . jsystem srcjsystem; do
   for f in "$O"/$d/*.o; do powerpc-eabi-objcopy --redefine-syms="$O/link/renames.1" "$f" "$O/link/$(basename "$d" | tr . g)_$(basename "$f")"; done
 done
-powerpc-eabi-g++ -DGEKKO -mrvl -mcpu=750 -meabi -mhard-float -fno-exceptions -fno-rtti \
+powerpc-eabi-g++ -DGEKKO -mrvl -mcpu=750 -meabi -mhard-float -fno-exceptions -fno-rtti -Wl,--wrap=PAD_Read,--wrap=__libogc_panic,--wrap=SYS_Report,--wrap=VIDEO_Configure,--wrap=LCStoreBlocks \
   "$O"/link/*.o "$O"/shim/*.o -T src/wii/hw_symbols.ld -T rvl.ld $aliases -Wl,-Map,"$O/fsa.map" \
   -L$DEVKITPRO/libogc/lib/wii -lfat -logc -lm -o "$O/fsa.elf"
 # A weak declaration nothing defines links silently as a call to nowhere. (A pure virtual call

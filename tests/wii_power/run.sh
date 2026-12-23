@@ -1,6 +1,6 @@
 #!/bin/bash
 # Power-button mapping in headless Dolphin (HLE). SYS_DoPowerCB() stands in for the press.
-# PASS: modes 1-4 exit 0 (power off) in the time each should take; the control (mode 0) does not.
+# PASS: modes 1-4 power off, 3 and 4 only after the save window; the control (mode 0) does not.
 set -e
 cd "$(dirname "$0")"; here=$PWD; W=${1:-/tmp/wii_power}; mkdir -p "$W/user"; cd "$W"
 export PATH=$DEVKITPPC/bin:$DEVKITPRO/tools/bin:$PATH
@@ -15,15 +15,14 @@ run() { systemd-run --user --scope -q -p MemoryMax=3G -p MemorySwapMax=0 timeout
 elapsed() { local a=$(date +%s.%N); run $1 $2 || { echo "FAIL: $1 did not exit" >&2; exit 1; }
   python3 -c "print($(date +%s.%N) - $a)"; }
 run p0 8 && { echo "FAIL: control exited"; exit 1; } || true
-t1=$(elapsed p1 15); echo "PASS: event -> reset -> power off ($t1 s)"
-t2=$(elapsed p2 25); echo "PASS: event, no reset -> power off after the grace period ($t2 s)"
-# Dolphin's clock isn't real time, so compare with the run that has no save window.
-t3=$(elapsed p3 30); t4=$(elapsed p4 40)
+t1=$(elapsed p1 15); echo "PASS: event -> power off ($t1 s)"
+t2=$(elapsed p2 15); echo "PASS: event, reset -> power off ($t2 s)"
+# Dolphin's clock isn't real time, so compare with the runs that have no save window.
+t3=$(elapsed p3 30); t4=$(elapsed p4 30)
 python3 -c "
 import sys
-t1,t2,t3,t4=$t1,$t2,$t3,$t4
 ok=True
-for n,w,b in (('reset waits for the save window',t3,t1),('power grace waits for the save window',t4,t2)):
+for n,w,b in (('polling waits for the save window',$t3,$t1),('reset waits for the save window',$t4,$t2)):
     good = w > b + 1.5
     print(('PASS: ' if good else 'FAIL: ')+n+f' ({w:.1f} s vs {b:.1f} s without)')
     ok &= good

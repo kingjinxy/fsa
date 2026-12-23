@@ -8,10 +8,14 @@
 #include <ogc/conf.h>
 #include <ogc/consol.h>
 #include <ogc/gu.h>
+#include <ogc/pad.h>
 #include <ogc/system.h>
 #include <ogc/video.h>
 #include "wii/card_shim.h"
 #include "wii/sdk_shim.h"
+
+/* diag.c and wii_link.sh's wraps; weak so the tests can link this file without them */
+void diag_shutdown(void) __attribute__((weak));
 
 _Static_assert(CARD_TIMER_HZ == OS_TIMER_CLOCK, "card_shim.h assumes the game's (GameCube) timer clock");
 
@@ -21,7 +25,7 @@ void OSPanic(const char *file, s32 line, const char *fmt, ...) {
     va_start(ap, fmt);
     vprintf(fmt, ap);
     va_end(ap);
-    for (;;) {}
+    __builtin_trap(); /* libogc's crash screen, with the call stack */
 }
 
 /* Dolphin's clock counts from 2000-01-01 00:00:00; time_t from 1970. */
@@ -43,7 +47,8 @@ void OSTicksToCalendarTime(OSTime ticks, OSCalendarTime *ct) {
    TODO: persist it with the port's other options. */
 static s32 progressive = -1;
 u32 OSGetProgressiveMode(void) {
-    if (progressive < 0) progressive = SYS_GetProgressiveScan() ? 1 : 0;
+    /* the Wii's own setting; the game doesn't ask (wii_patch.py) */
+    if (progressive < 0) progressive = CONF_GetProgressiveScan() > 0 && VIDEO_HaveComponentCable();
     return progressive;
 }
 void OSSetProgressiveMode(u32 mode) { progressive = mode ? 1 : 0; }
@@ -65,12 +70,10 @@ u32 OSSetBootDol(u32 dolOffset) { (void)dolOffset; return 0; }
 static volatile BOOL rsw_pulse;
 static void rsw_event(u32 irq, void *ctx) { (void)irq; (void)ctx; rsw_pulse = TRUE; }
 
-/* The Wii power button has no GameCube counterpart. It is reported to the game as a reset press
-   so the game's own shutdown (pads, GX, video) runs, and OSResetSystem then powers off instead of
-   restarting. If the game never gets there (it ignores resets in some states, e.g. while saving),
-   power off anyway after POWER_GRACE_SECS, as the console itself would on a held button. */
-#define POWER_GRACE_SECS 5
-#define POWER_MAX_SECS 15 /* ... but not past this, however long a save takes */
+/* The Wii power button has no GameCube counterpart, and a reset press only takes the game back to
+   its title screen, so it doesn't go through the game: power off once no save is being written,
+   and after POWER_MAX_SECS whatever happens. */
+#define POWER_MAX_SECS 15
 #define SAVE_WAIT_SECS 10 /* OSResetSystem's wait for an open save window */
 
 static volatile u32 save_busy;
@@ -84,11 +87,40 @@ void OSSaveWindowEnd(void) {
     if (save_busy) save_busy--;
     OSRestoreInterrupts(e);
 }
-static volatile BOOL power_req;
-static volatile OSTime power_time;
-static void power_event(void) {
-    if (!power_req) { power_time = OSGetTime(); power_req = TRUE; }
-    rsw_pulse = TRUE;
+/* R + Z + B + D-pad down returns to the Homebrew Channel. It does not go through the game: a reset
+   press only takes the game back to its title screen. It waits for a save being written. */
+enum { STAY, POWER_OFF, TO_LOADER };
+static volatile int leaving;
+static volatile OSTime leave_time;
+static void leave(int where) {
+    if (!leaving) leave_time = OSGetTime();
+    leaving = where;
+}
+static void power_event(void) { leave(POWER_OFF); }
+
+static void quit(void) {
+    AUDIO_RegisterDMACallback(NULL);
+    AUDIO_StopDMA();
+    for (int i = 0; i < 4; i++) PAD_ControlMotor(i, PAD_MOTOR_STOP);
+
+    if (leaving == POWER_OFF) SYS_ResetSystem(SYS_POWEROFF, 0, 0);
+    SYS_Report("leaving to the Homebrew Channel\n");
+    if (diag_shutdown) diag_shutdown(); /* log, card, network, sound chip */
+    _exit(0); /* not exit(): the game's static destructors never run on the GameCube either */
+}
+
+#define EXIT_COMBO (PAD_TRIGGER_R | PAD_TRIGGER_Z | PAD_BUTTON_B | PAD_BUTTON_DOWN)
+static void leave_if_ready(void) {
+    if (leaving && !save_busy) quit();
+}
+void shim_watch(void) { /* diag.c, once a second: the game may have stopped polling */
+    if (leaving == POWER_OFF && OSGetTime() - leave_time > OSSecondsToTicks((OSTime)POWER_MAX_SECS))
+        SYS_ResetSystem(SYS_POWEROFF, 0, 0);
+}
+void shim_pad(const PADStatus *status) { /* diag.c, after each PADRead */
+    for (int i = 0; i < 4; i++)
+        if (!leaving && status[i].err == 0 && (status[i].button & EXIT_COMBO) == EXIT_COMBO) leave(TO_LOADER);
+    leave_if_ready();
 }
 
 BOOL OSGetResetButtonState(void) {
@@ -98,12 +130,7 @@ BOOL OSGetResetButtonState(void) {
         SYS_SetPowerCallback(power_event);
         hooked = TRUE;
     }
-    if (power_req) {
-        OSTime waited = OSGetTime() - power_time;
-        if (waited > OSSecondsToTicks((OSTime)POWER_MAX_SECS) ||
-            (waited > OSSecondsToTicks((OSTime)POWER_GRACE_SECS) && !save_busy))
-            SYS_ResetSystem(SYS_POWEROFF, 0, 0);
-    }
+    leave_if_ready();
     BOOL down = SYS_ResetButtonDown() || rsw_pulse;
     rsw_pulse = FALSE;
     return down;
@@ -120,8 +147,8 @@ void OSResetSystem(s32 reset, u32 resetCode, s32 forceMenu) {
     while (save_busy && OSGetTime() - t0 < OSSecondsToTicks((OSTime)SAVE_WAIT_SECS))
         usleep(1000);
     AUDIO_StopDMA();
-    if (power_req) { /* the power button asked for this reset */
-        SYS_ResetSystem(SYS_POWEROFF, 0, 0);
+    if (leaving) { /* the power button or the exit buttons asked for this reset */
+        quit();
         return;
     }
     switch (reset) {
@@ -202,4 +229,12 @@ void OSInit(void) {}
 int tolower(int c) {
     extern const u8 __lower_map[];
     return c == -1 ? -1 : __lower_map[(u8)c];
+}
+
+/* libogc 3's LCStoreBlocks strips the top bits from the locked-cache address instead of the memory
+   one, so the copy reads address 0: a DSI on a console (Dolphin lets it pass). This is the SDK's. */
+void __wrap_LCStoreBlocks(void *dest, void *tag, u32 blocks) {
+    u32 upper = ((blocks >> 2) & 0x1F) | ((u32)dest & 0x0FFFFFFF);
+    u32 lower = ((blocks << 2) & 0xC) | (u32)tag | 0x2;
+    __asm__ volatile("mtspr 922,%0\n\tmtspr 923,%1" : : "r"(upper), "r"(lower));
 }
