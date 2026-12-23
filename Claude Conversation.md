@@ -1590,3 +1590,93 @@ I'd like to do some research into the DS download play signature check. [...] Fo
 - tool `Bash`: read dspatch, attachsign-re and the sender source on GitHub; record the feasibility and seamlessness conclusions in docs/DS_CLIENT_DESIGN.md
 
 Direct signature bypass not feasible (RSA-1024, no key, no public firmware flaw); HaxxStation exploits the signed station program, not the firmware. After the single station tap our exploit boots the game immediately; the firmware host-select and the one station tap can't be removed without FlashMe.
+
+## User
+
+What are some loose ends we can tie up?
+
+## Claude
+
+- tool `Bash`, `Read`: read the walkthrough, port plan and git state
+
+Listed the open items (warnings review, logo delay, stale plan, hardware tests, four-GBA stall, DS client, JDK reminder) and suggested the warnings review and logo fix first.
+
+## User
+
+Do 1 and 2
+
+## Claude
+
+- tool `Bash`: rebuild the port with `-Wall` under a memory cap
+- tool `Bash`, `Read`: triage the warning sites against the source and the original assembly
+- tool `Bash`: patch the logo delay and the knockback flag in `tools/wii_patch.py`; build, link, package
+- tool `Bash`: boot in headless Dolphin and check the logo's frames
+- tool `Bash`: append to the walkthrough and this log
+
+Warnings reviewed: one real fix (player knockback flag), a few original bugs left alone. Logo fade-in now waits 2 s after the progressive switch. Checked in Dolphin only.
+
+## User
+
+Look at the lockstep ideas
+
+## Claude
+
+- tool `Bash`: read the plan's lockstep section, the existing Dolphin harness, the port's replay code and what stock Dolphin offers
+
+Assessed it: compare recorded states offline instead of live lockstep; drive the original through stock Dolphin's GDB stub (the harness's Dolphin fork is not on this machine). No code changes.
+
+## User
+
+What I want to do is drive the GC version from the Wii version's inputs. This way we can check where they drift
+
+## Claude
+
+- tool `Bash`: test stock Dolphin's GDB stub on the original disc
+- tool `Bash`: add port state logging, the reseed patch and `tools/lockstep.py`; build the port
+- tool `Bash`: record a port run in Dolphin and follow it with the original
+- tool `Bash`: append to the plan, walkthrough and this log
+
+Built the lockstep comparison from a recorded port log. Menus match apart from load lengths; the stage comparison was still running.
+
+## Claude
+
+The stage comparison finished: 5,437 reads, no differences apart from load lengths.
+
+## User
+
+What about driving the lockstep over the network, with the Wii sending data to the PC?
+
+## Claude
+
+- tool `Bash`: add `--wii` live mode to `tools/lockstep.py` and test it with a stand-in server
+- tool `Bash`: add keepalive; update the plan, walkthrough and this log
+
+Live mode works against a stand-in for the Wii; not run against a real one.
+
+## User
+
+How large could the log get after 1 hour of play?
+
+## Claude
+
+- tool `Bash`: measure line sizes in the test log
+
+Estimated at most about 10 MB an hour, likely 2 to 6 MB; checking it takes about 6 hours.
+
+## User
+
+What is the bandwidth required for lockstep?
+
+## Claude
+
+Under 4 KB/s, Wii to PC only; latency doesn't matter.
+
+## User
+
+Commit and push. Could the Wii send the lockstep data as audible tones to a GameCube Microphone?
+
+## Claude
+
+- tool `Bash`: commit and push to the fork
+
+Gave a feasibility assessment of the audio link.

@@ -31,7 +31,7 @@ void shim_pad(const PADStatus *status); /* sdk_shim.c: the exit buttons */
 /* Controller 1 recorded and played back, counted in PADRead calls. With sd:/fsa/record, each change
    is reported as "PAD <read> <buttons> <stick x y> <c-stick x y> <l r>"; those lines saved as
    sd:/fsa/replay.txt are played back in place of the controller. */
-static int record;
+int record; /* also read by the game (tools/wii_patch.py): reseed at stage start */
 static FILE *replay;
 extern int gba_smooth; /* gba_si.c */
 static void pad_replay(PADStatus *s) {
@@ -54,7 +54,8 @@ static void pad_replay(PADStatus *s) {
                                 .triggerL = l, .triggerR = r };
         }
         s[0] = now;
-    } else if (record && (s->button != last.button || s->stickX != last.stickX || s->stickY != last.stickY ||
+    }
+    if (record && (s->button != last.button || s->stickX != last.stickX || s->stickY != last.stickY ||
                           s->substickX != last.substickX || s->substickY != last.substickY ||
                           s->triggerL != last.triggerL || s->triggerR != last.triggerR)) {
         last = *s;
@@ -62,11 +63,48 @@ static void pad_replay(PADStatus *s) {
                    s->substickX, s->substickY, s->triggerL, s->triggerR);
     }
 }
+/* With fsa/record: the game state for tools/lockstep.py to compare with the original. The script builds
+   the same lines from the GameCube's memory, so the two must be changed together. */
+extern u8 *gGameRoot_8053AAF8, *gPlayerManager_8053AC90;
+extern u8 lbl_80529DEC[];
+#define WORD(p, off) (*(const u32 *)((const u8 *)(p) + (off)))
+#define PTR(p, off) (*(u8 *const *)((const u8 *)(p) + (off)))
+static void log_state(void) {
+    static u32 mode, stage, level, start;
+    const u8 *root = gGameRoot_8053AAF8;
+    if (!root) return;
+    u32 m = WORD(root, 0x4c), st = WORD(lbl_80529DEC, 0x118), lv = WORD(lbl_80529DEC, 0x11c);
+    if (!start || m != mode || st != stage || lv != level) {
+        mode = m, stage = st, level = lv, start = diag_frames;
+        SYS_Report("SCENE %u %u %u %u\n", (unsigned)diag_frames, (unsigned)m, (unsigned)st, (unsigned)lv);
+    }
+    if ((diag_frames - start) % 60) return;
+    u32 count = 0, hash = 2166136261u;
+    const u8 *sub = PTR(root, 4), *actors = sub ? PTR(sub, 8) : NULL;
+    for (u32 i = 0; actors && i < 0x400; i++) {
+        const u8 *a = PTR(actors, 8 + 4 * i);
+        if (!a) continue;
+        const u32 words[] = {i, WORD(a, 0x1a0), WORD(a, 0xc), WORD(a, 0x10), WORD(a, 0x14), WORD(a, 0x108)};
+        for (int k = 0; k < 6; k++) hash = (hash ^ words[k]) * 16777619u;
+        count++;
+    }
+    SYS_Report("STATE %u seed %08x actors %u %08x\n", (unsigned)diag_frames, (unsigned)WORD(root, 0xb4),
+               (unsigned)count, (unsigned)hash);
+    for (int i = 0; gPlayerManager_8053AC90 && i < 4; i++) {
+        const u8 *p = PTR(gPlayerManager_8053AC90, 4 + 4 * i);
+        if (p)
+            SYS_Report("PLAYER %u %d pos %08x %08x %08x state %u life %u layer %u\n", (unsigned)diag_frames, i,
+                       (unsigned)WORD(p, 8), (unsigned)WORD(p, 0xc), (unsigned)WORD(p, 0x10),
+                       (unsigned)WORD(p, 0x1240), (unsigned)WORD(p, 0xbfc), (unsigned)WORD(p, 0x3b4));
+    }
+}
+
 u32 __real_PAD_Read(PADStatus *status);
 u32 __wrap_PAD_Read(PADStatus *status) { /* wii_link.sh wraps the game's PADRead */
     u32 result = __real_PAD_Read(status);
     diag_frames++;
     pad_replay(status);
+    if (record) log_state();
     shim_pad(status);
     return result;
 }

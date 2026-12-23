@@ -53,7 +53,11 @@ BOOT = "src/game/boot_loader_803FF2C4.cpp"
 ROOT = "src/game/tu_801344C0.cpp"
 GBA = "src/game/tu_80301CD0.cpp"  # logging: sprites wanted per frame against what a record holds. With gba_smooth
 # (sd:/fsa/smooth), the on-screen GBA view (players without a GBA) is redrawn whole every frame.
-for path in [*ENDS, screen, "src/game/act_hyrule_castle_barrier.cpp", BOOT, ROOT, GBA]:
+# fn_802710C8 reads `requested` unset for hit kinds 0xd-0xf. In main.dol that register (r29) still
+# holds the caller's `hit`: whether the attacked player has been hit earlier in its loop.
+HIT, KNOCK = "src/game/tu_8022AD64.cpp", "src/game/player_8026FC20.cpp"
+MODE = "src/game/game_root_80134C04.cpp"  # lockstep runs (diag.c) start each stage from one seed
+for path in [*ENDS, screen, "src/game/act_hyrule_castle_barrier.cpp", BOOT, ROOT, GBA, HIT, KNOCK, MODE]:
     game = path.startswith("src/game/")
     target = out / "gamesrc" / pathlib.Path(path).name if game else out / "patched" / path
     text = (target if game else pathlib.Path(path)).read_text(encoding="latin-1")
@@ -72,6 +76,18 @@ for path in [*ENDS, screen, "src/game/act_hyrule_castle_barrier.cpp", BOOT, ROOT
         # a cold start picks interlaced and left the switch to the prompt
         text = sub(text, r"(\} else \{\s*JUTVideo::sManager->setRenderMode\()&lbl_8048C17C\);",
                    r"\1OSGetProgressiveMode() ? &lbl_8048C1B8 : &lbl_8048C17C);", 1)
+        # hold the logo's fade-in while the TV resyncs to 480p (about 2 s; the TV decides how long it takes)
+        text = sub(text, r"(case 0:\n)(\s*field_0x64 \+= 8\.5f;)",
+                   r"\1{ static int wait; if (OSGetProgressiveMode() && wait < 120) { wait++; break; } } \2", 1)
+    if path == HIT:
+        text = sub(text, r"u8 hitPlayerGroup_80238548\(", 'extern "C" { int port_hit; } u8 hitPlayerGroup_80238548(', 1)
+        text = sub(text, r"(if \(gPlayerManager_8053AC90->mPlayers\[i\]->fn_802710C8\()", r"port_hit = hit; \1", 1)
+    if path == KNOCK:
+        text = sub(text, r"bool Player_804A6F38::fn_802710C8\(", 'extern "C" int port_hit; bool Player_804A6F38::fn_802710C8(', 1)
+        text = sub(text, r"bool requested;", "bool requested = port_hit;", 1)
+    if path == MODE:
+        text = sub(text, r"void GameRoot_8049EF20::createModeScreen_80135020\(s32 (\w+)\) \{",
+                   r'extern "C" int record; \g<0> if (record && \1 == 7) mRandom.setSeed(12345);', 1)
     if path == ROOT:
         text = sub(text, r"if \(lbl_80529DEC\.mSaveRegion\.f\.field_0x10 == 1\) \{", "if (1) {", 1)
     if path == GBA:

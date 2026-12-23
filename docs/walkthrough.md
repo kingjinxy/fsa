@@ -680,3 +680,39 @@ the stock-DS Download Play check is not feasible (RSA-1024, no public key, no kn
 the signed Download Station program, not the firmware. Seamlessness: after the single station-menu tap our exploit boots
 the game immediately; the firmware host-select and that one tap cannot be removed without FlashMe. No code changed, not
 cross-checked against off-GitHub references (GBATEK/DSiBrew).
+
+## DATE: 2026-12-23 13:57:24 | SESSION: 3acc25a8-f6d9-4e2a-845a-b6e2bb5071c0
+
+### Walkthrough: warnings reviewed, logo delay (USA G4SE01)
+- Reviewed the 86 uninitialised and 28 array-bounds warnings of a `-Wall` build (grouped by site;
+  most are switches over a state field with no default, reachable only if the state is already invalid).
+- One fix: `requested` in `Player::fn_802710C8` (hit kinds 0xd-0xf) is unset in the source. In `main.dol` the register
+  holds the caller's `hit` flag from `hitPlayerGroup_80238548`; `tools/wii_patch.py` passes it through. Not exercised.
+- Original bugs left as they are, where GCC may differ only in the garbage value: chief soldier restores `mPos` from
+  unloaded registers when `index >= 4` (type 8 with `field_0x23c`); bee `die` with `field_0x274 == 0`; Helmaroc King with no
+  target actor. Whether these occur in the game's levels was not checked.
+- The Nintendo logo's fade-in waits 120 frames in progressive mode (the TV's resync time is a guess). Dolphin,
+  progressive: black, then the fade from about frame 121. Not tried on the Wii. `build/wii/card` holds this build.
+- **Unresolved:** `Bomb::draw` (spawn param 8 or 9, `field_0x230 == 5`) builds its sprite matrix with `scale` unset; in
+  `main.dol` that is `f29` left by the caller. The value was not determined (needs a breakpoint in the original).
+
+## DATE: 2026-12-23 15:09:24 | SESSION: 3acc25a8-f6d9-4e2a-845a-b6e2bb5071c0
+
+### Walkthrough: lockstep comparison, port inputs drive the original (USA G4SE01)
+- `tools/lockstep.py` (new), `log_state()` in `src/wii/diag.c`, stage-start reseed in `tools/wii_patch.py`,
+  `LOCKSTEP=1` in `tools/wii_package.sh`. Usage in WII_PORT_PLAN.md.
+- Dolphin 2503's GDB stub works headless with debug mode on; a continue sent during startup is lost (3 s wait).
+- Test: port in Dolphin (not a Wii) replaying `lake_hylia_house.txt`, about 5,350 reads. Title, main menu and file
+  select match apart from 2 to 6 extra frames of loading per scene. The port's replay needs "Always Connected" for
+  controller 1 in a fresh Dolphin user directory.
+- Only the seed, actors (id, position, life) and players are compared.
+- Stage 8/3 (about 1,080 frames at the start of the game, 12 actors): no differences in seed, actors or players.
+  5,437 reads compared in all. The loading scene before it took 65 frames in the original, 31 in the port.
+  `build/wii/card` is packaged with `fsa/record` on. Nothing has been run on the Wii.
+
+## DATE: 2026-12-23 15:29:12 | SESSION: 3acc25a8-f6d9-4e2a-845a-b6e2bb5071c0
+
+### Walkthrough: lockstep live over the network (USA G4SE01)
+`tools/lockstep.py --wii <ip>` follows the port's log stream (port 4405). Tested only against a stand-in server
+sending a recorded log at 60 reads a second: 2,429 reads, no differences, the original finishing well behind. Keepalive
+added afterwards, untested. Not run against a Wii.

@@ -156,6 +156,14 @@ Run the port and the original GameCube game on the same controller inputs and st
 - Scope: GameCube controllers only. **Later: the GBA link** too (what the console sends each GBA and the key words
   that come back).
 
+**Built (2026-12-23), recorded-log form:** put a file `fsa/record` on the card (`LOCKSTEP=1 tools/wii_package.sh`),
+play from power-on with **no save** and controller 1 only, then `python3 tools/lockstep.py log.txt`. The port logs its
+inputs, the seed, an actor hash and the players; the script drives the original in stock Dolphin through its GDB stub
+(about 10 frames a second), matching by scene and frames since it began. Seeds: fixed at stage start in both, and copied
+from the port at each scene change (load lengths differ). Live over Wi-Fi: `python3 tools/lockstep.py --wii <ip>`, started before the game
+(not together with `wii_log.py`, which takes over the connection); the original follows behind and the stream is kept in
+`wii_run.log`. Not done: saves, GBA.
+
 ## To do: enhancements
 
 - **On-screen GBA view at 60 FPS: done as an option** (2026-12-23): card file `fsa/smooth`; players without a GBA only,
