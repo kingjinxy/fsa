@@ -1570,3 +1570,23 @@ Yes
 - tool `Bash`: run the GBA and DS link tests, commit and push, repackage the card with `fsa/smooth`
 
 Committed and pushed; the card build is repackaged with the smoothing option on.
+
+## User
+
+How finished is the DS program? / Is there anything you can find on GitHub regarding Download Play?
+
+## Claude
+
+- tool `Bash`: search GitHub and read the READMEs and source of Download Play projects; note them in the DS design
+
+Only the link logic is written. FIX94's wii-ds-rom-sender already serves DS programs from a Wii. Stock DS consoles check signatures: FlashMe or HaxxStation (with the user's Download Station ROM) is needed. A third-party Dolphin/melonDS pair claims to link the two.
+
+## User
+
+I'd like to do some research into the DS download play signature check. [...] For security research, I just want to know if it's feasible. [...] Is there a way to make Haxxstation more seamless so it boots our program right away?
+
+## Claude
+
+- tool `Bash`: read dspatch, attachsign-re and the sender source on GitHub; record the feasibility and seamlessness conclusions in docs/DS_CLIENT_DESIGN.md
+
+Direct signature bypass not feasible (RSA-1024, no key, no public firmware flaw); HaxxStation exploits the signed station program, not the firmware. After the single station tap our exploit boots the game immediately; the firmware host-select and the one station tap can't be removed without FlashMe.

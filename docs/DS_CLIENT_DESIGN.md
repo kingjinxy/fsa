@@ -55,6 +55,45 @@ Unknown, to settle with the spike on real hardware (`WII_PORT_PLAN.md` step 1):
 
 If hosting does not work, the fallback is that the user launches a pre-installed client (flashcart or homebrew), and the Wii side is unchanged apart from the boot step.
 
+### Download Play signature: feasibility (2026-12-23, from GitHub sources + public DS knowledge; nothing tried)
+
+Direct bypass of the stock-DS Download Play check is **not feasible for this project**:
+- The firmware verifies a 1024-bit RSA signature (the 0x88-byte block in `attachsign-re` and the sender) over a
+  SHA-1 hash of the program. No one has the private key: `attachsign-re` *attaches* a signature, it cannot create one.
+  No publicly known flaw in the firmware check itself.
+- HaxxStation does **not** break the firmware check. It sends the genuinely-signed Download Station program (firmware
+  accepts it), then exploits a bug in *that program*: a crafted demo header writes 0x100 bytes over the station's own
+  hash routine `rsa_GetDecodedHash` (0x02332C40) so its second-stage check fails open and our code runs.
+- Conclusion: use the Download Station method. A direct bypass would need the private key or a firmware flaw, neither
+  public. Not re-verified against GBATEK/DSiBrew (off-GitHub; ask before fetching).
+
+### How seamless HaxxStation can be (2026-12-23, read from dspatch + the sender; nothing tried)
+
+The genuine station program is sent verbatim (its signature must hold), so we cannot change its menu logic; we only
+feed it the demo menu (`DemoMenu`, `DownloadStationPatcher`) and the demo payload that carries the exploit. Minimum
+user steps on a stock DS, none removable by us:
+- DS firmware: Download Play -> pick our host -> confirm download.
+- Station: tap our single demo entry (no documented auto-launch flag in the menu format).
+- Then our exploit runs and boots the game immediately: no "press start", no extra menu.
+
+So "boots right away" is already true *after* the demo tap. We make the one entry unmistakable (banner, name) but
+cannot drop the firmware steps or the single station tap without either a different signed first-stage with auto-launch
+(none known) or FlashMe (which skips the station entirely but needs a permanent DS mod). FlashMe is fewer steps at the
+cost of modding; HaxxStation is no-mod at the cost of one station tap.
+
+### Found on GitHub (2026-12-23, read from READMEs and source; nothing tried)
+
+- `FIX94/wii-ds-rom-sender` (MIT, last pushed 2017): Wii homebrew that serves `.nds` files over Download Play through
+  `/dev/net/wd/command` (`IOS_Ioctlv`). Answers "can the Wii host it".
+- A stock DS checks a signature on the downloaded program. Unsigned programs need a DS flashed with FlashMe, or
+  HaxxStation (the sender implements it): the user supplies the US "DS Download Station - Volume 1" ROM, the DS
+  downloads that signed program first and picks ours from its menu. The ROM is a game file: never in git.
+- Unchecked: HaxxStation on DSi and 3DS; whether the sender builds with today's libogc.
+- `ATEMVEGETA/Wii-DS-Link`: unofficial melonDS and Dolphin builds that link to each other, Download Play included,
+  by its README; tested there with other games only.
+- Also: `dg4l/attachsign-re` (attaches, cannot create, signatures), `LiEnby/wireshark-download-play` (packet
+  dissector), `tarikbc/dsbeam` and `Jameswill-Winsock/airkiosk` (hosts on other hardware).
+
 ## DS client structure
 
 Written from the spec as C with libnds and dswifi; no GBA code or assets are copied (CLAUDE.md rule on derived material). Modules:

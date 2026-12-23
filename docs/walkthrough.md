@@ -671,3 +671,12 @@ USA `G4SE01` port in Dolphin. With `sd:/fsa/smooth`, a player without a GBA gets
 table is hidden (`tools/wii_patch.py`, build copy only). Frame-by-frame comparison in the Lake Hylia house, same replay:
 without it the old man lagged the room's scroll on 3 of 5 scroll frames (up to 4 screen pixels); with it, none. The green
 Link already moved every frame. No sprite went missing in the captured frames. Not run on a Wii.
+
+## DATE: 2026-12-23 23:00:00 | SESSION: 367381c2-92e3-45b1-874d-08b36eba0f10
+
+### Walkthrough: DS Download Play signature research
+Read dspatch, attachsign-re and wii-ds-rom-sender on GitHub. Conclusion in docs/DS_CLIENT_DESIGN.md: a direct bypass of
+the stock-DS Download Play check is not feasible (RSA-1024, no public key, no known firmware flaw); HaxxStation exploits
+the signed Download Station program, not the firmware. Seamlessness: after the single station-menu tap our exploit boots
+the game immediately; the firmware host-select and that one tap cannot be removed without FlashMe. No code changed, not
+cross-checked against off-GitHub references (GBATEK/DSiBrew).
