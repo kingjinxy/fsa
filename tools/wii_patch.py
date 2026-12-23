@@ -51,7 +51,9 @@ screen = J + "J2DGraph/J2DScreen.cpp"
 # Progressive scan follows the Wii's setting: no prompt, and the mode is picked at boot.
 BOOT = "src/game/boot_loader_803FF2C4.cpp"
 ROOT = "src/game/tu_801344C0.cpp"
-for path in [*ENDS, screen, "src/game/act_hyrule_castle_barrier.cpp", BOOT, ROOT]:
+GBA = "src/game/tu_80301CD0.cpp"  # logging: sprites wanted per frame against what a record holds. With gba_smooth
+# (sd:/fsa/smooth), the on-screen GBA view (players without a GBA) is redrawn whole every frame.
+for path in [*ENDS, screen, "src/game/act_hyrule_castle_barrier.cpp", BOOT, ROOT, GBA]:
     game = path.startswith("src/game/")
     target = out / "gamesrc" / pathlib.Path(path).name if game else out / "patched" / path
     text = (target if game else pathlib.Path(path)).read_text(encoding="latin-1")
@@ -72,6 +74,31 @@ for path in [*ENDS, screen, "src/game/act_hyrule_castle_barrier.cpp", BOOT, ROOT
                    r"\1OSGetProgressiveMode() ? &lbl_8048C1B8 : &lbl_8048C17C);", 1)
     if path == ROOT:
         text = sub(text, r"if \(lbl_80529DEC\.mSaveRegion\.f\.field_0x10 == 1\) \{", "if (1) {", 1)
+    if path == GBA:
+        text = sub(text, r"void cls_804AA8B8::fn_80304FB0\(\) \{",
+                   'extern "C" void gba_stats(int, int, int, int); void cls_804AA8B8::fn_80304FB0() {', 1)
+        text = sub(text, r"fn_80304D64\(\);(?=\n\})",
+                   "for (int p = 0; p < 4; p++) { int n = 0; "
+                   "for (int k = 0; k < 16; k++) n += lbl_80504A38[p][k].mActive == 1; "
+                   "for (int k = 0; k < 40; k++) n += lbl_80505438[p][k].mActive == 1; "
+                   "gba_stats(p, lbl_804DB798[p].field_0xd8 || lbl_804DB798[p].field_0xd9, n, "
+                   "lbl_80541618[lbl_8053AD08] - 7); } fn_80304D64();", 1)
+    if path == GBA:
+        count = ("int n = 0; for (int k = 0; k < 16; k++) n += lbl_80504A38[player][k].mActive == 1; "
+                 "for (int k = 0; k < 40; k++) n += lbl_80505438[player][k].mActive == 1; ")
+        text = sub(text, r"void fn_803068D0\(cls_804AA858Sub11C\* record\) \{",
+                   'extern "C" { extern int gba_smooth; extern unsigned char gba_full[4]; } '
+                   'void fn_803068D0(cls_804AA858Sub11C* record) {', 1)
+        # hide all of the older table, not only the sprites that are sent every frame
+        text = sub(text, r"if \(other\[i\]\.f\.mKind == 2 &&([^{]*?0x45)\) \{",
+                   r"if (gba_full[fn_8022F340(record->f.mPlayer)] || (other[i].f.mKind == 2 &&\1)) {", 1)
+        text = sub(text, r"(for \(s32 player = 0; player < 4; player\+\+, client\+\+\) \{)", r"\1 gba_full[player] = 0;", 1)
+        # on-screen view, everything fits one record: decide before the view takes it
+        text = sub(text, r"(fn_80306A94\(player\);\n\s*)(gGameRoot2_8053AB10->field_0x20->fn_802F53F4\(player, record\);)",
+                   r"\1{ " + count + r"gba_full[player] = gba_smooth && n <= lbl_80541618[lbl_8053AD08] - 7; } \2", 1)
+        # and don't hold a sent sprite back for a frame
+        text = sub(text, r"(lbl_80505438\[player\]\[i\]\.mRemove == 1 && )lbl_80505438\[player\]\[i\]\.mTimer == 0\)",
+                   r"\1(lbl_80505438[player][i].mTimer == 0 || gba_full[player]))", 1)
     if not game:
         target.parent.mkdir(parents=True, exist_ok=True)
         text = f'#line 1 "{path}"\n' + text

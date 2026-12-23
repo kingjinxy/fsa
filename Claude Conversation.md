@@ -1427,3 +1427,146 @@ Yes. We do also need to write the Wii side that serves the download, but let's s
 - tool `Bash`: note the Wii side of Download Play in the plan, commit and push
 
 Noted in the plan as coming after the Wi-Fi tests, and committed and pushed the DS client core.
+
+## User
+
+One idea I had was to create a lockstep run between Wii and a PC running the GC game. The scope would be limited to GC controller inputs, to test the game engine. The Wii could send inputs over the network and Dolphin would receive and act on them. Loading times would require pausing and/or fast forwarding to stay in sync
+
+## Claude
+
+- tool `Bash`: append to this log
+
+Feasible and useful if it compares game state, not just the picture. Suggested: count game logic frames rather than video frames, inject inputs through Dolphin's debugger at the pad read, compare RNG and player state each frame, and try it with both builds in Dolphin before using the Wii.
+
+## User
+
+Add it to the plan. Also add the GBA link for later
+
+## Claude
+
+- tool `Bash`: add the lockstep comparison to the plan and append to this log
+
+Added to docs/WII_PORT_PLAN.md, with the GBA link as a later extension.
+
+## User
+
+I want to look into elements of the GBA game that don't update visually at 60 FPS
+
+## Claude
+
+- tool `Bash`: read the record builder, sprite lists, GBA window and map code, and match percentages
+- tool `Bash`: note the cause in the plan and append to this log
+
+From the code: world sprites are sent to the GBA view every other frame, into two alternating tables that are drawn together. More GBAs shrink the record, so sprites update less often still. Not yet measured on screen.
+
+## User
+
+Can we do anything on the GBA side to essentially "smooth" sprites? I'm thinking of what we did for MG1, where the game runs at 30 Hz but the sprites update at 60 Hz where possible
+
+## Claude
+
+- tool `Bash`: append to this log
+
+Yes, by patching the GBA program as it is uploaded: on the frame a sprite table is stale, shift its sprites by the scroll change (exact for camera motion) and optionally by half its last movement (a guess, for moving objects). The TV window and DS need no guessing, since the game already has every position at 60 Hz.
+
+## User
+
+Add the logging. Is there any way we can test the theoretical maximum bandwidth between the GBA and Wii? Or, is there any way we could implement compression to save bandwidth?
+
+## Claude
+
+- tool `Bash`: add port-only GBA sprite and transfer logging, rebuild, run in Dolphin with an emulated GBA, package
+- tool `Bash`: update the plan and logs
+
+Logging added and seen working for transfers in Dolphin: one GBA keeps the link busy about 14 of 16.7 ms. A back-to-back transfer test can measure the hardware maximum; compression would need a patched GBA program and saves less than it seems.
+
+## User
+
+How busy are the links with 4 GBAs?
+
+## Claude
+
+- tool `Bash`: run the port in Dolphin with one to four emulated GBAs and read the transfer log
+- tool `Bash`: add the figures to the plan and this log
+
+About 16 of every 16.7 ms (Dolphin's timing). Two and three GBAs: about 14 and 15 ms. One four-GBA run stalled after audio load; a rerun did not.
+
+## User
+
+I'm not in favor of these changes. Can you confirm the scrolling fix would work, at least?
+
+## Claude
+
+- tool `Bash`: read the sprite position functions and the GBA program's sprite placement
+- tool `Bash`: append to this log
+
+Confirmed from code, not by running: sprites are sent as screen positions (world minus scroll) and the GBA uses them as they are, so a stale table is off by the scroll change. The record carries the scroll every frame, so the patch is possible. Screen-fixed sprites must be told apart first.
+
+## User
+
+Yes. However, I can't watch right now. If you send screenshots, I can say when you're inside the house. [...] there is a house to the southwest of the starting position [...]
+
+## Claude
+
+- tool `Bash`: rebuild the stage-jump test port, drive it in Dolphin with one GameCube pad, take screenshots
+- tool `Read`: view screenshots
+- tool `SendUserFile`: send a screenshot
+
+Reached The Coast but not the house. Asked whether this is the right stage. The GBA patch prototype is not started.
+
+## User
+
+This stage looks similar, but it's not the right one. I think it was the stage right after the intro, when the owl wakes up the Links
+
+## Claude
+
+- tool `Bash`: start a new game in the port in Dolphin, play through the prologue to Lake Hylia, cut the hedge
+- tool `Read`: view screenshots
+- tool `SendUserFile`: send a screenshot
+
+Reached Lake Hylia and the west exit arrows; no house yet. Asked where it is from there. Dolphin stopped.
+
+## User
+
+Yes, the house is to the west. Press L to bring all the Links with you. For today, send me notifications on the mobile app when you need my attention. / Also, record a replay of the inputs for repeatability / Going into the house from the south door should have shown the inside of the house, unless you were using the GBAs as controllers
+
+## Claude
+
+- tool `Bash`: add controller record and replay to src/wii/diag.c, drive the port in Dolphin, save the replay
+- tool `Read`: view screenshots
+- tool `SendUserFile`, `PushNotification`: send the house screenshot
+
+Inside the house the on-screen GBA view appears (the first walk had gone straight through). The replay reproduced the spot in front of the door.
+
+## User
+
+Yes, this is the right house. Try walking to the very left edge and then moving to the very right edge. It should scroll a little.
+
+## Claude
+
+- tool `Bash`: replay into the house, walk to both edges, compare screenshots
+- tool `SendUserFile`, `PushNotification`: send the comparison
+
+It scrolls, about 16 GBA pixels from one edge to the other. The full replay, door included, reached the same view.
+
+## User
+
+Can we patch only the virtual GBA view for now? / Is this still going?
+
+## Claude
+
+- tool `Bash`: add a full-rate option for the on-screen GBA view, rebuild, compare off and on with the replay
+- tool `TaskStop`: stop the stalled first comparison (a bug in the driver script)
+- tool `PushNotification`: report the result
+
+Done as an option (`fsa/smooth`). In the house, the old man lagged the scroll without it and did not with it. Links already updated every frame.
+
+## User
+
+Yes
+
+## Claude
+
+- tool `Bash`: run the GBA and DS link tests, commit and push, repackage the card with `fsa/smooth`
+
+Committed and pushed; the card build is repackaged with the smoothing option on.

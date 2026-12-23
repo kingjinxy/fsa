@@ -131,18 +131,49 @@ waiting only for a save being written.
 - **Delay the Nintendo logo until after the video mode change**, so that it fades in smoothly (user).
 - Power button's direct power off: not yet tried on the Wii.
 - GBA connectivity, DS connectivity, widescreen.
+- **GBA link logging is in the port** (2026-12-23): once a second, `gba port N:` (transfers, bytes, average and longest
+  time) and `gba sprites player N:` (frames where all wanted sprites fit a record). Dolphin, one GBA, menus and prologue:
+  54 transfers a frame at about 260 us, so the link is busy about 14 of 16.7 ms. Needed: a run in houses on the Wii.
+  With 2 / 3 / 4 GBAs: 27 / 19 / 15 transfers per port per frame, about 14 / 15 / 16 ms in all (84-94 % busy). The
+  first four-GBA run stalled after "audio data load end" with no frames; the rerun did not. Cause unknown.
+  Later: a back-to-back transfer test for the hardware maximum; compression needs a patched GBA program.
 - **Wii side of Download Play** (serving the DS client): still to be written; after the DS Wi-Fi testing (user,
   2026-12-23).
 - **GBA link traffic: test on the Wii** (2026-12-23): log transfers (count, size, time per port) to see how often records
   go out and what they cost, and whether the serial link explains the half-rate GBA view (guess: one transfer at a time
   across the four ports). Dolphin's model gives about 13 kB/s per transfer stream; not measured on hardware.
 
+## Lockstep comparison with the original (idea, 2026-12-23)
+
+Run the port and the original GameCube game on the same controller inputs and stop at the first difference in state.
+
+- Count game logic frames, not video frames; match up again at scene changes, the faster side waits (loading times differ).
+- Original in Dolphin: a breakpoint at the pad read writes the port's inputs in; compare the random seed, player
+  positions and similar values (same symbols in both). The port doesn't wait; it sends inputs and state.
+- First both builds in Dolphin on the PC, then the real Wii over the network.
+- Risks: seeds from the clock, game logic that depends on load timing, float rounding (different compiler), Dolphin's
+  debugger speed, and both sides need the same save file and settings.
+- Scope: GameCube controllers only. **Later: the GBA link** too (what the console sends each GBA and the key words
+  that come back).
+
 ## To do: enhancements
 
+- **On-screen GBA view at 60 FPS: done as an option** (2026-12-23): card file `fsa/smooth`; players without a GBA only,
+  when the sprites fit one record (19). Measured in the Lake Hylia house (Dolphin): the old man lagged the scroll on 3 of
+  5 scroll frames without it, on none with it. Untried: the boomerang, crowded scenes, the Wii. Real GBAs: unchanged.
 - **Full-rate GBA view** (user, 2026-12-22): some elements of the on-TV GBA screen (inside houses and caves) and of the
   real GBA program appear to render/update at half or a third of the frame rate. Raise them to full rate if possible;
   DS only is acceptable if the GBA can't. Cause not yet investigated; measure the original first (frame and link timing
   rule). This is a change from the original's behaviour, made on purpose.
+
+  **Cause, read from the code (USA `G4SE01`; not yet measured on screen):** world sprites are sent every other frame.
+  `showGbaSprite_803075AC` puts them in a 40-entry list; `fn_803064A8` sends an entry once and `fn_80304D64` then
+  holds it at timer 0 for one frame before freeing it, so the actor's next call is skipped and the one after sends again.
+  Records alternate between two 19-sprite tables (`fn_803068D0`, and the GBA program the same way), and the screen shows
+  both. A record holds 19 sprites with one GBA, 17 / 9 / 5 with two to four; sprites that don't fit wait, so update less
+  often still. The 16-entry list (small ids) is sent every frame. Some header fields also alternate (layer mask halves,
+  counters). For 60 FPS: the TV's GBA window and the DS can be given every sprite every frame; a real GBA would need its
+  program changed, or the stale table's sprites show as doubles.
 
 ## Disc files (2026-12-22)
 

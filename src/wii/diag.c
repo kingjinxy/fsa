@@ -28,10 +28,45 @@ void diag_sync(void) {
    black or frozen screen. */
 static volatile u32 diag_frames; /* PADRead calls: one a frame */
 void shim_pad(const PADStatus *status); /* sdk_shim.c: the exit buttons */
+/* Controller 1 recorded and played back, counted in PADRead calls. With sd:/fsa/record, each change
+   is reported as "PAD <read> <buttons> <stick x y> <c-stick x y> <l r>"; those lines saved as
+   sd:/fsa/replay.txt are played back in place of the controller. */
+static int record;
+static FILE *replay;
+extern int gba_smooth; /* gba_si.c */
+static void pad_replay(PADStatus *s) {
+    static PADStatus now, next, last;
+    static unsigned next_at, buttons;
+    static int sx, sy, cx, cy, l, r;
+    if (replay) {
+        char line[80];
+        while (next_at <= diag_frames) {
+            now = next;
+            if (!fgets(line, sizeof line, replay)) {
+                SYS_Report("replay ended at read %u\n", (unsigned)diag_frames);
+                fclose(replay);
+                replay = NULL;
+                return;
+            }
+            if (sscanf(line, "PAD %u %x %d %d %d %d %d %d", &next_at, &buttons, &sx, &sy, &cx, &cy, &l, &r) != 8)
+                continue;
+            next = (PADStatus){ .button = buttons, .stickX = sx, .stickY = sy, .substickX = cx, .substickY = cy,
+                                .triggerL = l, .triggerR = r };
+        }
+        s[0] = now;
+    } else if (record && (s->button != last.button || s->stickX != last.stickX || s->stickY != last.stickY ||
+                          s->substickX != last.substickX || s->substickY != last.substickY ||
+                          s->triggerL != last.triggerL || s->triggerR != last.triggerR)) {
+        last = *s;
+        SYS_Report("PAD %u %x %d %d %d %d %d %d\n", (unsigned)diag_frames, s->button, s->stickX, s->stickY,
+                   s->substickX, s->substickY, s->triggerL, s->triggerR);
+    }
+}
 u32 __real_PAD_Read(PADStatus *status);
 u32 __wrap_PAD_Read(PADStatus *status) { /* wii_link.sh wraps the game's PADRead */
     u32 result = __real_PAD_Read(status);
     diag_frames++;
+    pad_replay(status);
     shim_pad(status);
     return result;
 }
@@ -131,6 +166,9 @@ void diag_start(void) { /* from main(), after the card is mounted */
     static u8 watch_stack[8 * 1024] ATTRIBUTE_ALIGN(8);
     static lwp_t watch;
     main_thread = KThreadGetSelf();
+    record = access("sd:/fsa/record", F_OK) == 0;
+    replay = fopen("sd:/fsa/replay.txt", "r");
+    gba_smooth = access("sd:/fsa/smooth", F_OK) == 0;
     LWP_CreateThread(&watch, watch_thread, NULL, watch_stack, sizeof watch_stack, LWP_PRIO_HIGHEST);
     SYS_Report("card mounted\n");
     if (access("sd:/fsa/netlog", F_OK) != 0) return;

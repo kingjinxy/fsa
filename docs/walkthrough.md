@@ -648,3 +648,26 @@ USA `G4SE01`. New `ds/`: `source/joy.c` behaves as the GBA program's JOY interru
 `fsa_client.nds`. `tests/ds_joy/run.sh` runs the console's handshake, tick, frames (all 1,024 key states), packet sync
 and link drops against it on the PC: PASS. Corrected `docs/GBA_LINK_PROTOCOL.md`: a wrong word and command 3 drop the
 link. The `.nds` has not run on a DS or in melonDS. Left: transport, asset upload, screens, sprites, text, sound.
+
+## DATE: 2026-12-23 15:00:00 | SESSION: 367381c2-92e3-45b1-874d-08b36eba0f10
+
+### Walkthrough: GBA sprite rate and link logging
+USA `G4SE01`. From code: world sprites reach the GBA view every other frame (see the plan). Port-only logging added
+(`tools/wii_patch.py` hooks `fn_80304FB0` in a build copy; `src/wii/gba_si.c` times transfers and reports). Built,
+linked, packaged; in Dolphin with an emulated GBA the transfer lines appear (about 3,240 transfers per 60 frames, 260 us
+average). No `gba sprites` lines: the run never enters a house. Not run on hardware.
+
+## DATE: 2026-12-23 19:00:00 | SESSION: 367381c2-92e3-45b1-874d-08b36eba0f10
+
+### Walkthrough: input record/replay, house with the on-screen GBA view
+USA `G4SE01` port in Dolphin. `src/wii/diag.c` records controller 1 (`fsa/record`) and plays `fsa/replay.txt`, counted
+in pad reads; `tests/replays/lake_hylia_house.txt` reproduced the same spot in a second run. Entering the Lake Hylia
+house with one controller shows the on-screen GBA view. Not tried on a Wii. The scroll patch is not started.
+
+## DATE: 2026-12-23 21:00:00 | SESSION: 367381c2-92e3-45b1-874d-08b36eba0f10
+
+### Walkthrough: on-screen GBA view at full rate (option)
+USA `G4SE01` port in Dolphin. With `sd:/fsa/smooth`, a player without a GBA gets every sprite each frame and the older
+table is hidden (`tools/wii_patch.py`, build copy only). Frame-by-frame comparison in the Lake Hylia house, same replay:
+without it the old man lagged the room's scroll on 3 of 5 scroll frames (up to 4 screen pixels); with it, none. The green
+Link already moved every frame. No sprite went missing in the captured frames. Not run on a Wii.
