@@ -2066,3 +2066,72 @@ Explained the log had already been sent; reported the radio receives about 42 % 
 ## Claude
 
 - tool `Bash`: update the design doc, commit the DS work only and push to the fork
+- tool `Bash`: build link test 14 (Wii rotates its way of sending), boot it in Dolphin, append to the logs
+
+Committed and pushed 356040708. Asked before uploading link test 14.
+
+## User
+
+"Yes"
+
+## Claude
+
+- tool `Bash`: upload link test 14 to the Wii and verify, append to this log
+
+## User
+
+"Pull the logs", then: "It was linked, I turned it off before it uploaded its log. [...] Can you show on the DS the length of time it's been linked with the Wii in minutes and seconds?"
+
+## Claude
+
+- tool `Bash`: download the Wii's logs and read the per-setting results
+- tool `Bash`: add the link timer to the DS app, build, append to the logs
+
+Reported results; link test 15 built. Asked before uploading.
+
+## User
+
+"Yes"
+
+## Claude
+
+- tool `Bash`: upload link test 15 to the Wii and verify, append to this log
+
+## User
+
+"The update seems to fail at 141120, and I ca't upload the log"
+
+## Claude
+
+- tool `Bash`: download the Wii's logs and follow the two sessions
+- tool `Bash`: make the DS rejoin after 3 s of silence, build, append to the logs
+- tool `SendUserFile`: send link test 16
+
+## User
+
+Uploaded the card log of the frozen attempt.
+
+## Claude
+
+- tool `Bash`: read calico's receive loop
+- tool `Bash`: check every received length against the write cursor, build, append to the logs
+- tool `SendUserFile`: send link test 17
+
+## User
+
+"Pull the logs"
+
+## Claude
+
+- tool `Bash`: download and check both logs
+- tool `Bash`: append to the walkthrough and conversation logs
+
+No freeze in 3:02 (no bad lengths seen); all five ways of sending answered 39 to 44 %.
+
+## User
+
+"Yes"
+
+## Claude
+
+- tool `Bash`: commit the freeze fix and test changes (DS work only) and push to the fork

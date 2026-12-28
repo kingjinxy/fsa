@@ -26,7 +26,8 @@ typedef struct {
     uint8_t  pad[8];
     // Where commands get lost. 0-2: RX start, RX end, TX start interrupts (a reply is a TX);
     // 3: command frames calico read; 4-19: the radio's receive statistics (0x1b0-0x1bf, per byte);
-    // 20, 21: W_RX_COUNT's bytes; 22: W_POWERSTATE.
+    // 20, 21: W_RX_COUNT's bytes; 22: W_POWERSTATE;
+    // 23, 24: bad receive lengths, and the last one.
     uint32_t diag[32];
     uint32_t nevents;             // total; event i is in events[i % EVENTS]
     uint8_t  pad2[28];

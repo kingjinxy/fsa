@@ -4,7 +4,8 @@
 // Changed for FSA: multiplayer command frames go to fsaMpCmd instead of being dropped (marked "FSA").
 #include "common.h"
 void fsaMpCmd(const void* body, unsigned len, unsigned rssi); // FSA
-volatile u32 fsaRxFrames, fsaAllocWaits, fsaRxType, fsaCmdFrames; // FSA: diagnostics
+volatile u32 fsaRxFrames, fsaAllocWaits, fsaRxType, fsaCmdFrames;
+volatile u32 fsaBadRx, fsaBadHdr; // FSA: lengths refused, and the last one (status << 16 | length) // FSA: diagnostics
 unsigned fsaRxWrcsr(void) { return s_mwlState.rx_wrcsr; } // FSA
 #include <calico/arm/common.h>
 #include <calico/system/thread.h>
@@ -149,6 +150,19 @@ void _mwlRxEndTask(void)
 		// Calculate offset to next packet
 		unsigned pkt_end = (rdcsr*2 + sizeof(MwlDataRxHdr) + rxhdr.mpdu_len + 3) &~ 3;
 		pkt_end = pkt_end < MWL_MAC_RAM_SZ ? pkt_end : (pkt_end - (MWL_MAC_RAM_SZ-s_mwlState.rx_pos));
+
+		// FSA: a length longer than what has arrived would carry the read cursor past the write cursor;
+		// the next "header" is then leftover bytes, and the allocation below waits for a buffer of that
+		// size for ever (seen on a DS). Drop everything up to the write cursor instead. 1900: the most
+		// the packet buffers can hold.
+		unsigned ring = MWL_MAC_RAM_SZ - s_mwlState.rx_pos;
+		unsigned avail = (wrcsr*2 + ring - rdcsr*2) % ring;
+		if (rxhdr.mpdu_len > 1900 || ((sizeof(MwlDataRxHdr) + rxhdr.mpdu_len + 3) &~ 3) > avail) {
+			fsaBadRx++;
+			fsaBadHdr = rxhdr.status << 16 | rxhdr.mpdu_len;
+			MWL_REG(W_RXBUF_READCSR) = wrcsr;
+			break;
+		}
 
 		// Decide whether to use static packet memory
 		bool static_rx = _mwlRxCanUseStaticMem(pkt_type, pkt_read_sz);

@@ -8,7 +8,7 @@
 static volatile Status* s_st;
 static volatile Stream* s_log;
 static volatile Update* s_up;
-extern volatile u32 fsaRxFrames, fsaAllocWaits, fsaRxType, fsaCmdFrames; // calico/mwl_rx.c
+extern volatile u32 fsaRxFrames, fsaAllocWaits, fsaRxType, fsaCmdFrames, fsaBadRx, fsaBadHdr; // calico/mwl_rx.c
 unsigned fsaRxWrcsr(void);
 static WlanBssDesc s_wii;
 // The Wii wants a 32-byte SSID of the beacon's game ID and stream code.
@@ -40,6 +40,8 @@ __attribute__((target("arm"))) void __wrap__mwlIrqHandler(void) {
 static void readStats(void) {
     for (unsigned i = 0; i < 3; i++) s_st->diag[i] = s_irqs[i];
     s_st->diag[3] = fsaCmdFrames;
+    s_st->diag[23] = fsaBadRx;
+    s_st->diag[24] = fsaBadHdr;
     for (unsigned i = 0; i < 8; i++) {
         unsigned v = MWL_REG(0x1b0 + 2 * i);
         s_st->diag[4 + 2 * i] += v & 0xff;
@@ -296,11 +298,19 @@ int main(void) {
     if (!wirelessInit()) setState(ST_NO_CALIB);
     else startScan();
 
-    u32 wait = 0;
+    u32 wait = 0, quiet = 0, heard = 0;
     while (pmMainLoop()) {
         threadWaitForVBlank();
         s_vblank++;
         readStats();
+        // The receive side can freeze while still linked (cause unknown): after 3 s without a command,
+        // restart the radio and join again. A transfer in progress carries on.
+        if (s_st->state != ST_LINKED || s_st->cmds != heard) quiet = 0;
+        else if (++quiet >= 180) {
+            fail(99);
+            s_st->state = ST_SCAN;
+        }
+        heard = s_st->cmds;
         s_st->rx_type = fsaRxType;
         s_st->rx_frames = fsaRxFrames;
         s_st->alloc_waits = fsaAllocWaits;

@@ -852,3 +852,48 @@ Test 12: TX starts match command frames calico read (about 254 per 10 s of 600 s
 none; the radio only answers about 42 %. The early quit was correct (log already sent).
 Test 13 (built, not uploaded): START adds a last summary before waiting; the Wii resets its DS log count
 on join.
+
+## DATE: 2026-12-27 23:10:00 | SESSION: 7af0b68b-f4db-4a31-a0a8-823f44b09cf0
+
+### Walkthrough: commit, and link test 14 (Wii only)
+
+Committed and pushed the DS link test (356040708), leaving the lockstep work uncommitted.
+Test 14: the Wii changes how it sends every 10 s (60/30/15 per second, no VTSF, cfg byte 0xA) and logs how
+many commands each way got answered. Builds and boots in headless Dolphin; not uploaded or run yet.
+
+## DATE: 2026-12-27 23:25:00 | SESSION: 7af0b68b-f4db-4a31-a0a8-823f44b09cf0
+
+### Walkthrough: link test 14 results, link timer (link test 15)
+
+Test 14: 36 / 39 / 35 % answered at 60 / 30 / 15 per second, so send rate is not the cause. The DS stopped
+sending data replies about 33 s after joining (screen still "LINKED"; it was switched off later), so the other
+two ways of sending were not measured.
+Test 15 (DS only): linked time in minutes and seconds on screen and in the log. Built, not uploaded.
+
+## DATE: 2026-12-27 23:40:00 | SESSION: 7af0b68b-f4db-4a31-a0a8-823f44b09cf0
+
+### Walkthrough: the receive freeze blocks updates; rejoin on silence (link test 16)
+
+Wii log: an update stopped at 141120 bytes about 36 s after joining and never resumed (same freeze as before).
+Test 16 (DS only): after 3 s without a command while linked, restart the radio and rejoin (event code 99,
+counters logged at once). Built; not uploaded or run. Not known whether a restart recovers the freeze.
+
+## DATE: 2026-12-27 23:55:00 | SESSION: 7af0b68b-f4db-4a31-a0a8-823f44b09cf0
+
+### Walkthrough: cause of the DS receive freeze (link test 17)
+
+Card log of a frozen update: from the freeze on, alloc waits rise about 1000/s, frames stay at 6855, and
+the read cursor (0x0df0) is 40 bytes past the write cursor (0x0ddc). So calico 1.2.0's `_mwlRxEndTask` ran
+past the write cursor, read leftover bytes as a header and waits for ever for a buffer of that size.
+(What gave the first wrong length is inferred, not seen; the last good frame had type 15.) Restarting the
+radio (test 16) would not free the loop.
+Fix in our copy of mwl_rx.c: refuse a length longer than what has arrived (or over 1900), skip to the write
+cursor, count it. Built as link test 17; not run on hardware.
+
+## DATE: 2026-12-28 00:05:00 | SESSION: 7af0b68b-f4db-4a31-a0a8-823f44b09cf0
+
+### Walkthrough: link test 17 run, 3 minutes without a freeze
+
+Original DS linked 3:02 with no freeze; 0 bad receive lengths, so the new check never had to act and the fix
+is not yet proven. Commands answered: 60/s 42 %, 30/s 44 %, 15/s 41 %, no VTSF 43 %, cfg A 39 %: the way
+of sending does not explain the misses.

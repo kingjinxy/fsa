@@ -45,6 +45,16 @@ static volatile u16 seq;
 static volatile u32 replies, rttSum, rttMin = ~0u, rttMax, lag;
 static u32 cmds, sendErrors;
 
+// Why does the DS miss commands? Send them in a different way every 10 s and count the answered ones.
+static const struct { const char* name; u8 every, vtsf, cfg; } phases[] = {
+    { "60/s", 1, 1, 0xC }, { "30/s", 2, 1, 0xC }, { "15/s", 4, 1, 0xC },
+    { "60/s no VTSF", 1, 0, 0xC }, { "60/s cfg A", 1, 1, 0xA },
+};
+#define PHASES (int)(sizeof phases / sizeof phases[0])
+static int phase;
+static u8 sentPhase[256], answered[256];
+static volatile u32 phSent[PHASES], phGot[PHASES];
+
 static void* notifyThread(void* arg) {
     static u8 req[0x94] ATTRIBUTE_ALIGN(32);
     static ioctlv vec ATTRIBUTE_ALIGN(32);
@@ -85,6 +95,10 @@ static void* recvThread(void* arg) {
             if (!update && echo && wantAt[echo & 255] == dsHave)
                 for (int k = 0; k < 4 && buf[i + 5 + k] && dsHave < sizeof dsLog; k++) dsLog[dsHave++] = buf[i + 5 + k];
             ours++;
+            if (!update && echo && (u16)(seq - echo) < 256 && !answered[echo & 255]) {
+                answered[echo & 255] = 1;
+                phGot[sentPhase[echo & 255]]++;
+            }
             u16 behind = seq - echo;
             if (echo && behind < 256) { // round trip: command sent to its number coming back
                 u32 us = ticks_to_microsecs(gettime() - sentAt[echo & 255]);
@@ -251,12 +265,15 @@ static void sendCommand(void) {
         buf[0] = (len - 2) / 2; // halfwords that follow
     }
     buf[len] = 0x02; // trailer the sender puts on every command
-    buf[0x207] = 0xC;
+    buf[0x207] = phases[phase].cfg;
+    sentPhase[n & 255] = phase;
+    answered[n & 255] = 0;
+    phSent[phase]++;
     buf[0x208] = dsMask >> 8;
     buf[0x209] = dsMask;
     sentAt[n & 255] = gettime();
     seq = n;
-    CHECK(IOS_IoctlvFormat(heap, wd, 0x1010, "h:", beaconTime()));
+    if (phases[phase].vtsf) CHECK(IOS_IoctlvFormat(heap, wd, 0x1010, "h:", beaconTime()));
     s32 r = IOS_IoctlvFormat(heap, wd, 0x1008, "dd:", buf, len + 2, buf + 0x200, 0x10);
     if (r) sendErrors++;
     cmds++;
@@ -289,17 +306,21 @@ int main(void) {
     if (dsFile) fclose(dsFile);
     u32 dsWritten = 0;
 
-    u32 frame = 0;
+    u32 frame = 0, linked = 0;
     for (;;) {
         PAD_ScanPads();
         WPAD_ScanPads();
         if ((PAD_ButtonsDown(0) & PAD_BUTTON_START) || (WPAD_ButtonsDown(0) & WPAD_BUTTON_HOME)) break;
         if (wd >= 0 && frame % 12 == 0) sendBeacon(); // every 200 ms
-        if (wd >= 0 && dsMask) sendCommand();         // every video frame
+        if (wd >= 0 && dsMask) {
+            // An update in progress keeps the normal way.
+            phase = updWant != ~0u ? 0 : linked++ / 600 % PHASES;
+            if (frame % phases[phase].every == 0) sendCommand();
+        }
         if (++frame % 60 == 0) {
             // Averages are over the last second.
             printf("\x1b[2J\x1b[2;0H");
-            printf("FSA wireless link test 13. HOME or START quits.\n\n");
+            printf("FSA wireless link test 14. HOME or START quits.\n\n");
             printf("IOS%d  beacons sent %u, last result %d\n\n", (int)iosVersion, beacons, (int)beaconResult);
             printf("joins %u  leaves %u  (%02x:%02x:%02x:%02x:%02x:%02x)\n", joins, leaves, lastMac[0],
                    lastMac[1], lastMac[2], lastMac[3], lastMac[4], lastMac[5]);
@@ -308,6 +329,14 @@ int main(void) {
             snprintf(link, sizeof link, "commands %u (errors %u) replies %u\nround trip us avg %u min %u max %u, behind %u\n"
                      "DS log %u bytes, update at %d", cmds, sendErrors, ours, avg, lo, rttMax, lag, dsHave, (int)updWant);
             printf("%s\n", link);
+            char table[300];
+            size_t t = 0;
+            for (int k = 0; k < PHASES; k++) {
+                u32 sent = phSent[k], got = phGot[k];
+                t += snprintf(table + t, sizeof table - t, "%s%s: %u/%u = %u%%\n",
+                              dsMask && k == phase ? "> " : "  ", phases[k].name, got, sent, sent ? got * 100 / sent : 0);
+            }
+            printf("%s", table);
             printf("frames %u, last %u bytes:\n", frames, lastLen);
             for (int i = 0; i < 24; i++) printf(" %02x", lastFrame[i]);
             size_t n = strlen(events);
@@ -319,6 +348,7 @@ int main(void) {
                         beacons, (int)beaconResult, joins, leaves, link, frames, lastLen);
                 for (int i = 0; i < 32; i++) fprintf(log, " %02x", lastFrame[i]);
                 fprintf(log, "\n");
+                if (frame % 600 == 0) fprintf(log, "answered by way of sending:\n%s", table);
                 fclose(log);
                 logged = n;
             }

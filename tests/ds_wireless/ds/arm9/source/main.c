@@ -4,6 +4,7 @@
 #include <stdarg.h>
 #include <stdio.h>
 #include <string.h>
+#include <time.h>
 #include "status.h"
 
 static Status s_status __attribute__((aligned(32)));
@@ -66,6 +67,8 @@ int main(int argc, char** argv) {
     FILE* log = sd ? fopen(LOG_PATH, "w") : NULL;
     if (log) fclose(log);
     u32 logged = 0, frame = 0;
+    time_t linkedAt = 0;
+    u32 linked = 0; // seconds; stays at the last value if the link drops
     // The loader says where this program is; without that, assume the card's root.
     const char* self = argc > 0 && argv[0] && strstr(argv[0], ".nds") ? argv[0] : "/fsa_wltest.nds";
     const char* updated = NULL;
@@ -85,8 +88,14 @@ int main(int argc, char** argv) {
         if (last) quitting = true;
         DC_InvalidateRange(&s_status, sizeof s_status);
         const Status* s = &s_status;
-        printf("\x1b[0;0HFSA wireless link test 13\n\n");
+        if (s->state != ST_LINKED) linkedAt = 0;
+        else {
+            if (!linkedAt) linkedAt = time(NULL);
+            linked = time(NULL) - linkedAt;
+        }
+        printf("\x1b[0;0HFSA wireless link test 17\n\n");
         printf("state: %-20s\n", s->state <= ST_NO_CALIB ? names[s->state] : "?");
+        printf("linked %lu:%02lu   \n", linked / 60, linked % 60);
         printf("scans %lu  beacons %lu\n", s->scans, s->beacons);
         printf("nintendo beacons %lu\n", s->nin_beacons);
         printf("last game id %08lx ch %lu\n\n", s->game_id, s->channel);
@@ -121,6 +130,8 @@ int main(int argc, char** argv) {
         // New events at once, and a summary every ten seconds. Closed each time, so powering off is safe.
         bool second = ++frame % 600 == 0 || last; // summary every 10 s; more often outruns the transfer to the Wii
         u32 n = s->nevents;
+        // A failure gets the full counters at once.
+        if (n != logged && s->events[(n - 1) % EVENTS].failed) second = true;
         if (second || n != logged) {
             if (log) log = fopen(LOG_PATH, "a");
             if (n - logged > EVENTS) logged = n - EVENTS;
@@ -130,6 +141,7 @@ int main(int argc, char** argv) {
                         e->state <= ST_NO_CALIB ? names[e->state] : "?", e->code);
             }
             if (second) {
+                logLine(log, "linked %lu:%02lu\n", linked / 60, linked % 60);
                 logLine(log, "fails %lu id %u signal %u commands %lu replies %lu lost %lu regs %04x %04x\n",
                         s->fails, s->aid, s->rssi, s->cmds, s->replies, s->lost, s->reply1, s->reply2);
                 logLine(log, "rx frames %lu type %u waits %lu csr %04x/%04x ie %04x if %04x cnt %04x\n",
@@ -138,7 +150,7 @@ int main(int argc, char** argv) {
                 logLine(log, "irq rxstart %lu rxend %lu txstart %lu cmdframes %lu power %04lx rxcount %lu %lu\nstat",
                         d[0], d[1], d[2], d[3], d[22], d[20], d[21]);
                 for (int i = 4; i < 20; i++) logLine(log, " %lu", d[i]);
-                logLine(log, "\n");
+                logLine(log, "\nbad lengths %lu last %08lx\n", d[23], d[24]);
             }
             if (log) fclose(log);
         }
