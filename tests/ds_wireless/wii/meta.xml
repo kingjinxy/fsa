@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<app version="1">
+  <name>FSA DS wireless test</name>
+  <coder>kingjinxy</coder>
+  <version>0.1</version>
+  <short_description>DS join test</short_description>
+  <long_description>Hosts a DS wireless session and shows who joins and what arrives.</long_description>
+</app>

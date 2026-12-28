@@ -17,7 +17,7 @@ Personal fork of the decomp (see CLAUDE.md, "Wii port and DS link"). Target buil
 - The Wii shares it with the DS over Wi-Fi at session start, the way the GameCube JOY-boots the GBA. Nothing is installed on the DS: the program lives in RAM and is lost when the DS powers off.
 - The DS executable is built into the Wii build as data (a build output, like any other asset, never committed).
 - **(unverified)** The Wii can host a DS wireless-multiboot (Download Play style) session from homebrew, through IOS `/dev/net/wd` or a libogc path.
-- **(unverified)** A retail DS or DSi will accept a Download Play image hosted by the Wii. If not, this design needs a different delivery (user-installed client, flashcart) and the plan below changes.
+- A retail DS or DSi only accepts signed Download Play images, so ours needs HaxxStation or FlashMe on the DS (`DS_CLIENT_DESIGN.md`, Boot). Development uses a flashcart client (2026-12-27).
 - **(unverified)** Size and RAM limits of a Download Play image. The GBA image is small, so the DS one should fit comfortably.
 
 ### Other decisions

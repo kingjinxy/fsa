@@ -707,3 +707,148 @@ Link already moved every frame. No sprite went missing in the captured frames. N
 `tools/lockstep.py --wii <ip>` follows the port's log stream (port 4405). Tested only against a stand-in server
 sending a recorded log at 60 reads a second: 2,429 reads, no differences, the original finishing well behind. Keepalive
 added afterwards, untested. Not run against a Wii.
+
+## DATE: 2026-12-27 SESSION: 7af0b68b-f4db-4a31-a0a8-823f44b09cf0
+
+### Walkthrough: DS link options, design corrections (USA G4SE01)
+Chosen: DS client from a flashcart, direct wireless with the Wii as host; Download Play later. Corrected the design
+doc and plan: stock DS units need signed images, and one message per GBA SDK call is too many round trips. The installed
+devkitPro dswifi 2.1.0 shows no local multiplayer calls; BlocksDS dswifi has them and is built for the BlocksDS
+toolchain. No test programs written yet.
+
+## DATE: 2026-12-27 14:40:00 | SESSION: 7af0b68b-f4db-4a31-a0a8-823f44b09cf0
+
+### Walkthrough: DS wireless join test (devkitPro only)
+New `tests/ds_wireless`: a Wii program hosts a DS session (`/dev/net/wd`, after FIX94/wii-ds-rom-sender) and a DS
+program finds it, authenticates, associates and sends a frame each VBlank through calico's `mwl` driver. Both build
+(`make -C tests/ds_wireless/wii`, `make -C tests/ds_wireless/ds`). Neither has been run, in an emulator or on hardware.
+Left: run on a Wii and an original DS; then Wii-to-DS traffic (needs multiplayer frame handling on the DS).
+
+## DATE: 2026-12-27 17:10:00 | SESSION: 7af0b68b-f4db-4a31-a0a8-823f44b09cf0
+
+### Walkthrough: first run of the DS join test on hardware
+Wii and original DS did not connect (Wii: joins 0, frames 0). Two faults found by reading the sources: the DS program
+never set up calico's packet buffers (only calico's wireless manager does), and the Wii program did not reload into
+IOS21 as wii-ds-rom-sender does. Both fixed and built ("join test 2"); not yet run.
+
+## DATE: 2026-12-27 17:30:00 | SESSION: 7af0b68b-f4db-4a31-a0a8-823f44b09cf0
+
+### Walkthrough: join test 2 crashes on the Wii
+The Wii program of join test 2 crashed at startup on hardware; in headless Dolphin the same build runs and sends
+beacons. Removed `IOS_ReloadIOS(21)`, the suspected cause (not confirmed, no crash screen yet): "join test 3". The DS
+program is unchanged. Not yet run.
+
+## DATE: 2026-12-27 17:45:00 | SESSION: 7af0b68b-f4db-4a31-a0a8-823f44b09cf0
+
+### Walkthrough: join test on hardware, Wii screen froze
+On a Wii and original DS, join test 3 showed the DS scanning and associating repeatedly, and the Wii screen stuck at its
+first line. Cause not known. "join test 4": the Wii's receive threads run below the main thread (they could starve it),
+and the Wii logs once a second to `sd:/fsa_wltest.log`. Boots and broadcasts in headless Dolphin; the SD log was not
+checked there. DS program unchanged.
+
+## DATE: 2026-12-27 18:00:00 | SESSION: 7af0b68b-f4db-4a31-a0a8-823f44b09cf0
+
+### Walkthrough: DS join test logs to the flashcart
+The DS program now writes `/fsa_wltest_ds.log`: each state change and failure with its code, and a summary each second
+("join test 4", to match the Wii). Built; not run.
+
+## DATE: 2026-12-27 18:30:00 | SESSION: 7af0b68b-f4db-4a31-a0a8-823f44b09cf0
+
+### Walkthrough: DS join test 4 on hardware (Wii and original DS)
+From both logs: the DS hears the Wii's beacon (channel 1, game ID 00400120), joins and authenticates; every association
+is refused with status 12, about 20 times. The Wii logged no joins or frames and kept beaconing (380 beacons). "join
+test 5" (DS only) cycles through four association variants (beacon's SSID or game ID + stream code; with or without the
+5.5/11 Mbit rates) and logs the beacon's fields. Built; not run. The SSID format is an assumption.
+
+## DATE: 2026-12-27 19:00:00 | SESSION: 7af0b68b-f4db-4a31-a0a8-823f44b09cf0
+
+### Walkthrough: DS join test 5 on hardware
+With the 32-byte SSID (beacon's game ID + stream code) the association is refused with status 19 (short preamble not
+supported); with the empty SSID, 12. The 5.5/11 Mbit rates make no difference. So the SSID form is likely right. "join
+test 6" sets short preamble again after the join (calico writes the register while the radio is stopped) and logs the
+register. Built; not run.
+
+## DATE: 2026-12-27 19:20:00 | SESSION: 7af0b68b-f4db-4a31-a0a8-823f44b09cf0
+
+### Walkthrough: DS join test 6 on hardware
+Still status 19. W_PREAMBLE reads 3 before and after writing 6, so calico 1.2.0's test (`(W_PREAMBLE & 6) == 6`) never
+sets the short preamble capability on this original DS. "join test 7" wraps `_mwlMgmtMakeAssocReq` (linker `--wrap`) to
+set it. Checked in the disassembly that the wrapper is the one called. Built; not run.
+
+## DATE: 2026-12-27 19:35:00 | SESSION: 7af0b68b-f4db-4a31-a0a8-823f44b09cf0
+
+### Walkthrough: DS join test 7 on hardware: linked
+The original DS associated with the Wii on the first try (assoc caps 0021) and stayed linked for about a minute, walked
+from 1 m to about 6 m (user): no failures, no leave. The DS queued 3712 data frames; the Wii's `RECV_FRAME` delivered
+none (frames 0). Signal strength is not logged. Next: Wii to DS over multiplayer CMD frames (`0x1008`) with DS replies.
+
+## DATE: 2026-12-27 20:15:00 | SESSION: 7af0b68b-f4db-4a31-a0a8-823f44b09cf0
+
+### Walkthrough: multiplayer command and reply ("link test 8")
+The Wii sends a numbered command each video frame; the DS replies with the number, lost count and signal; the Wii logs
+round-trip time. Both build; the Wii program boots in headless Dolphin (which has no DS). Not run on hardware.
+
+## DATE: 2026-12-27 20:45:00 | SESSION: 7af0b68b-f4db-4a31-a0a8-823f44b09cf0
+
+### Walkthrough: link test 8 on hardware; "link test 9"
+Multiplayer works: the Wii got 442 replies. Two faults: the DS missed more commands than it saw (527 seen, 696 missed),
+and after about 20 s its software saw no more commands (replies went empty, though the radio still answered); cause
+unknown. "link test 9" logs the DS receive path, and streams the DS log to the Wii (4 bytes a reply) into
+`sd:/fsa_wltest_ds.log`. Built; Wii side boots in headless Dolphin; not run on hardware.
+
+## DATE: 2026-12-27 22:30:00 | SESSION: 7af0b68b-f4db-4a31-a0a8-823f44b09cf0
+
+### Walkthrough: DS link test 9 on an original DS
+
+Logs: card log uploaded by the user; Wii log and transmitted DS log fetched over FTP (192.168.1.61, sd:/).
+- The transmitted DS log equals the first 2560 of the card log's 4542 bytes (it lags).
+- DS: linked at vblank 136; last summary 1322 commands seen, 2214 missed (37 % got through), signal 24-46.
+  Its counts were still rising at the last entry: the earlier receive stall did not show in this log.
+- Wii: after about 60 s (3600 commands) data replies stop at 1223; empty replies continue. Not known
+  whether START was pressed or the DS froze then.
+- Wii notification 5 appears 10 times, also while the link works, so it does not mark the stall.
+Left: confirm how the DS run ended; find why most commands are missed.
+
+## DATE: 2026-12-27 22:35:00 | SESSION: 7af0b68b-f4db-4a31-a0a8-823f44b09cf0
+
+### Walkthrough: DS waits for the Wii before quitting (link test 10)
+
+The user confirmed the DS was switched off at the end of the link test 9 run, so it did not freeze.
+DS only: START now stops logging and waits until the Wii has the whole log, then quits; B quits at once.
+Built `tests/ds_wireless/ds/fsa_wltest.nds`; Wii app unchanged. Not run on hardware.
+Left: find why most commands are missed.
+
+## DATE: 2026-12-27 22:40:00 | SESSION: 7af0b68b-f4db-4a31-a0a8-823f44b09cf0
+
+### Walkthrough: update the DS program over wireless (link test 11)
+
+X on the DS asks the Wii for `sd:/fsa_wltest.nds`, up to 448 bytes per command; replies keep their size
+("FU" + byte offset instead of "FR" + log bytes). The DS checks the CRC, writes `<path>.new`, keeps the old
+file as `.bak` and renames over it. Path from argv[0], else `/fsa_wltest.nds`.
+Both sides build; the Wii build boots in headless Dolphin. The transfer itself has not been run.
+Left: install link test 11 once on both (DS by card), then try an update on hardware.
+
+## DATE: 2026-12-27 22:45:00 | SESSION: 7af0b68b-f4db-4a31-a0a8-823f44b09cf0
+
+### Walkthrough: link test 11 hardware run, wireless update works
+
+Original DS: X received 248320 bytes in about 50 s (about 5 KB/s), CRC passed, wrote fat:/fsa_wltest.nds
+("UPDATED"). Both builds were uploaded to the Wii over FTP first. Miss rate unchanged (about 39 % of
+commands seen in total). Left: confirm the updated program starts again; find why commands are missed.
+
+## DATE: 2026-12-27 22:50:00 | SESSION: 7af0b68b-f4db-4a31-a0a8-823f44b09cf0
+
+### Walkthrough: link test 12, counting where commands are lost
+
+DS only: counts RX-start, RX-end and TX-start interrupts (the radio's own reply is a TX), command frames
+calico reads, the radio's receive statistics and power state. Summaries now every 10 s. Built and uploaded
+to the Wii as sd:/fsa_wltest.nds (read back identical). Not run on hardware.
+
+## DATE: 2026-12-27 22:55:00 | SESSION: 7af0b68b-f4db-4a31-a0a8-823f44b09cf0
+
+### Walkthrough: link test 12 results, fixes in link test 13
+
+Test 12: TX starts match command frames calico read (about 254 per 10 s of 600 sent), so software loses
+none; the radio only answers about 42 %. The early quit was correct (log already sent).
+Test 13 (built, not uploaded): START adds a last summary before waiting; the Wii resets its DS log count
+on join.

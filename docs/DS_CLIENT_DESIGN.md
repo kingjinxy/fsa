@@ -11,7 +11,7 @@ So the port adds one table, `slot -> backend`, under those six functions:
 | Backend | What `GBARead/Write/GetStatus` do |
 |---|---|
 | SI (GBA) | The original JOY Bus code, through libogc's SI. |
-| Wi-Fi (DS) | Turn each call into one request/reply message to that DS. The message carries the same words the JOY Bus would. |
+| Wi-Fi (DS) | Carry the same words the JOY Bus would, a whole record per message (see Wire format). |
 
 Why this and not a new record format: the host keeps its timing, its byte swapping and its retry logic untouched (Faithful behavior), the diff stays small (Ponytail), and the spec already describes exactly these words. The DS client is then "a GBA program that reads words from Wi-Fi instead of the JOY port".
 
@@ -26,13 +26,16 @@ Why this and not a new record format: the host keeps its timing, its byte swappi
 
 ## Wire format (Wii <-> DS)
 
-Small, fixed, one message per host call. Words are sent as the host holds them (big-endian); the DS does the same swap the GBA does. All lengths follow from the spec.
+Each `GBARead`/`GBAWrite` moves only 4 bytes, and one GBA takes about 54 transfers a frame (Dolphin), so one
+round trip per call won't work over Wi-Fi. During the data phase a whole record goes out in one message and the key
+word comes back; the Wii answers the per-call status checks from what it last received. Where to group the words (in
+the wrappers or in the client thread) is not decided. The handshake happens once and can stay call by call. Words are sent as the host holds them (big-endian); the DS does the same swap the GBA does. All lengths follow from the spec.
 
 | Msg | Dir | Payload | Replaces |
 |---|---|---|---|
 | `HELLO` | DS->Wii | client version, DS/DSi flag | JOY status `0x00` reply (device type `0x40000`) |
 | `RESET` | Wii->DS | none | JOY `0xFF` |
-| `READ` | Wii->DS | word count (1-26) | JOY `0x14` |
+| `READ` | Wii->DS | word count (1-26; handshake) | JOY `0x14` |
 | `READ_REPLY` | DS->Wii | the words (key word, handshake words, tick echo) | JOY `0x14` data |
 | `WRITE` | Wii->DS | words (record, game-code reply, command `0x04000000`, asset chunk) | JOY `0x15` |
 | `ACK` | DS->Wii | status bits | JOY `0x15` status |
@@ -43,6 +46,13 @@ Sizes: the biggest record is 26 words (104 bytes), so one frame. The asset uploa
 Reliability: the host already retries and checks CRC and tick. Keep both. If the transport is unreliable (multiboot frames, unacked), add a sequence number in the header so a repeated `WRITE` is not applied twice.
 
 ## Boot (the riskiest part)
+
+A retail DS only accepts **signed** Download Play programs, and ours isn't signed. To send it to a stock DS, the
+Wii has to go through HaxxStation (needs the user's *DS Download Station Vol. 1*, US); FlashMe units take it
+directly (`wii-ds-rom-sender` README). Development uses a flashcart instead: no boot step, direct wireless with the
+Wii as host.
+
+With Download Play:
 
 1. The Wii makes itself visible to DS Download Play and serves one image (the client .nds).
 2. The user starts Download Play on the DS; the DS downloads and runs the client.
@@ -90,9 +100,26 @@ Differences from the GBA to handle:
 2026-12-23: `ds/source/joy.c` (the link core) is written and passes `tests/ds_joy/run.sh`; `ds/` builds `fsa_client.nds` with
 `make` (buttons only, no Wi-Fi). Next: the message transport, then assets and drawing.
 
+## Wireless driver on the DS (2026-12-27)
+
+The BlocksDS toolchain couldn't be downloaded, so the client uses calico 1.2.0's `mwl` driver (under devkitPro's
+libnds) in local-guest mode. What `tests/ds_wireless` needed on top of it, against a Wii host (original DS):
+
+- Set up calico's packet buffers itself (only calico's wireless manager does).
+- Associate with a 32-byte SSID of the beacon's game ID and stream code (else refused, status 12).
+- Wrap `_mwlMgmtMakeAssocReq` to set the short preamble capability (else status 19).
+- The Wii's `RECV_FRAME` didn't deliver the DS's ordinary data frames, so the link uses multiplayer exchanges: a
+  patched copy of `mwl_rx.c` takes the Wii's command frames (`0x1008`), a wrapped `_mwlMlmeHandleAssocResp` keeps the
+  assigned ID, and replies are written to the radio's reply buffer.
+
+Measured on an original DS (link test 12): the link holds, but the radio answers only about 42 % of the 60
+commands a second; every one it answers reaches our code. Open. The test app also updates itself over the
+link (X: `sd:/fsa_wltest.nds` on the Wii, about 60 s).
+
 ## Milestones
 
-1. Spike: the Wii hosts Download Play and a DS runs a hello client (decides Boot).
+1. Spike: the Wii hosts a local multiplayer session and a flashcart DS client joins it (round-trip time, losses).
+   Download Play comes later.
 2. Wire format over Wi-Fi with a stub client: handshake and key word round trip, checked against the spec.
 3. Wii backend table and the six `GBA*` wrappers, with SI still working for GBAs.
 4. DS client: `joy`, `keys`, `assets`, `screen`, `sprites`, `text`, until a stage A screen matches what a GBA shows (compare in mGBA running the original program).
