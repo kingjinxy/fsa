@@ -27,8 +27,10 @@ typedef struct {
     // Where commands get lost. 0-2: RX start, RX end, TX start interrupts (a reply is a TX);
     // 3: command frames calico read; 4-19: the radio's receive statistics (0x1b0-0x1bf, per byte);
     // 20, 21: W_RX_COUNT's bytes; 22: W_POWERSTATE;
-    // 23, 24: bad receive lengths, and the last one.
-    uint32_t diag[32];
+    // 23, 24: bad receive lengths, and the last one;
+    // 25: W_RXBUF_GAPDISP as calico left it; 26: W_POWER_TX now; 32-35: commands seen in each radio
+    // setting; 36-39: commands missed; 40: the setting in use.
+    uint32_t diag[48];
     uint32_t nevents;             // total; event i is in events[i % EVENTS]
     uint8_t  pad2[28];
     Event    events[EVENTS];
@@ -47,7 +49,8 @@ typedef struct {
 #define UPDATE_MAX (512 * 1024)
 typedef struct {
     uint32_t req;
-    uint32_t pad0[7];               // the ARM7's fields start on their own cache line
+    uint32_t manual;                // Y: real buttons; 0: the ARM7 makes up presses
+    uint32_t pad0[6];               // the ARM7's fields start on their own cache line
     uint32_t total, crc, got, seen; // seen: the Wii has answered (total 0: it has no file)
     uint32_t pad1[4];
     uint8_t  data[UPDATE_MAX];

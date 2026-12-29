@@ -73,6 +73,24 @@ If hosting does not work, the fallback is that the user launches a pre-installed
   by its README; tested there with other games only.
 - Also: `LiEnby/wireshark-download-play` (packet dissector), `tarikbc/dsbeam` and `Jameswill-Winsock/airkiosk` (hosts on other hardware).
 
+## Exchange over a lossy link (2026-12-28)
+
+Measured (original DS, one DS, standing still): with every command sent 4 times 3 ms apart, about a quarter go
+unanswered; 87 % of the gaps are 1-2 frames, the longest seen was 9 (150 ms). So the game cannot wait for a DS
+on each frame:
+
+- The Wii answers the game's `GBARead`/`GBAGetStatus` from the last state it has from that DS.
+- The DS numbers each button change and puts the unacknowledged ones (up to 6) in every reply; each command
+  carries the last number the Wii took (`tests/ds_wireless/ds/common/events.h`). No change is lost, but one can
+  arrive late. That differs from the cable.
+- Link test 21 sent one change per reply and was too slow: 19 % of 570 changes arrived more than 10 frames late,
+  the worst 42. Link test 22 sends all of them: of 1374 changes 69 % arrived within 2 frames, 8 % more than 10 late,
+  the worst 26. Link test 23 also rewrites the waiting reply as soon as a button changes: 94 % within 2 frames
+  and 1 of 583 more than 10 late, against 69 % and 49 of 750 without, alternating in one run. Several can then arrive together, so the
+  port has to hand them to the game one per frame.
+
+Open: the Wii-to-DS direction (records and assets) needs the same acknowledgement; several DSes are unmeasured.
+
 ## DS client structure
 
 Written from the spec as C with libnds and dswifi; no GBA code or assets are copied (CLAUDE.md rule on derived material). Modules:
@@ -131,6 +149,8 @@ link (X: `sd:/fsa_wltest.nds` on the Wii, about 60 s).
 
 - Latency: Wi-Fi round trip per frame versus the JOY Bus. Measure on hardware before changing the 60 Hz exchange; if one message per `READ` is too slow, batch `WRITE`+`READ` into one request.
 - How many DSes one Wii can serve (decides 8 players).
+- Ideas to come back to for more DSes: compressing what is sent, and pushing the radio harder (rate, more or
+  better spaced copies).
 - DSi and 3DS behavior in DS mode.
 - Slot conflicts (see `WII_PORT_PLAN.md`).
 - Spec gaps the client needs: `FUN_02028630` (player marks), `FUN_02028B44` (player sprites), `FUN_0202724C`, `bg_a_spl`, the palette address low bit, remaining sound parameters.

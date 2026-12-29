@@ -4,6 +4,7 @@
 #include <nds.h>
 #include <string.h>
 #include "status.h"
+#include "events.h"
 
 static volatile Status* s_st;
 static volatile Stream* s_log;
@@ -83,7 +84,8 @@ static void fail(unsigned code) {
 
 // Multiplayer. The hardware sends whatever is in the reply buffer when a command arrives, so the
 // reply to one command is written when the previous one is handled.
-#define REPLY_DATA 10
+#define REPLY_SHORT 10                 // log or update request
+#define REPLY_DATA (6 + EV_PACKED)     // button changes
 static u16 s_lastSeq;
 static bool s_haveSeq;
 
@@ -91,6 +93,9 @@ static bool s_haveSeq;
 void fsaMpCmd(const void* body, unsigned len, unsigned rssi);
 
 static u16 s_want; // how much of the log the Wii has
+static Events s_ev;
+static u32 s_heardAt; // the frame the last command arrived
+static bool s_early;  // rewrite the waiting reply as soon as a button changes
 
 static void queueReply(void) {
     static struct {
@@ -98,15 +103,15 @@ static void queueReply(void) {
         WlanMacHdr mac;
         u8 data[REPLY_DATA];
     } f;
+    // Nothing waiting while the buffer is rewritten: a command arriving now gets no data, not half a reply.
+    MWL_REG(W_TXBUF_REPLY1) = 0;
     memset(&f, 0, sizeof f);
     f.hw.service_rate = 20; // 2 Mbit
-    f.hw.mpdu_len = sizeof f.mac + REPLY_DATA + 4;
     f.mac.fc.value = 0x0118; // data + CF-Ack, to the host
     memcpy(f.mac.rx_addr, s_wii.bssid, 6);
     memcpy(f.mac.tx_addr, mwlGetCalibData()->mac_addr, 6);
     static const u8 reply_addr[6] = { 0x03, 0x09, 0xbf, 0x00, 0x00, 0x10 };
     memcpy(f.mac.xtra_addr, reply_addr, 6);
-    f.data[0] = 4;    // 4 halfwords follow, as in a real client's replies
     f.data[1] = 0x81; // ... on port 1
     f.data[2] = 'F';
     f.data[3] = 'R';
@@ -117,6 +122,10 @@ static void queueReply(void) {
     for (unsigned k = 0; k < 4; k++) // log text from where the Wii is; zeros past the end
         f.data[6 + k] = updating ? s_up->got >> (8 * k)
                       : s_want + k < s_log->len ? s_log->text[s_want + k] : 0;
+    unsigned size = REPLY_SHORT;
+    if (!updating && evPack(&s_ev, s_heardAt, &f.data[6])) f.data[3] = s_early ? 'E' : 'K', size = REPLY_DATA; // not log
+    f.data[0] = (size - 2) / 2; // halfwords that follow
+    f.hw.mpdu_len = sizeof f.mac + size + 4;
 
     // The two buffers calico's local-guest layout leaves for replies. Write the one not in use.
     unsigned dst = (MWL_REG(W_TXBUF_REPLY2) & 0xfff) * 2 == 0x234 ? 0 : 0x234;
@@ -154,11 +163,15 @@ void fsaMpCmd(const void* body, unsigned len, unsigned rssi) {
         s_st->sent = s_want;
         s_st->reply1 = MWL_REG(W_TXBUF_REPLY1);
         s_st->reply2 = MWL_REG(W_TXBUF_REPLY2);
+        if (i + 10 <= len && p[i + 8] == 'A') evAck(&s_ev, p[i + 9]);
         // A resend: the hardware has used up the reply, so queue it again.
         if (s_haveSeq && seq == s_lastSeq) { queueReply(); return; }
-        if (s_haveSeq) s_st->lost += (u16)(seq - s_lastSeq - 1);
+        if (s_haveSeq) {
+            s_st->lost += (u16)(seq - s_lastSeq - 1);
+        }
         s_lastSeq = seq;
         s_haveSeq = true;
+        s_heardAt = s_vblank;
         s_st->rssi = rssi;
         s_st->cmds++;
         takeChunk(p + i + 8, len - i - 8);
@@ -219,6 +232,11 @@ static void onAssocEnd(unsigned status) {
     s_st->aid = s_aid;
     s_haveSeq = false;
     s_lastSeq = 0;
+    // calico turns on the receive ring's "gap", which dswifi disables as unreliable.
+    s_st->diag[25] = MWL_REG(W_RXBUF_GAPDISP);
+    MWL_REG(W_RXBUF_GAP) = 0;
+    MWL_REG(W_RXBUF_GAPDISP) = 0;
+    memset(&s_ev, 0, sizeof s_ev);
     MWL_REG(W_TXBUF_REPLY1) = 0;
     queueReply();
     setState(ST_LINKED);
@@ -298,11 +316,29 @@ int main(void) {
     if (!wirelessInit()) setState(ST_NO_CALIB);
     else startScan();
 
-    u32 wait = 0, quiet = 0, heard = 0;
+    u32 wait = 0, quiet = 0, heard = 0, linked = 0, rnd = 1;
+    u16 fake = 0;
     while (pmMainLoop()) {
         threadWaitForVBlank();
         s_vblank++;
         readStats();
+        if (s_st->state != ST_LINKED) linked = 0, rnd = 1;
+        else {
+            // Made-up presses: new buttons on average every 8th frame.
+            rnd ^= rnd << 13, rnd ^= rnd >> 17, rnd ^= rnd << 5;
+            if (!(rnd & 7)) fake = rnd >> 8 & 0x3ff;
+            s_early = linked++ / 1200 & 1; // 20 s without the early rewrite, 20 s with it
+            // The driver's thread queues replies too, so no switching to it in here.
+            ArmIrqState irq = armIrqLockByPsr();
+            u8 made = s_ev.made;
+            evSample(&s_ev, s_up->manual ? ~REG_KEYINPUT & 0x3ff : fake, s_vblank);
+            if (s_early && s_haveSeq && s_ev.made != made) queueReply();
+            armIrqUnlockByPsr(irq);
+        }
+        s_st->diag[41] = s_ev.made; // wraps at 256
+        s_st->diag[42] = s_ev.acked;
+        s_st->diag[43] = s_ev.dropped;
+        s_st->diag[26] = MWL_REG(W_POWER_TX);
         // The receive side can freeze while still linked (cause unknown): after 3 s without a command,
         // restart the radio and join again. A transfer in progress carries on.
         if (s_st->state != ST_LINKED || s_st->cmds != heard) quiet = 0;

@@ -86,6 +86,10 @@ int main(int argc, char** argv) {
         scanKeys();
         bool last = (keysDown() & KEY_START) && !quitting; // one more summary, then wait
         if (last) quitting = true;
+        if (!s_up.manual ? (keysDown() & KEY_Y) || last : (keysDown() & KEY_Y) && !quitting) {
+            s_up.manual = !s_up.manual; // quitting stops the made-up presses, so the log gets through
+            DC_FlushRange(&s_up.req, 32);
+        }
         DC_InvalidateRange(&s_status, sizeof s_status);
         const Status* s = &s_status;
         if (s->state != ST_LINKED) linkedAt = 0;
@@ -93,12 +97,10 @@ int main(int argc, char** argv) {
             if (!linkedAt) linkedAt = time(NULL);
             linked = time(NULL) - linkedAt;
         }
-        printf("\x1b[0;0HFSA wireless link test 17\n\n");
+        printf("\x1b[0;0HFSA wireless link test 23\n\n");
         printf("state: %-20s\n", s->state <= ST_NO_CALIB ? names[s->state] : "?");
         printf("linked %lu:%02lu   \n", linked / 60, linked % 60);
         printf("scans %lu  beacons %lu\n", s->scans, s->beacons);
-        printf("nintendo beacons %lu\n", s->nin_beacons);
-        printf("last game id %08lx ch %lu\n\n", s->game_id, s->channel);
         printf("wii %02x:%02x:%02x:%02x:%02x:%02x\n", s->bssid[0], s->bssid[1], s->bssid[2],
                s->bssid[3], s->bssid[4], s->bssid[5]);
         printf("id %u  signal %u\ncommands %lu  replies %lu\nlost %lu      \n\n", s->aid, s->rssi, s->cmds, s->replies, s->lost);
@@ -109,6 +111,10 @@ int main(int argc, char** argv) {
             s_up.req = 1;
             DC_FlushRange(&s_up.req, 32);
         }
+        u32 all = s->cmds + s->lost;
+        printf("heard %lu%%  \n%s  \nwaiting to send: %lu  \n", all ? s->cmds * 100 / all : 0,
+               s_up.manual ? "press buttons (Y: auto)" : "auto presses (Y: manual)",
+               (s->diag[41] - s->diag[42]) & 0xff);
         printf("\nX updates %s\n", self);
         if (s_up.req) {
             DC_InvalidateRange(&s_up.total, 32);
@@ -141,7 +147,7 @@ int main(int argc, char** argv) {
                         e->state <= ST_NO_CALIB ? names[e->state] : "?", e->code);
             }
             if (second) {
-                logLine(log, "linked %lu:%02lu\n", linked / 60, linked % 60);
+                logLine(log, "linked %lu:%02lu channel %lu\n", linked / 60, linked % 60, s->channel);
                 logLine(log, "fails %lu id %u signal %u commands %lu replies %lu lost %lu regs %04x %04x\n",
                         s->fails, s->aid, s->rssi, s->cmds, s->replies, s->lost, s->reply1, s->reply2);
                 logLine(log, "rx frames %lu type %u waits %lu csr %04x/%04x ie %04x if %04x cnt %04x\n",
@@ -150,7 +156,8 @@ int main(int argc, char** argv) {
                 logLine(log, "irq rxstart %lu rxend %lu txstart %lu cmdframes %lu power %04lx rxcount %lu %lu\nstat",
                         d[0], d[1], d[2], d[3], d[22], d[20], d[21]);
                 for (int i = 4; i < 20; i++) logLine(log, " %lu", d[i]);
-                logLine(log, "\nbad lengths %lu last %08lx\n", d[23], d[24]);
+                logLine(log, "\nbad lengths %lu last %08lx gapdisp %04lx power %04lx\n", d[23], d[24], d[25], d[26]);
+                logLine(log, "button queue full %lu\n", d[43]);
             }
             if (log) fclose(log);
         }

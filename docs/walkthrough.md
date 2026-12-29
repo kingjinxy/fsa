@@ -897,3 +897,122 @@ cursor, count it. Built as link test 17; not run on hardware.
 Original DS linked 3:02 with no freeze; 0 bad receive lengths, so the new check never had to act and the fix
 is not yet proven. Commands answered: 60/s 42 %, 30/s 44 %, 15/s 41 %, no VTSF 43 %, cfg A 39 %: the way
 of sending does not explain the misses.
+
+## DATE: 2026-12-28 00:30:00 | SESSION: 7af0b68b-f4db-4a31-a0a8-823f44b09cf0
+
+### Walkthrough: calico against dswifi, link test 18
+
+BlocksDS dswifi ignores the RX-start interrupt too. Differences from calico 1.2.0's local-guest mode: power
+management bits (W_POWER_TX), receive filter bits 7-8, and W_RXBUF_GAP (dswifi disables it as unreliable).
+Test 18 (DS only): rotates calico / no power saving / dswifi filter / both every 5 s and counts heard and
+missed commands for each; turns the gap off and logs what W_RXBUF_GAPDISP held. Built; not uploaded or run.
+
+## DATE: 2026-12-28 00:45:00 | SESSION: 7af0b68b-f4db-4a31-a0a8-823f44b09cf0
+
+### Walkthrough: local DS firmware analysis and GBATEK
+
+Read (facts only) `~/Documents/ds-firmware-decomp`: spec/09-wireless.md, mkds/spec/06-race-data.md, gbatek.htm.
+- Nintendo's client uses W_POWER_TX 0Fh and W_RXFILTER 0181h, as calico does: test 18's settings are unlikely causes.
+- GBATEK names the receive counters: the test 17 run had 19700 frames received well and 6492 with a bad
+  checksum or zero length (their sum matches the 26197 receive starts). Commands probably arrive damaged.
+- W_RXBUF_GAP is disabled by zeroing it and GAPDISP; calico sets the gap.
+- Mario Kart DS shares 8 bytes per player per step, 44h bytes from the host.
+Test 18 also logs the channel now. Not uploaded.
+
+## DATE: 2026-12-28 01:00:00 | SESSION: 7af0b68b-f4db-4a31-a0a8-823f44b09cf0
+
+### Walkthrough: link test 18, Wii side
+
+The Wii now sends 1, 2 or 4 copies of each command per frame (20 s each, replacing the five ways of
+sending), can run with Bluetooth off (B at start; quit with RESET), and appends to its log so runs can be
+compared. Builds and boots in headless Dolphin; not uploaded or run on hardware.
+
+## DATE: 2026-12-28 (upload) | SESSION: 7af0b68b-f4db-4a31-a0a8-823f44b09cf0
+
+### Walkthrough: link test 18 uploaded to the Wii
+Uploaded over FTP to 192.168.1.61 and verified by download and cmp: `sd:/apps/fsa_wltest/boot.dol` and `sd:/fsa_wltest.nds`. Left: hardware runs (Bluetooth on, then off), then pull logs.
+
+## DATE: 2026-12-28 (test 18, Bluetooth on) | SESSION: 7af0b68b-f4db-4a31-a0a8-823f44b09cf0
+
+### Walkthrough: link test 18 results with Bluetooth on
+Original DS, channel 7, 3:03. Commands answered at the Wii: 1 copy 1173/3600 (33%), 2 copies 1126/3600 (31%), 4 copies 1355/3489 (39%; about 41% without the ~200 sent after the DS quit). DS log: extra command frames beyond new ones appear only in the 4-copy windows (up to 185 per 10 s, heard 55-65% against about 46%); 2 copies gave none. So back-to-back copies mostly never arrive as separate frames (cause unknown: not sent by the Wii, or the DS is busy replying), and this did not test whether copies are lost independently. Left: Bluetooth-off run with the same build; then try copies a few ms apart.
+
+## DATE: 2026-12-28 (test 18, Bluetooth off) | SESSION: 7af0b68b-f4db-4a31-a0a8-823f44b09cf0
+
+### Walkthrough: link test 18 results with Bluetooth off
+Original DS, channel 7, about 3.5 min. First three 60 s cycles, answered at the Wii: 1 copy 43% (Bluetooth on: 33%), 2 copies 41% (31%), 4 copies 57% (about 41%). The DS heard only a little more (about 51% against 47% in 1- and 2-copy windows), so most of the gain is replies reaching the Wii. One run each. Extra frames again only with 4 copies. The DS log counts 1 bad receive length (7f000100) and the link carried on. Left: copies spaced a few ms apart; decide whether the DS link mode may turn Bluetooth off.
+
+## DATE: 2026-12-28 (link test 19) | SESSION: 7af0b68b-f4db-4a31-a0a8-823f44b09cf0
+
+### Walkthrough: copies spaced 3 ms apart (Wii only)
+The user would rather not turn Bluetooth off for good, but wants this test. `tests/ds_wireless/wii/source/main.c`: title "link test 19", copies of a command are sent 3 ms apart (1/2/4 copies, 20 s each); the DS stays on test 18. Builds; starts in headless Dolphin. Not yet uploaded or run on hardware.
+
+Uploaded test 19 boot.dol to the Wii over FTP and verified.
+
+## DATE: 2026-12-28 (test 19 results) | SESSION: 7af0b68b-f4db-4a31-a0a8-823f44b09cf0
+
+### Walkthrough: copies 3 ms apart, Bluetooth off
+Original DS, channel 7, about 3 min. Answered at the Wii: 1 copy 1321/3600 (37%), 2 copies 1888/3600 (52%), 4 copies 1703/2400 (71%, the complete windows). Back to back (test 18, Bluetooth off) was 43%, 41%, 57%. DS heard up to about 80% of commands with 4 copies. No send errors; 3 bad receive lengths and the link carried on. Left: the same build with Bluetooth on.
+
+## DATE: 2026-12-28 (test 19, Bluetooth on) | SESSION: 7af0b68b-f4db-4a31-a0a8-823f44b09cf0
+
+### Walkthrough: copies 3 ms apart, Bluetooth on
+Original DS, about 3 min, but on channel 1 (the earlier runs were on channel 7), so not a clean comparison. Answered at the Wii: 1 copy 1101/3600 (31%, Bluetooth off on ch 7: 37%), 2 copies 1630/3600 (45%; 52%), 4 copies 1600/2400 (67%, complete windows; 71%). With 1 copy the DS heard only about 32% (51% on ch 7) and nearly all it heard was answered. No send errors; 1 bad receive length. Left: repeat on a matching channel if the Bluetooth cost matters; measure how long the runs of missed commands are.
+
+## DATE: 2026-12-28 (link test 20) | SESSION: 7af0b68b-f4db-4a31-a0a8-823f44b09cf0
+
+### Walkthrough: missed-frames test (Wii only)
+`tests/ds_wireless/wii/source/main.c`: title "link test 20". Every command goes 4 times, 3 ms apart (once during an update); each is judged answered or not 64 commands later, and the lengths of runs of unanswered commands are counted (1, 2, 3, 4, 5-6, 7-10, 11-20, 21-60, 61+, longest), shown on screen and logged every 10 s. A run counts only once an answered command ends it. Replaces the copies-per-frame phases. Builds; starts in headless Dolphin. Not yet uploaded or run on hardware.
+
+Uploaded test 20 boot.dol to the Wii over FTP and verified.
+
+## DATE: 2026-12-28 (test 20 results) | SESSION: 7af0b68b-f4db-4a31-a0a8-823f44b09cf0
+
+### Walkthrough: runs of missed commands
+Original DS, channel 7, Bluetooth on, about 3 min 8 s, 4 copies 3 ms apart. Unanswered 2885 of 11266 judged commands (26%). Runs: 1: 1237, 2: 383, 3: 165, 4: 44, 5-6: 29, 7-10: 8, over 10: none; longest 9 (150 ms). 87% of runs are 1-2 frames. The DS heard about 80% of commands. One DS only; a run while moving was not done. Left: design the DS link around gaps (send state with acknowledgements and resends; the Wii answers the game from the last state).
+
+## DATE: 2026-12-28 (link test 21) | SESSION: 7af0b68b-f4db-4a31-a0a8-823f44b09cf0
+
+### Walkthrough: button-change exchange over the lossy link
+New `tests/ds_wireless/ds/common/events.h`: the DS numbers button changes and repeats the oldest unacknowledged one in each reply (`FK`, same size as before, in place of 4 log bytes); commands carry the acknowledgement. The Wii records how late each change arrives, in command frames, next to the missed-run counts, and shows the buttons. The DS test's radio-setting rotation is removed. Host check `tests/ds_wireless/test_events.c` (simulated losses) passes: 7467 changes, all in order. Both apps build; the Wii app starts in headless Dolphin. Design notes in `docs/DS_CLIENT_DESIGN.md`. Not yet uploaded or run on hardware.
+
+Uploaded test 21 boot.dol and fsa_wltest.nds to the Wii over FTP and verified (the first attempt could not connect).
+
+## DATE: 2026-12-28 (test 21 first run) | SESSION: 7af0b68b-f4db-4a31-a0a8-823f44b09cf0
+
+### Walkthrough: test 21, DS buttons not pressed
+Claude's instructions did not say to press the DS's buttons; the user pressed the Wii Remote's (first minute), then left it connected. So lateness was not measured (only 2 changes, 2 frames late). Link, channel 1: unanswered 3224 of 9276 (35%), longest run 21 (350 ms); about the same with the remote's buttons pressed and idle. Test 20 on channel 7: 26%, longest 9. Left: rerun pressing DS buttons.
+
+## DATE: 2026-12-28 (test 21 second run) | SESSION: 7af0b68b-f4db-4a31-a0a8-823f44b09cf0
+
+### Walkthrough: button-change lateness measured
+DS buttons pressed for the first minute. Channel 1, Bluetooth on: 570 changes, all received, queue never full. Frames late: 1: 289, 2: 40, 3: 29, 4: 16, 5-6: 39, 7-10: 48, 11-20: 81, 21-60: 28; latest 42 (700 ms). Unanswered 2727 of 9188 (30%), longest run 23. Lateness is far worse than the gaps because only one change goes per reply and the next waits for the acknowledgement. Left: put all unacknowledged changes in each reply (needs a longer reply, size unverified).
+
+## DATE: 2026-12-28 (link test 22) | SESSION: 7af0b68b-f4db-4a31-a0a8-823f44b09cf0
+
+### Walkthrough: all unacknowledged changes in each reply
+`events.h` packs up to 6 changes per reply; button replies grow from 10 to 26 bytes (log and update replies stay 10, so an update still works if long ones fail). The Wii raises the send config byte 0x207 from 0x0C to 0x1C (assumed to be the largest reply; unverified) and shows "most in a reply". Host test passes (7436 changes in order), both apps build, the Wii app starts in headless Dolphin. Not yet uploaded or run on hardware.
+
+Uploaded test 22 boot.dol and fsa_wltest.nds to the Wii over FTP and verified.
+
+## DATE: 2026-12-28 (no Bluetooth option) | SESSION: 7af0b68b-f4db-4a31-a0a8-823f44b09cf0
+
+### Walkthrough: Bluetooth-off option removed
+The Wii test app no longer asks at start; Bluetooth stays on. Builds; not uploaded, goes out with the next build.
+
+## DATE: 2026-12-28 (test 22 results) | SESSION: 7af0b68b-f4db-4a31-a0a8-823f44b09cf0
+
+### Walkthrough: all changes in each reply, measured
+Channel 1. The 26-byte replies arrive (up to 6 changes in one). 1374 changes, none dropped. Frames late: 1: 818, 2: 136, 3: 77, 4: 51, 5-6: 77, 7-10: 111, 11-20: 102, 21-60: 2; worst 26. The slower second minute looks the same (71% within 2 frames), so press rate is not the cause. Unanswered 29%, longest run 14. Likely cause of the tail (from the code, not yet tested): the DS writes its reply only when a command arrives and it is sent with the following one, so a change needs two heard commands. Left: rewrite the reply as soon as a button changes.
+
+## DATE: 2026-12-28 (link test 23) | SESSION: 7af0b68b-f4db-4a31-a0a8-823f44b09cf0
+
+### Walkthrough: made-up presses and early reply rewrite
+The DS test makes up button changes (on average every 8th frame; Y switches to real buttons, START stops them) and every other 20 s rewrites its waiting reply as soon as a button changes. Ages are now counted to the last heard command (signed), so both ways are measured alike; the Wii shows two lateness columns. Host test passes, both apps build, the Wii app starts in headless Dolphin. Not yet uploaded or run on hardware.
+
+Uploaded test 23 boot.dol and fsa_wltest.nds to the Wii over FTP and verified.
+
+## DATE: 2026-12-28 (test 23 results) | SESSION: 7af0b68b-f4db-4a31-a0a8-823f44b09cf0
+
+### Walkthrough: early reply rewrite measured
+Channel 1, made-up presses, about 3 min, the rewrite on every other 20 s. 1333 changes, none dropped. Frames late without the rewrite (750): 1: 434, 2: 82, 3: 61, 4: 37, 5-6: 42, 7-10: 45, 11-20: 49. With it (583): 1: 519, 2: 29, 3: 11, 4: 12, 5-6: 9, 7-10: 2, 11-20: 1. So 94% within 2 frames against 69%. Keep the rewrite. Left: commit; the Wii-to-DS direction; more than one DS.

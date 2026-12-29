@@ -2135,3 +2135,214 @@ No freeze in 3:02 (no bad lengths seen); all five ways of sending answered 39 to
 ## Claude
 
 - tool `Bash`: commit the freeze fix and test changes (DS work only) and push to the fork
+
+## User
+
+Asked for ideas to improve bandwidth and error rate, then "Yes" to looking for the cause.
+
+## Claude
+
+Gave ideas: find the cause first, then per-frame bandwidth and redundancy.
+- tool `Bash`: compare dswifi's and calico's radio setup
+- tool `Bash`: build link test 18 (rotating radio settings), append to the logs
+
+## User
+
+"Can you look into the MKDS decomp on this machine too?"
+
+## Claude
+
+- tool `Bash`: find and read the local DS firmware and Mario Kart DS analysis, and GBATEK
+- tool `Bash`: compare calico's preamble setup, log the channel in test 18, append to the logs
+
+## User
+
+Asked what the Wii or DS side could do about the loss, then: "Yes, let's roll it into the pending test"
+
+## Claude
+
+- tool `Bash`: read the DS client design
+- tool `Bash`: add copies per frame and a Bluetooth-off run to the Wii app, build, boot in Dolphin, append to the logs
+
+## User
+Upload both builds to the Wii
+
+## Claude
+- tool `Bash`: upload the Wii boot.dol and DS .nds over FTP, download and compare
+- tool `Bash`: append the walkthrough and conversation logs
+Both test 18 builds are on the Wii's SD card and match the local files.
+
+## User
+The bluetooth run has ended. Pull the logs
+
+## Claude
+- tool `Bash`: download the Wii and DS logs over FTP
+- tool `Bash`: read the run boundaries, per-phase counts and the Wii test source
+- tool `Bash`: work out new and repeated commands per 10 s from the DS log
+- tool `Bash`: append the walkthrough and conversation logs
+Bluetooth-on run: 1 copy 33%, 2 copies 31%, 4 copies about 41% answered. The back-to-back copies mostly did not reach the DS as separate frames.
+
+## User
+The non BT run has ended, pull the logs
+
+## Claude
+- tool `Bash`: download the logs and work out the Bluetooth-off results
+- tool `Bash`: check when the bad receive length happened and append the logs
+With Bluetooth off: 1 copy 43%, 2 copies 41%, 4 copies 57% answered, against 33%, 31% and about 41% with it on.
+
+## User
+I would really rather not completely turn off BT but let's do this test
+
+## Claude
+- tool `Bash`: space the copies 3 ms apart, build the Wii app, smoke-test in Dolphin
+- tool `Bash`: append the walkthrough and conversation logs
+Built link test 19 (Wii only). Asked before uploading it.
+
+## User
+yes, upload it
+
+## Claude
+- tool `Bash`: upload boot.dol over FTP, download and compare, note it in the logs
+Uploaded and verified.
+
+## User
+The test 19 run has ended, pull the logs
+
+## Claude
+- tool `Bash`: download the logs, work out per-phase results, append the walkthrough
+- tool `Bash`: append the conversation log
+With copies 3 ms apart and Bluetooth off: 1 copy 37%, 2 copies 52%, 4 copies 71% answered.
+
+## User
+The Bluetooth on run has ended, pull the logs
+
+## Claude
+- tool `Bash`: download the logs and work out per-phase results
+- tool `Bash`: append the walkthrough and conversation logs
+Bluetooth on, channel 1: 1 copy 31%, 2 copies 45%, 4 copies 67% answered.
+
+## User
+yes, build the missed-frames test
+
+## Claude
+- tool `Bash`: change the Wii test to count runs of unanswered commands, build, smoke-test in Dolphin
+- tool `Bash`: append the walkthrough and conversation logs
+Built link test 20 (Wii only). Asked before uploading it.
+
+## User
+yes, upload it
+
+## Claude
+- tool `Bash`: upload boot.dol over FTP, download and compare, note it in the logs
+Uploaded and verified.
+
+## User
+The test 20 run has ended, pull the logs
+
+## Claude
+- tool `Bash`: download the logs, read the missed-run histogram, append the walkthrough
+- tool `Bash`: append the conversation log
+Bluetooth on: 26% of commands unanswered; 87% of gaps are 1-2 frames, longest 9, none over 10.
+
+## User
+yes, design the exchange and test it
+
+## Claude
+- tool `Bash`: read the current DS and Wii test code and the DS client design
+- tool `Bash`: look up reply-size settings in wii-ds-rom-sender and GBATEK
+- tool `Bash`: add the button-change exchange, host test with simulated losses, build both apps
+- tool `Bash`: Dolphin smoke test, update the design doc and logs
+Built link test 21. Asked before uploading it.
+
+## User
+Is there any reason to assume the Wii's reply slot can't take more?
+
+## Claude
+- tool `Bash`: check how wii-ds-rom-sender sets the send config
+No known limit; one unverified config byte (0x0C) may set it.
+
+## User
+yes, upload it
+
+## Claude
+- tool `Bash`: upload both builds over FTP (first attempt could not connect)
+- tool `Bash`: retry, download and compare, note it in the logs
+Uploaded and verified.
+
+## User
+The test 21 run has ended, pull the logs. For about the first minute I pressed buttons on the Wii remote, then just left it connected for the other 2 minutes
+
+## Claude
+- tool `Bash`: download the logs and read the run
+- tool `Bash`: read the final gap table and channel
+- tool `Bash`: append the walkthrough and conversation logs
+Button lateness not measured: the DS buttons needed pressing, which the instructions did not say. Channel 1: 35% unanswered, longest gap 21 frames.
+
+## User
+The test 21 run has ended, pull the logs. I pressed a bunch of buttons on the DS for the first minute and then left it alone
+
+## Claude
+- tool `Bash`: download the logs and read the lateness table
+- tool `Bash`: append the walkthrough and conversation logs
+All 570 button changes arrived; 58% within 2 frames, 19% more than 10 frames late, worst 42 frames.
+
+## User
+yes, build it
+
+## Claude
+- tool `Bash`: send all unacknowledged changes per reply, host test, build both apps, Dolphin smoke test
+- tool `Bash`: update the design doc and logs
+Built link test 22. Asked before uploading it.
+
+## User
+yes, upload it
+
+## Claude
+- tool `Bash`: upload both builds over FTP, download and compare, note it in the logs
+Uploaded and verified.
+
+## User
+In the next Wii build, get rid of the option to turn off Bluetooth
+
+## Claude
+- tool `Bash`: remove the Bluetooth option from the Wii test app, build, note it in the logs
+Removed; goes out with the next build.
+
+## User
+The test 22 run has ended, pull the logs
+
+## Claude
+- tool `Bash`: download the logs and read the lateness table
+- tool `Bash`: compare the fast first minute with the rest
+- tool `Bash`: update the design doc and logs
+Longer replies work. 69% of 1374 changes within 2 frames, 8% more than 10 late, worst 26.
+
+## User
+Can we just simulate a lot of button presses on the DS so I don't have to do it myself?
+
+## Claude
+- tool `Bash`: add made-up presses and the early reply rewrite (alternating 20 s), host test, build
+- tool `Bash`: rebuild, Dolphin smoke test, update the logs
+Built link test 23. Asked before uploading it.
+
+## User
+yes, upload it
+
+## Claude
+- tool `Bash`: upload both builds over FTP, download and compare, note it in the logs
+Uploaded and verified.
+
+## User
+The test 23 run has ended, pull the logs
+
+## Claude
+- tool `Bash`: download the logs and read the two lateness columns
+- tool `Bash`: read the unanswered count, update the design doc and logs
+With the early rewrite 94% of changes arrive within 2 frames, against 69% without.
+
+## User
+yes, commit and push. Still open to other ideas such as data compression or pushing the wifi hardware a little harder, but let's move on for now
+
+## Claude
+- tool `Bash`: check git status, note the ideas in the design doc
+- tool `Bash`: commit the DS link test and docs without the lockstep work, push to the fork

@@ -7,6 +7,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <unistd.h>
+#include "../../ds/common/events.h"
 
 static s32 wd = -1, heap;
 static u8 gameinfo[0x500] ATTRIBUTE_ALIGN(32);
@@ -45,15 +46,42 @@ static volatile u16 seq;
 static volatile u32 replies, rttSum, rttMin = ~0u, rttMax, lag;
 static u32 cmds, sendErrors;
 
-// Why does the DS miss commands? Send them in a different way every 10 s and count the answered ones.
-static const struct { const char* name; u8 every, vtsf, cfg; } phases[] = {
-    { "60/s", 1, 1, 0xC }, { "30/s", 2, 1, 0xC }, { "15/s", 4, 1, 0xC },
-    { "60/s no VTSF", 1, 0, 0xC }, { "60/s cfg A", 1, 1, 0xA },
-};
-#define PHASES (int)(sizeof phases / sizeof phases[0])
-static int phase;
-static u8 sentPhase[256], answered[256];
-static volatile u32 phSent[PHASES], phGot[PHASES];
+// How many commands in a row go unanswered? Each goes COPIES times, GAP_US apart, and is judged JUDGE
+// commands (about 1 s) later. A run counts only once an answered command ends it, so the silence after
+// the DS quits is left out.
+#define COPIES 4
+#define GAP_US 3000 // 4 copies then take 9 ms of the 16.7 ms frame
+#define JUDGE 64
+static u8 answered[256];
+static const u16 upTo[] = { 1, 2, 3, 4, 6, 10, 20, 60, 0xFFFF }; // run lengths counted together
+#define BUCKETS (int)(sizeof upTo / sizeof upTo[0])
+static u32 runs[BUCKETS], judged, missed, longest;
+
+// Button changes: how late each arrives, in command frames (about 16.7 ms) from the DS seeing it.
+static volatile u8 evLast;
+static volatile u32 late[2][BUCKETS], changes, latest;
+static volatile u16 dsKeys;
+static volatile u32 mostInOne;
+
+static int bucket(u32 n) {
+    int k = 0;
+    while (n > upTo[k]) k++;
+    return k;
+}
+
+static void judge(u16 n, int updating) {
+    static u32 since, run, lastJoins;
+    if (joins != lastJoins || updating) lastJoins = joins, since = run = 0;
+    if (updating || since++ < JUDGE) return;
+    if (!answered[(n - JUDGE) & 255]) { run++; return; }
+    if (run) {
+        runs[bucket(run)]++;
+        if (run > longest) longest = run;
+    }
+    judged += run + 1;
+    missed += run;
+    run = 0;
+}
 
 static void* notifyThread(void* arg) {
     static u8 req[0x94] ATTRIBUTE_ALIGN(32);
@@ -66,7 +94,7 @@ static void* notifyThread(void* arg) {
         u16 chan;
         memcpy(&code, req, 4);
         memcpy(&chan, req + 0xE, 2);
-        if (chan && code == 0) { memcpy(lastMac, req + 8, 6); joins++; dsHave = 0; dsJoined = 1; dsMask |= 1 << chan; error("join, channel", chan); }
+        if (chan && code == 0) { memcpy(lastMac, req + 8, 6); joins++; dsHave = 0; evLast = 0; dsJoined = 1; dsMask |= 1 << chan; error("join, channel", chan); }
         else if (chan && code == 1) { leaves++; dsMask &= ~(1 << chan); error("leave, channel", chan); }
         else if (code != 3) error("notification", code);
     }
@@ -85,20 +113,30 @@ static void* recvThread(void* arg) {
         lastLen = len;
         memcpy(lastFrame, buf, sizeof lastFrame);
         for (s32 i = 0; i + 8 <= len; i++) {
-            if (buf[i] != 0x81 || buf[i + 1] != 'F' || (buf[i + 2] != 'R' && buf[i + 2] != 'U')) continue;
+            if (buf[i] != 0x81 || buf[i + 1] != 'F' || !memchr("RUKE", buf[i + 2], 4)) continue;
             u16 echo = buf[i + 3] | buf[i + 4] << 8;
             // Four bytes of the DS's log, from the place that command asked for.
             int update = buf[i + 2] == 'U';
             if (update && i + 9 <= len)
                 updWant = buf[i + 5] | buf[i + 6] << 8 | buf[i + 7] << 16 | (u32)buf[i + 8] << 24;
             else updWant = ~0u;
-            if (!update && echo && wantAt[echo & 255] == dsHave)
+            if ((buf[i + 2] == 'K' || buf[i + 2] == 'E') && i + 7 <= len && i + 7 + 3 * buf[i + 6] <= len && echo && (u16)(seq - echo) < 256) {
+                if (buf[i + 6] > mostInOne) mostInOne = buf[i + 6];
+                for (int k = 0; k < buf[i + 6]; k++) {
+                    const u8* c = buf + i + 7 + 3 * k;
+                    if (!evTake((u8*)&evLast, buf[i + 5] + k)) continue; // already had it
+                    // Its age when the DS wrote the reply, plus the commands sent since the one it had then.
+                    int frames = (s8)c[2] + (u16)(seq - echo);
+                    dsKeys = c[0] | c[1] << 8;
+                    late[buf[i + 2] == 'E'][bucket(frames > 1 ? frames : 1)]++;
+                    if (frames > (int)latest) latest = frames;
+                    changes++;
+                }
+            }
+            if (buf[i + 2] == 'R' && echo && wantAt[echo & 255] == dsHave)
                 for (int k = 0; k < 4 && buf[i + 5 + k] && dsHave < sizeof dsLog; k++) dsLog[dsHave++] = buf[i + 5 + k];
             ours++;
-            if (!update && echo && (u16)(seq - echo) < 256 && !answered[echo & 255]) {
-                answered[echo & 255] = 1;
-                phGot[sentPhase[echo & 255]]++;
-            }
+            if (!update && echo && (u16)(seq - echo) < 256) answered[echo & 255] = 1;
             u16 behind = seq - echo;
             if (echo && behind < 256) { // round trip: command sent to its number coming back
                 u32 us = ticks_to_microsecs(gettime() - sentAt[echo & 255]);
@@ -250,7 +288,11 @@ static void sendCommand(void) {
     buf[8] = dsHave;
     buf[9] = dsHave >> 8;
     u32 len = 10, want = updWant;
-    if (want == ~0u) romLoaded = 0; // read again next time, in case the file changed
+    if (want == ~0u) {
+        romLoaded = 0; // read again next time, in case the file changed
+        buf[10] = 'A', buf[11] = evLast; // the last button change received
+        len = 12;
+    }
     else {
         if (!romLoaded) loadRom();
         u32 size = want < romLen ? romLen - want : 0;
@@ -265,17 +307,19 @@ static void sendCommand(void) {
         buf[0] = (len - 2) / 2; // halfwords that follow
     }
     buf[len] = 0x02; // trailer the sender puts on every command
-    buf[0x207] = phases[phase].cfg;
-    sentPhase[n & 255] = phase;
+    buf[0x207] = 0x1C; // largest reply, presumably (0xC until test 22); ours is up to 26 bytes
+    judge(n, updWant != ~0u);
     answered[n & 255] = 0;
-    phSent[phase]++;
     buf[0x208] = dsMask >> 8;
     buf[0x209] = dsMask;
     sentAt[n & 255] = gettime();
     seq = n;
-    if (phases[phase].vtsf) CHECK(IOS_IoctlvFormat(heap, wd, 0x1010, "h:", beaconTime()));
-    s32 r = IOS_IoctlvFormat(heap, wd, 0x1008, "dd:", buf, len + 2, buf + 0x200, 0x10);
-    if (r) sendErrors++;
+    CHECK(IOS_IoctlvFormat(heap, wd, 0x1010, "h:", beaconTime()));
+    // The same number each time, so the DS counts one command however many copies arrive.
+    for (int k = 0; k < (updWant != ~0u ? 1 : COPIES); k++) { // an update keeps the normal way
+        if (k) usleep(GAP_US);
+        if (IOS_IoctlvFormat(heap, wd, 0x1008, "dd:", buf, len + 2, buf + 0x200, 0x10)) sendErrors++;
+    }
     cmds++;
 }
 
@@ -299,28 +343,28 @@ int main(void) {
     startHost();
 
     bool sd = fatInitDefault();
-    FILE* log = sd ? fopen("sd:/fsa_wltest.log", "w") : NULL;
-    if (log) fclose(log);
+    FILE* log = sd ? fopen("sd:/fsa_wltest.log", "a") : NULL; // runs are compared: keep them all
+    if (log) {
+        fprintf(log, "--- new run\n");
+        fclose(log);
+    }
     size_t logged = 0;
     FILE* dsFile = sd ? fopen("sd:/fsa_wltest_ds.log", "w") : NULL;
     if (dsFile) fclose(dsFile);
     u32 dsWritten = 0;
 
-    u32 frame = 0, linked = 0;
+    u32 frame = 0;
     for (;;) {
         PAD_ScanPads();
         WPAD_ScanPads();
-        if ((PAD_ButtonsDown(0) & PAD_BUTTON_START) || (WPAD_ButtonsDown(0) & WPAD_BUTTON_HOME)) break;
+        if ((PAD_ButtonsDown(0) & PAD_BUTTON_START) || SYS_ResetButtonDown() ||
+            (WPAD_ButtonsDown(0) & WPAD_BUTTON_HOME)) break;
         if (wd >= 0 && frame % 12 == 0) sendBeacon(); // every 200 ms
-        if (wd >= 0 && dsMask) {
-            // An update in progress keeps the normal way.
-            phase = updWant != ~0u ? 0 : linked++ / 600 % PHASES;
-            if (frame % phases[phase].every == 0) sendCommand();
-        }
+        if (wd >= 0 && dsMask) sendCommand();
         if (++frame % 60 == 0) {
             // Averages are over the last second.
             printf("\x1b[2J\x1b[2;0H");
-            printf("FSA wireless link test 14. HOME or START quits.\n\n");
+            printf("FSA wireless link test 23. HOME, START or RESET quits.\n\n");
             printf("IOS%d  beacons sent %u, last result %d\n\n", (int)iosVersion, beacons, (int)beaconResult);
             printf("joins %u  leaves %u  (%02x:%02x:%02x:%02x:%02x:%02x)\n", joins, leaves, lastMac[0],
                    lastMac[1], lastMac[2], lastMac[3], lastMac[4], lastMac[5]);
@@ -329,12 +373,18 @@ int main(void) {
             snprintf(link, sizeof link, "commands %u (errors %u) replies %u\nround trip us avg %u min %u max %u, behind %u\n"
                      "DS log %u bytes, update at %d", cmds, sendErrors, ours, avg, lo, rttMax, lag, dsHave, (int)updWant);
             printf("%s\n", link);
-            char table[300];
-            size_t t = 0;
-            for (int k = 0; k < PHASES; k++) {
-                u32 sent = phSent[k], got = phGot[k];
-                t += snprintf(table + t, sizeof table - t, "%s%s: %u/%u = %u%%\n",
-                              dsMask && k == phase ? "> " : "  ", phases[k].name, got, sent, sent ? got * 100 / sent : 0);
+            char table[600];
+            size_t t = snprintf(table, sizeof table,
+                                "unanswered %u of %u, longest run %u\n"
+                                "button changes %u, latest %u frames, most in a reply %u, keys %03x\n"
+                                "frames: missed runs / changes this late without / with the early rewrite\n",
+                                missed, judged, longest, changes, latest, mostInOne, dsKeys);
+            for (int k = 0, lo = 1; k < BUCKETS; lo = upTo[k++] + 1) {
+                char range[16];
+                if (upTo[k] == 0xFFFF) snprintf(range, sizeof range, "%d+", lo);
+                else if (lo == upTo[k]) snprintf(range, sizeof range, "%d", lo);
+                else snprintf(range, sizeof range, "%d-%d", lo, upTo[k]);
+                t += snprintf(table + t, sizeof table - t, "  %s: %u / %u / %u\n", range, runs[k], late[0][k], late[1][k]);
             }
             printf("%s", table);
             printf("frames %u, last %u bytes:\n", frames, lastLen);
@@ -348,7 +398,7 @@ int main(void) {
                         beacons, (int)beaconResult, joins, leaves, link, frames, lastLen);
                 for (int i = 0; i < 32; i++) fprintf(log, " %02x", lastFrame[i]);
                 fprintf(log, "\n");
-                if (frame % 600 == 0) fprintf(log, "answered by way of sending:\n%s", table);
+                if (frame % 600 == 0) fprintf(log, "missed commands:\n%s", table);
                 fclose(log);
                 logged = n;
             }
