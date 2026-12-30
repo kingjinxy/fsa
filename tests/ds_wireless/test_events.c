@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include "ds/common/events.h"
+#include "ds/common/records.h"
 
 int main(void) {
     static Events e;
@@ -26,4 +27,26 @@ int main(void) {
     assert(nsent > 1000 && ngot == nsent);
     for (int i = 0; i < nsent; i++) assert(got[i] == sent[i]);
     printf("ok: %d changes in order, %u frames with a full queue\n", nsent, e.dropped);
+
+    static Records r;
+    static uint8_t cmd[REC_PACKED];
+    uint8_t taken = 0;
+    uint32_t ntaken = 0, nmade = 0;
+    for (uint32_t t = 0; t < 100000; t++) {
+        uint8_t was = r.made;
+        if (t < 90000) recMake(&r, t);
+        nmade += r.made != was;
+        int window = t / 1200 % 2 ? 8 : 4, size = window == 8 ? 48 : REC_SIZE; // as the Wii alternates them
+        assert(recPack(&r, t, cmd, window, size) <= REC_PACKED);
+        if (rand() % 100 >= 30) // the command arrives
+            for (int i = 0; i < cmd[1]; i++) {
+                const uint8_t* q = cmd + 4 + i * (2 + cmd[2]);
+                if (!evTake(&taken, q[0])) continue;
+                for (int k = 0; k < cmd[2]; k++) assert(q[2 + k] == recByte(q[0], k));
+                ntaken++;
+            }
+        if (rand() % 100 >= 30) recAck(&r, taken); // the reply arrives
+    }
+    assert(nmade > 80000 && ntaken == nmade);
+    printf("ok: %u records in order, %u frames with a full queue\n", ntaken, r.stalled);
 }

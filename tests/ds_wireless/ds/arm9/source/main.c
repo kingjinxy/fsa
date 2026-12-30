@@ -97,7 +97,7 @@ int main(int argc, char** argv) {
             if (!linkedAt) linkedAt = time(NULL);
             linked = time(NULL) - linkedAt;
         }
-        printf("\x1b[0;0HFSA wireless link test 23\n\n");
+        printf("\x1b[0;0HFSA wireless link test 27\n\n");
         printf("state: %-20s\n", s->state <= ST_NO_CALIB ? names[s->state] : "?");
         printf("linked %lu:%02lu   \n", linked / 60, linked % 60);
         printf("scans %lu  beacons %lu\n", s->scans, s->beacons);
@@ -112,6 +112,7 @@ int main(int argc, char** argv) {
             DC_FlushRange(&s_up.req, 32);
         }
         u32 all = s->cmds + s->lost;
+        printf("records %lu  bad %lu   \n", s->diag[44], s->diag[45]);
         printf("heard %lu%%  \n%s  \nwaiting to send: %lu  \n", all ? s->cmds * 100 / all : 0,
                s_up.manual ? "press buttons (Y: auto)" : "auto presses (Y: manual)",
                (s->diag[41] - s->diag[42]) & 0xff);
@@ -158,6 +159,8 @@ int main(int argc, char** argv) {
                 for (int i = 4; i < 20; i++) logLine(log, " %lu", d[i]);
                 logLine(log, "\nbad lengths %lu last %08lx gapdisp %04lx power %04lx\n", d[23], d[24], d[25], d[26]);
                 logLine(log, "button queue full %lu\n", d[43]);
+                logLine(log, "records %lu bad %lu, frames old 0:%lu 1:%lu 2:%lu 3-4:%lu 5-6:%lu 7-10:%lu 11-20:%lu 21+:%lu\n",
+                        d[44], d[45], d[32], d[33], d[34], d[35], d[36], d[37], d[38], d[39]);
             }
             if (log) fclose(log);
         }

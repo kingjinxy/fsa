@@ -5,6 +5,7 @@
 #include <string.h>
 #include "status.h"
 #include "events.h"
+#include "records.h"
 
 static volatile Status* s_st;
 static volatile Stream* s_log;
@@ -84,8 +85,8 @@ static void fail(unsigned code) {
 
 // Multiplayer. The hardware sends whatever is in the reply buffer when a command arrives, so the
 // reply to one command is written when the previous one is handled.
-#define REPLY_SHORT 10                 // log or update request
-#define REPLY_DATA (6 + EV_PACKED)     // button changes
+#define REPLY_SHORT 12                 // log or update request, and the last record taken
+#define REPLY_DATA (8 + EV_PACKED)     // button changes, and the last record taken
 static u16 s_lastSeq;
 static bool s_haveSeq;
 
@@ -95,7 +96,7 @@ void fsaMpCmd(const void* body, unsigned len, unsigned rssi);
 static u16 s_want; // how much of the log the Wii has
 static Events s_ev;
 static u32 s_heardAt; // the frame the last command arrived
-static bool s_early;  // rewrite the waiting reply as soon as a button changes
+static u8 s_recLast;  // the last screen record taken
 
 static void queueReply(void) {
     static struct {
@@ -123,7 +124,9 @@ static void queueReply(void) {
         f.data[6 + k] = updating ? s_up->got >> (8 * k)
                       : s_want + k < s_log->len ? s_log->text[s_want + k] : 0;
     unsigned size = REPLY_SHORT;
-    if (!updating && evPack(&s_ev, s_heardAt, &f.data[6])) f.data[3] = s_early ? 'E' : 'K', size = REPLY_DATA; // not log
+    if (!updating && evPack(&s_ev, s_heardAt, &f.data[6])) f.data[3] = 'K', size = REPLY_DATA; // not log
+    if (size == REPLY_DATA) f.data[26] = s_recLast;
+    else f.data[10] = s_recLast;
     f.data[0] = (size - 2) / 2; // halfwords that follow
     f.hw.mpdu_len = sizeof f.mac + size + 4;
 
@@ -154,6 +157,23 @@ static void takeChunk(const u8* p, unsigned len) {
     s_up->got = off + n;
 }
 
+// Screen records: 'R', how many, their size, 0, then number, age and contents for each.
+static void takeRecords(const u8* p, unsigned len) {
+    static const u8 upTo[8] = { 0, 1, 2, 4, 6, 10, 20, 255 };
+    if (len < 4 || p[0] != 'R' || p[2] > REC_SIZE) return;
+    unsigned size = p[2];
+    for (unsigned i = 0; i < p[1] && 4 + (i + 1) * (2 + size) <= len; i++) {
+        const u8* q = p + 4 + i * (2 + size);
+        if (!evTake(&s_recLast, q[0])) continue; // already had it
+        unsigned b = 0;
+        while (q[1] > upTo[b]) b++;
+        s_st->diag[32 + b]++; // how many frames old on arrival
+        s_st->diag[44]++;
+        for (int k = 0; k < size; k++)
+            if (q[2 + k] != recByte(q[0], k)) { s_st->diag[45]++; break; }
+    }
+}
+
 void fsaMpCmd(const void* body, unsigned len, unsigned rssi) {
     const u8* p = body;
     for (unsigned i = 0; i + 8 <= len; i++) {
@@ -163,7 +183,10 @@ void fsaMpCmd(const void* body, unsigned len, unsigned rssi) {
         s_st->sent = s_want;
         s_st->reply1 = MWL_REG(W_TXBUF_REPLY1);
         s_st->reply2 = MWL_REG(W_TXBUF_REPLY2);
-        if (i + 10 <= len && p[i + 8] == 'A') evAck(&s_ev, p[i + 9]);
+        if (i + 10 <= len && p[i + 8] == 'A') {
+            evAck(&s_ev, p[i + 9]);
+            takeRecords(p + i + 10, len - i - 10);
+        }
         // A resend: the hardware has used up the reply, so queue it again.
         if (s_haveSeq && seq == s_lastSeq) { queueReply(); return; }
         if (s_haveSeq) {
@@ -237,6 +260,7 @@ static void onAssocEnd(unsigned status) {
     MWL_REG(W_RXBUF_GAP) = 0;
     MWL_REG(W_RXBUF_GAPDISP) = 0;
     memset(&s_ev, 0, sizeof s_ev);
+    s_recLast = 0;
     MWL_REG(W_TXBUF_REPLY1) = 0;
     queueReply();
     setState(ST_LINKED);
@@ -316,23 +340,22 @@ int main(void) {
     if (!wirelessInit()) setState(ST_NO_CALIB);
     else startScan();
 
-    u32 wait = 0, quiet = 0, heard = 0, linked = 0, rnd = 1;
+    u32 wait = 0, quiet = 0, heard = 0, rnd = 1;
     u16 fake = 0;
     while (pmMainLoop()) {
         threadWaitForVBlank();
         s_vblank++;
         readStats();
-        if (s_st->state != ST_LINKED) linked = 0, rnd = 1;
+        if (s_st->state != ST_LINKED) rnd = 1;
         else {
             // Made-up presses: new buttons on average every 8th frame.
             rnd ^= rnd << 13, rnd ^= rnd >> 17, rnd ^= rnd << 5;
             if (!(rnd & 7)) fake = rnd >> 8 & 0x3ff;
-            s_early = linked++ / 1200 & 1; // 20 s without the early rewrite, 20 s with it
             // The driver's thread queues replies too, so no switching to it in here.
             ArmIrqState irq = armIrqLockByPsr();
             u8 made = s_ev.made;
             evSample(&s_ev, s_up->manual ? ~REG_KEYINPUT & 0x3ff : fake, s_vblank);
-            if (s_early && s_haveSeq && s_ev.made != made) queueReply();
+            if (s_haveSeq && s_ev.made != made) queueReply(); // without waiting for a command
             armIrqUnlockByPsr(irq);
         }
         s_st->diag[41] = s_ev.made; // wraps at 256

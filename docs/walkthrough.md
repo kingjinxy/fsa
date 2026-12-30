@@ -1016,3 +1016,79 @@ Uploaded test 23 boot.dol and fsa_wltest.nds to the Wii over FTP and verified.
 
 ### Walkthrough: early reply rewrite measured
 Channel 1, made-up presses, about 3 min, the rewrite on every other 20 s. 1333 changes, none dropped. Frames late without the rewrite (750): 1: 434, 2: 82, 3: 61, 4: 37, 5-6: 42, 7-10: 45, 11-20: 49. With it (583): 1: 519, 2: 29, 3: 11, 4: 12, 5-6: 9, 7-10: 2, 11-20: 1. So 94% within 2 frames against 69%. Keep the rewrite. Left: commit; the Wii-to-DS direction; more than one DS.
+
+## DATE: 2026-12-28 (link test 24) | SESSION: 7af0b68b-f4db-4a31-a0a8-823f44b09cf0
+
+### Walkthrough: Wii-to-DS records
+New `tests/ds_wireless/ds/common/records.h`: the Wii makes a 104-byte record every frame; each command carries up to 4 unacknowledged ones (oldest first) and each DS reply says the last one taken. The DS counts how many frames old each is when it first arrives, checks its contents and logs it. The early reply rewrite is now always on; made-up presses stay. The Wii send config byte 0x207 is now 0x24 (replies up to 28 bytes). Host test passes (90000 records and 7436 changes in order), both apps build, the Wii app starts in headless Dolphin. Not yet uploaded or run on hardware.
+
+Uploaded test 24 boot.dol and fsa_wltest.nds to the Wii over FTP and verified.
+
+## DATE: 2026-12-28 (test 24 results) | SESSION: 7af0b68b-f4db-4a31-a0a8-823f44b09cf0
+
+### Walkthrough: Wii-to-DS records measured
+Channel 1, about 6 min. Records: 17885 taken, 0 bad, queue never full. Commands old on arrival: 0: 11324, 1: 2474, 2: 1163, 3-4: 1274, 5-6: 682, 7-10: 695, 11-20: 271, 21+: 2. Button changes (2695): 89% 1 late, 93% within 2, 16 more than 10. Unanswered 28%, longest run 18. 4 bad receive lengths, link carried on. Found: 18405 commands in about 368 s of DS link time, about 50 a second rather than 60 (also true of earlier spaced-copy runs, so their times in ms were understated by about a fifth). Likely the test's loop missing frames while it sleeps between copies and sends (not measured). Left: send from a separate thread paced at 60 Hz and check the rate.
+
+## DATE: 2026-12-28 (link test 25) | SESSION: 7af0b68b-f4db-4a31-a0a8-823f44b09cf0
+
+### Walkthrough: commands sent from their own thread
+Wii test only: beacons and commands go from a thread above the main one, one command a video frame (VIDEO_WaitVSync). Screen and log now show the send rate, how long a command with its copies takes on average, and the slowest. The DS stays on test 24. Builds; starts in headless Dolphin (beacons sent from the new thread). Not yet uploaded or run on hardware.
+
+Uploaded test 25 boot.dol to the Wii over FTP and verified.
+
+## DATE: 2026-12-29 (screen garbage) | SESSION: 7af0b68b-f4db-4a31-a0a8-823f44b09cf0
+
+### Walkthrough: garbage at the top left of the Wii screen
+The user reported it. The framebuffer was never cleared and the console only draws inside its margin, and the console was as large as the whole screen while starting 20 pixels in. Now cleared to black and sized 40 pixels smaller each way (likely cause, not seen on hardware). Builds; not uploaded, goes out with the next build.
+
+## DATE: 2026-12-29 (test 25 results) | SESSION: 7af0b68b-f4db-4a31-a0a8-823f44b09cf0
+
+### Walkthrough: sending from its own thread, measured
+About 2 min, channel 7. Send rate 60 a second (median; 58.4-60 in nearly every second). A command with its 4 copies takes 13 ms of the 16.7 (slowest once 53 ms). Records: 7575, none bad; within 2 frames 74% (test 24: 84%), 5 or more 19% (9%), more than 10 2.7% (1.5%). Button changes (935): within 2 frames 83% (93%), 5 or more 12% (3%), more than 10 3.6% (0.6%), worst 53. Unanswered about 28%, longest run 9. The record queue filled only after the DS quit. Why delays are worse is not known (channel, rate and one run each differ). Left: compare copy counts and spacing in alternating 20 s blocks of one run.
+
+## DATE: 2026-12-29 (link test 26) | SESSION: 7af0b68b-f4db-4a31-a0a8-823f44b09cf0
+
+### Walkthrough: three ways of sending in one run
+Wii test only: every 20 s the sending changes between 4 copies 3 ms apart, 3 copies 3 ms apart and 4 copies 2 ms apart. Per way: unanswered commands, send time, records (frames until the Wii hears the DS has them) and button changes. Includes the screen garbage fix. Builds; starts in headless Dolphin. Upload over FTP: done and verified. Not yet run on hardware.
+
+## DATE: 2026-12-29 19:23:50 | SESSION: 7af0b68b-f4db-4a31-a0a8-823f44b09cf0
+
+### Walkthrough: link test 26 results (send settings, USA G4SE01 port)
+
+Wii + original DS, channel 1, about 3 min, settings rotating every 20 s (Wii figures at 10607 commands):
+
+| setting | send time | unanswered | records >3 / >10 frames | buttons >2 / >10 |
+|---|---|---|---|---|
+| 4 copies 3 ms apart | 13.6 ms | 37% | 42% / 10% | 21% / 1% |
+| 3 copies 3 ms apart | 9.7 ms | 43% | 57% / 23% | 21% / 0% |
+| 4 copies 2 ms apart | 11.0 ms | 46% | 63% / 30% | 23% / 1% |
+
+- Keep 4 copies 3 ms apart.
+- DS side, all settings mixed, at 2:59: 10638 records, 0 bad, <=2 frames 51%, >10 16% (test 25: 74%, 2.7%).
+  Unanswered was higher with the same setting too (37% against 28%), so the radio differs a lot between
+  runs; only settings rotated within one run compare.
+- Likely cause of record delays (not proven): each command carries only the 4 oldest unacknowledged
+  records, so new ones wait while acknowledgements are lost.
+- Left: try a larger record window against 4 in one rotating run.
+
+## DATE: 2026-12-29 19:27:15 | SESSION: 7af0b68b-f4db-4a31-a0a8-823f44b09cf0
+
+### Walkthrough: link test 27, record window (USA G4SE01 port)
+
+- 6 records of 104 bytes don't fit a command (about 510 bytes), so the test rotates 4 records of 104
+  bytes and 8 of 48 bytes every 20 s. Copies fixed at 4, 3 ms apart. The record header now carries the
+  size, so the DS needs the new build.
+- Host test passes, both build, Wii side starts in headless Dolphin (125 beacons, 0 invalid accesses).
+- Wii app uploaded and verified. The DS file (sd:/fsa_wltest.nds) failed: FTP server stopped
+  answering. Left: upload it, update the DS with X, run.
+
+- Later: with the FTP app reopened, fsa_wltest.nds (test 27) uploaded and verified.
+
+- Screen garbage (top left) still there in test 27: the first fix only cleared the margin. Likely cause,
+  from libogc 3.2.1 source: the framebuffer is memalign heap memory used uncached without flushing, so old
+  cached data is written back over it. Added DCFlushRange; builds, not uploaded, unverified on hardware.
+
+- Test 27 result (channel 7, about 3 min, 4 turns each): 4x104 vs 8x48: unanswered 20% / 17%, records over 3
+  frames 18% / 11%, over 10 frames 0.7% / 0.2%, buttons over 2 frames 13% / 9%. Buttons improved too, so
+  this does not show the window is the cause (8x48 commands are also usually shorter). DS side, both
+  mixed: 11008 records, 0 bad, 93% within 2 frames, 9 over 10 frames. Much better radio than test 26.

@@ -2346,3 +2346,164 @@ yes, commit and push. Still open to other ideas such as data compression or push
 ## Claude
 - tool `Bash`: check git status, note the ideas in the design doc
 - tool `Bash`: commit the DS link test and docs without the lockstep work, push to the fork
+
+## User
+yes, build the Wii-to-DS test
+
+## Claude
+- tool `Bash`: read the GBA link protocol notes on records
+- tool `Bash`: add Wii-to-DS records with acknowledgement and resend, host test, build both apps
+- tool `Bash`: Dolphin smoke test, update the logs
+Built link test 24. Asked before uploading it.
+
+## User
+yes, upload it
+
+## Claude
+- tool `Bash`: upload both builds over FTP, download and compare, note it in the logs
+Uploaded and verified.
+
+## User
+The test 24 run has ended, pull the logs
+
+## Claude
+- tool `Bash`: download the logs and read the record and button delays
+- tool `Bash`: update the design doc and logs
+All records arrived undamaged, 84% within 2 frames. The Wii test sends about 50 commands a second, not 60.
+
+## User
+yes, build it
+
+## Claude
+- tool `Bash`: move sending to its own thread and report the rate, build
+- tool `Bash`: fix a name clash, rebuild, Dolphin smoke test
+- tool `Bash`: update the logs
+Built link test 25 (Wii only). Asked before uploading it.
+
+## User
+yes, upload it
+
+## Claude
+- tool `Bash`: upload boot.dol over FTP, download and compare, note it in the logs
+Uploaded and verified.
+
+## User
+A minor thing, the Wii app shows garbage in the top left of the screen. Roll it into the next build
+
+## Claude
+- tool `Bash`: clear the framebuffer and fit the console inside its margin, build, note it in the logs
+Fixed in the source; goes out with the next build.
+
+## User
+The test 25 run has ended, pull the logs
+
+## Claude
+- tool `Bash`: download the logs and read the send rate and delays
+- tool `Bash`: check the run over time
+- tool `Bash`: update the logs
+The Wii now sends 60 a second, taking 13 ms each; delays were worse than in test 24, cause unknown.
+
+## User
+yes, build it and send it
+
+## Claude
+- tool `Bash`: add three send modes with their own figures, build
+- tool `Bash`: fix a name clash, rebuild, Dolphin smoke test
+- tool `Bash`: upload boot.dol over FTP, compare, update the logs
+
+## User
+
+The test 26 run has ended, pull the logs
+
+## Claude
+
+- tool `Bash`: downloaded the Wii and DS logs by FTP
+- tool `Bash`: read the per-setting summaries
+- tool `Bash`: compared signal and delays with earlier logs
+- tool `Bash`: checked records.h
+- tool `Bash`: appended the results to the walkthrough and this log
+
+4 copies 3 ms apart was best (37% unanswered against 43% and 46%, records over 10 frames late 10% against 23% and 30%). The run as a whole was worse than test 25. Offered to test a larger record window.
+
+## User
+
+yes, build it and send it
+
+## Claude
+
+- tool `Bash`: read the Wii and DS sources
+- tool `Bash`: made the record window selectable, host test, built both
+- tool `Bash`: Dolphin smoke test
+- tool `Bash`: uploaded over FTP (Wii app verified, DS file failed), retried
+- tool `Bash`: updated the logs
+
+6 records of 104 bytes don't fit a command, so test 27 compares 4 of 104 bytes with 8 of 48 bytes. The Wii app is on the Wii; the DS file still needs uploading because the FTP server stopped answering.
+
+## User
+
+What commands is the server refusing?
+
+## Claude
+
+- tool `Bash`: pinged the Wii and traced an FTP session
+- tool `Bash`: retried the DS file upload
+
+Only EPSV (502), which is normal. The data connection after PASV timed out. Asked for the FTP app to be reopened.
+
+## User
+
+I'll reopen it shortly. From now on, can you log in anonymously with no password, and only send or receive one file at a time?
+
+## Claude
+
+- tool `Read`, `Edit`: saved the FTP rule to memory
+- tool `Bash`: updated this log
+
+Agreed; waiting for the FTP app to be reopened.
+
+## User
+
+It's open again, upload the DS file
+
+## Claude
+
+- tool `Bash`: uploaded fsa_wltest.nds over FTP
+- tool `Bash`: downloaded it back and compared
+- tool `Bash`: updated the logs
+
+Uploaded and verified.
+
+## User
+
+The video garbage in the top left is not fixed. Can you roll a fix into the next build?
+
+## Claude
+
+- tool `Bash`: read libogc console and framebuffer source from GitHub
+- tool `Bash`: added a cache flush of the framebuffer, built, Dolphin smoke test, updated the logs
+
+Likely cause: stale cached heap data written over the framebuffer. Fix goes in the next build; unverified on hardware.
+
+## User
+
+The test 27 run has ended, pull the logs
+
+## Claude
+
+- tool `Bash`: downloaded the Wii log
+- tool `Bash`: downloaded the DS log
+- tool `Bash`: summarised the run
+- tool `Bash`: updated the logs
+
+Much better run: 93% of records within 2 frames. 8x48 beat 4x104, but buttons improved by a similar amount, so the window is not shown to be the cause.
+
+## User
+
+yes, commit and push. How quickly does the GBA<-->GC/Wii link respond?
+
+## Claude
+
+- tool `Bash`: checked status, read the GBA link notes and timing code
+- tool `Bash`: updated the design doc, committed without the lockstep work, pushed to fork
+
+GBA link: about 260 us a transfer and one full exchange a frame (Dolphin figures, not measured on hardware).

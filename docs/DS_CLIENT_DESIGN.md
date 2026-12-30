@@ -91,6 +91,16 @@ on each frame:
 
 Open: the Wii-to-DS direction (records and assets) needs the same acknowledgement; several DSes are unmeasured.
 
+Link test 24 added the other direction (a 104-byte record a frame, up to 4 unacknowledged in each command,
+`records.h`): all 17885 arrived in order and undamaged, 63 % in the frame they were made, 84 % within 2,
+1.5 % more than 10 late. Button delays and command loss did not get worse. But the Wii test sends only about
+50 commands a second (DS clock), not 60, so its "frames" are about 20 ms; sending needs its own thread.
+
+Tests 25-27: the Wii now sends from its own thread, 60 commands a second, each 4 times 3 ms apart (the best of
+three ways tried in test 26). With 4 records of 104 bytes or 8 of 48 bytes a command (test 27, channel 7), the DS
+got 93 % of 11008 records within 2 frames, 9 more than 10 late, none damaged. Whether the larger window helps is
+not shown. Unanswered commands ranged from about 20 % to 40 % between runs.
+
 ## DS client structure
 
 Written from the spec as C with libnds and dswifi; no GBA code or assets are copied (CLAUDE.md rule on derived material). Modules:
