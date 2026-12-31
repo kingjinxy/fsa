@@ -17,9 +17,9 @@ awk '!seen[$2]++' "$O/link/renames" > "$O/link/renames.1"
 for d in . jsystem srcjsystem; do
   for f in "$O"/$d/*.o; do powerpc-eabi-objcopy --redefine-syms="$O/link/renames.1" "$f" "$O/link/$(basename "$d" | tr . g)_$(basename "$f")"; done
 done
-powerpc-eabi-g++ -DGEKKO -mrvl -mcpu=750 -meabi -mhard-float -fno-exceptions -fno-rtti -Wl,--wrap=PAD_Read,--wrap=__libogc_panic,--wrap=SYS_Report,--wrap=VIDEO_Configure,--wrap=LCStoreBlocks \
+powerpc-eabi-g++ -DGEKKO -mrvl -mcpu=750 -meabi -mhard-float -fno-exceptions -fno-rtti -Wl,--wrap=PAD_Read,--wrap=__libogc_panic,--wrap=SYS_Report,--wrap=VIDEO_Configure,--wrap=LCStoreBlocks,--wrap=LCQueueWait,--wrap=GX_CopyDisp,--wrap=GX_SetCopyFilter,--wrap=GBAReset,--wrap=GBAGetStatus,--wrap=GBARead,--wrap=GBAWrite,--wrap=GBAJoyBoot,--wrap=KMutexUnlock,--wrap=KCondVarWait,--wrap=KIrqDispatch \
   "$O"/link/*.o "$O"/shim/*.o -T src/wii/hw_symbols.ld -T rvl.ld $aliases -Wl,-Map,"$O/fsa.map" \
-  -L$DEVKITPRO/libogc/lib/wii -lfat -logc -lm -o "$O/fsa.elf"
+  -L$DEVKITPRO/libogc/lib/wii -lfat -lwiiuse -lbte -logc -lm -o "$O/fsa.elf"
 # A weak declaration nothing defines links silently as a call to nowhere. (A pure virtual call
 # crashes on the GameCube too.)
 weak=$(comm -23 <(powerpc-eabi-nm "$O"/link/*.o "$O"/shim/*.o | awk '$1=="w"||$1=="v"{print $2}' | sort -u) \

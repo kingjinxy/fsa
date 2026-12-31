@@ -55,3 +55,6 @@ progress/claims.json
 ds/build/
 *.nds
 ds/*.elf
+ds/arm7/build/
+ds/arm9/build/
+ds/arm*/*.elf

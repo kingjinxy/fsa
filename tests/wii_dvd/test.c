@@ -23,6 +23,7 @@ void dvd_broadcast(void) { pthread_cond_broadcast(&c); }
 unsigned long dvd_irq_off(void) { return 0; }
 void dvd_irq_restore(unsigned long l) { (void)l; }
 void dvd_flush(void *a, unsigned long n) { (void)a; (void)n; }
+void dvd_timed(unsigned long n) { (void)n; }
 
 static int order[8], results[8], done;
 static DVDFileInfo f[4];
@@ -72,6 +73,10 @@ static void walk(const char *disc, const char *host) {
     }
 }
 
+/* no disc here: files */
+const void *dvd_disc_fst(void) { return NULL; }
+int dvd_disc_read(void *addr, unsigned long length, unsigned long words) { (void)addr; (void)length; (void)words; return 0; }
+
 int main(int argc, char **argv) {
     char host[300];
     OSDvdSetDirectory(argv[1]);
@@ -115,6 +120,12 @@ int main(int argc, char **argv) {
         assert(DVDReadPrio(&gone, buf[0], 64, 0, 2) == DVD_RESULT_FATAL_ERROR);
         assert(DVDGetDriveStatus() == DVD_STATE_FATAL_ERROR && !DVDCheckDisk());
     }
+    /* stopped before the card is unmounted: nothing more is read */
+    dvd_stop();
+    DVDFileInfo after = f[0];
+    DVDReadAsyncPrio(&after, buf[0], 0, 0, NULL, 2);
+    usleep(20000);
+    assert(DVDGetCommandBlockStatus(&after.cb) == DVD_STATE_WAITING);
     printf("PASS: %d files and %d directories match the disc's table and bytes\n", files, dirs);
     return 0;
 }

@@ -3,7 +3,7 @@
    MODE 2: event, then OSResetSystem: powers off at once
    MODE 3: like 1, but a save window is open for 4 s: must wait for it
    MODE 4: like 2, but a save window is open for 4 s: must wait for it
-   Busy loops: no VIDEO_Init here. */
+   Busy loops. */
 #include <gccore.h>
 #include <unistd.h>
 #include "wii/sdk_shim.h"
@@ -14,6 +14,7 @@ static void *writer(void *secs) {
     return NULL;
 }
 int main(void) {
+    VIDEO_Init(); /* quitting waits for a retrace */
     OSGetResetSwitchState(); /* hooks the callbacks */
 #if MODE
 #if MODE == 3 || MODE == 4

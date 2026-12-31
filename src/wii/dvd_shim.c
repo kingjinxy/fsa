@@ -23,7 +23,9 @@ static u32 entries;
 static const char *names;
 static DVDDiskID disk_id;
 static int fatal;
+static int on_disc; /* the file table is the port disc's: offsets in it are disc words */
 static DVDCommandBlock *head[PRIOS], *active;
+static int started, stopping;
 static struct { u32 entry; FILE *f; } cache[OPEN_FILES];
 
 static u32 be32(const u8 *p) { return (u32)p[0] << 24 | (u32)p[1] << 16 | (u32)p[2] << 8 | p[3]; }
@@ -34,6 +36,15 @@ static u32 length_of(u32 i) { return be32(fst + i * 12 + 8); } /* a directory's 
 static u32 next_of(u32 i) { return is_dir(i) ? length_of(i) : i + 1; }
 
 void OSDvdSetDirectory(const char *root) { root_dir = root; }
+
+static int load_disc(void) {
+    if (!(fst = (u8 *)dvd_disc_fst())) return 0;
+    entries = be32(fst + 8);
+    names = (const char *)fst + entries * 12;
+    memcpy(&disk_id, "G4SE01", 6); /* the game's own disc (USA), as the original reads it */
+    on_disc = 1;
+    return 1;
+}
 
 static int load(const char *root) {
     char path[300];
@@ -89,13 +100,20 @@ static FILE *open_entry(u32 entry) {
 /* block->offset is the disc address, as with the drive: find the file holding it. */
 static int do_read(DVDCommandBlock *b) {
     DVDFileInfo *fi = (DVDFileInfo *)b; /* cb is the first member */
+    u32 at = b->offset - fi->startAddr;
+    u32 in_file = at < fi->length ? fi->length - at : 0;
+    u32 want = b->length < in_file ? b->length : in_file;
+    if (on_disc) {
+        /* lengths and offsets are the drive's (32 and 4 bytes), so this stays inside addr */
+        if (want && !dvd_disc_read(b->addr, (want + 31) & ~31u, fi->startAddr + at / 4)) return 0;
+        memset((u8 *)b->addr + want, 0, b->length - want);
+        dvd_flush(b->addr, b->length);
+        return 1;
+    }
     u32 entry = 1;
     while (entry < entries && (is_dir(entry) || offset_of(entry) != fi->startAddr || length_of(entry) != fi->length))
         entry++;
     if (entry == entries) return 0;
-    u32 at = b->offset - fi->startAddr;
-    u32 in_file = at < fi->length ? fi->length - at : 0;
-    u32 want = b->length < in_file ? b->length : in_file;
     FILE *f = open_entry(entry);
     if (!f || fseek(f, at, SEEK_SET) != 0 || fread(b->addr, 1, want, f) != want) return 0;
     memset((u8 *)b->addr + want, 0, b->length - want); /* the last 32-byte block may pass the end */
@@ -125,7 +143,7 @@ static void reader(void) {
         dvd_lock();
         DVDCommandBlock *b = NULL;
         while (!b) {
-            for (int p = 0; p < PRIOS && !b; p++)
+            for (int p = 0; p < PRIOS && !b && !stopping; p++)
                 if ((b = head[p])) head[p] = b->next;
             if (!b) dvd_wait();
         }
@@ -133,11 +151,14 @@ static void reader(void) {
         active = b;
         dvd_unlock();
 
+        dvd_timed(0);
         int ok = do_read(b);
+        dvd_timed(b->length);
 
         dvd_lock();
         active = NULL;
         if (!ok) fatal = 1;
+        dvd_broadcast(); /* dvd_stop waits for this */
         dvd_unlock();
         if (b->command & CANCEL) finish(b, DVD_STATE_CANCELED, DVD_RESULT_CANCELED);
         else if (!ok) finish(b, DVD_STATE_FATAL_ERROR, DVD_RESULT_FATAL_ERROR);
@@ -146,11 +167,23 @@ static void reader(void) {
 }
 
 void DVDInit(void) {
-    static int started;
     if (started) return;
     started = 1;
-    if (!(root_dir ? load(root_dir) : load("sd:/fsa") || load("usb:/fsa"))) fatal = 1;
+    if (!(root_dir ? load(root_dir) : load_disc() || load("sd:/fsa") || load("usb:/fsa"))) fatal = 1;
     dvd_start(reader);
+}
+
+void dvd_stop(void) {
+    if (!started) return;
+    dvd_lock();
+    stopping = 1;
+    while (active) dvd_wait();
+    dvd_unlock();
+    for (int i = 0; i < OPEN_FILES; i++)
+        if (cache[i].f) {
+            fclose(cache[i].f);
+            cache[i].f = NULL;
+        }
 }
 
 static void queue(DVDFileInfo *fi, void *addr, s32 length, s32 offset, s32 prio, u32 command) {

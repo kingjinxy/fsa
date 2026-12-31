@@ -14,8 +14,14 @@
 #include "wii/card_shim.h"
 #include "wii/sdk_shim.h"
 
-/* diag.c and wii_link.sh's wraps; weak so the tests can link this file without them */
+/* diag.c, dvd_shim.c and main.c; weak so the tests can link this file without them */
 void diag_shutdown(void) __attribute__((weak));
+void dvd_stop(void) __attribute__((weak));
+void ds_stop(void) __attribute__((weak));
+void shim_active(void) __attribute__((weak)); /* dim.c */
+const void *dvd_disc_fst(void) __attribute__((weak));
+int wiimote_home(void) __attribute__((weak));
+void wiimote_stop(void) __attribute__((weak));
 
 _Static_assert(CARD_TIMER_HZ == OS_TIMER_CLOCK, "card_shim.h assumes the game's (GameCube) timer clock");
 
@@ -87,7 +93,7 @@ void OSSaveWindowEnd(void) {
     if (save_busy) save_busy--;
     OSRestoreInterrupts(e);
 }
-/* R + Z + B + D-pad down returns to the Homebrew Channel. It does not go through the game: a reset
+/* R + Z + B + D-pad down, or HOME on a Wii Remote, returns to the Homebrew Channel. It does not go through the game: a reset
    press only takes the game back to its title screen. It waits for a save being written. */
 enum { STAY, POWER_OFF, TO_LOADER };
 static volatile int leaving;
@@ -98,14 +104,34 @@ static void leave(int where) {
 }
 static void power_event(void) { leave(POWER_OFF); }
 
+/* The one way out, to the Homebrew Channel (libogc: the system menu if there is none). Nothing
+   of ours may still be using the hardware or the card when libogc takes them down. */
 static void quit(void) {
+    /* more than one of the game's threads can get here, and shutting down takes a while */
+    static int quitting;
+    OSDisableInterrupts();
+    int first = !quitting;
+    quitting = 1;
+    OSEnableInterrupts(); /* the waits below need them */
+    while (!first) sleep(1);
+    VIDEO_SetPreRetraceCallback(NULL); /* no more game code each frame */
     AUDIO_RegisterDMACallback(NULL);
     AUDIO_StopDMA();
     for (int i = 0; i < 4; i++) PAD_ControlMotor(i, PAD_MOTOR_STOP);
 
+    VIDEO_SetBlack(TRUE);
+    VIDEO_Flush();
+    VIDEO_WaitVSync(); /* and the motor stops reach the controllers */
+    VIDEO_WaitVSync();
+
+    SYS_Report(leaving == POWER_OFF ? "powering off\n" : "leaving the game\n");
+    if (wiimote_stop) wiimote_stop();
+    if (ds_stop) ds_stop();             /* gives the radio back */
+    if (dvd_stop) dvd_stop();           /* it reads the card */
+    if (diag_shutdown) diag_shutdown(); /* log, network, card */
     if (leaving == POWER_OFF) SYS_ResetSystem(SYS_POWEROFF, 0, 0);
-    SYS_Report("leaving to the Homebrew Channel\n");
-    if (diag_shutdown) diag_shutdown(); /* log, card, network, sound chip */
+    /* started from the disc: to the Wii Menu, whatever a Homebrew Channel left in memory */
+    if (dvd_disc_fst && dvd_disc_fst()) *(volatile u32 *)0x80001804 = 0;
     _exit(0); /* not exit(): the game's static destructors never run on the GameCube either */
 }
 
@@ -117,9 +143,16 @@ void shim_watch(void) { /* diag.c, once a second: the game may have stopped poll
     if (leaving == POWER_OFF && OSGetTime() - leave_time > OSSecondsToTicks((OSTime)POWER_MAX_SECS))
         SYS_ResetSystem(SYS_POWEROFF, 0, 0);
 }
+static int in_use(const PADStatus *s) { /* for dim.c: anything pressed or pushed */
+    return s->button || abs(s->stickX) > 24 || abs(s->stickY) > 24 || abs(s->substickX) > 24 ||
+           abs(s->substickY) > 24 || s->triggerL > 40 || s->triggerR > 40;
+}
 void shim_pad(const PADStatus *status) { /* diag.c, after each PADRead */
     for (int i = 0; i < 4; i++)
+        if (shim_active && status[i].err == 0 && in_use(&status[i])) shim_active();
+    for (int i = 0; i < 4; i++)
         if (!leaving && status[i].err == 0 && (status[i].button & EXIT_COMBO) == EXIT_COMBO) leave(TO_LOADER);
+    if (!leaving && wiimote_home && wiimote_home()) leave(TO_LOADER);
     leave_if_ready();
 }
 
@@ -139,7 +172,7 @@ BOOL OSGetResetSwitchState(void) { return OSGetResetButtonState(); }
 
 /* Dolphin's RESTART/HOTRESET are not libogc's SYS_RESTART/SYS_HOTRESET (libogc's HOTRESET
    restarts the application): the game's hot resets all mean "leave to the menu" (disc
-   removed, "quit" on the save and file screens). */
+   removed, "quit" on the save and file screens), which here is quit(). */
 void OSResetSystem(s32 reset, u32 resetCode, s32 forceMenu) {
     (void)forceMenu;
     /* like the SDK's card shutdown hook: let a save in progress finish */
@@ -159,7 +192,7 @@ void OSResetSystem(s32 reset, u32 resetCode, s32 forceMenu) {
         if (OSRestartHook) OSRestartHook(resetCode);
         /* fall through */
     default:
-        SYS_ResetSystem(SYS_RETURNTOMENU, 0, 0);
+        quit();
     }
 }
 
@@ -237,4 +270,11 @@ void __wrap_LCStoreBlocks(void *dest, void *tag, u32 blocks) {
     u32 upper = ((blocks >> 2) & 0x1F) | ((u32)dest & 0x0FFFFFFF);
     u32 lower = ((blocks << 2) & 0xC) | (u32)tag | 0x2;
     __asm__ volatile("mtspr 922,%0\n\tmtspr 923,%1" : : "r"(upper), "r"(lower));
+}
+/* libogc 3's LCQueueWait looks at the wrong bits of HID2 and never waits: the movie decoder then overwrote the left of a
+   strip still being copied out. The queue's length is in bits 4-7, as in the SDK's. */
+void __wrap_LCQueueWait(u32 length) {
+    u32 hid2;
+    do __asm__ volatile("mfspr %0,920" : "=r"(hid2));
+    while ((hid2 >> 24 & 0xF) > length);
 }

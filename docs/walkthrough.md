@@ -708,6 +708,19 @@ Link already moved every frame. No sprite went missing in the captured frames. N
 sending a recorded log at 60 reads a second: 2,429 reads, no differences, the original finishing well behind. Keepalive
 added afterwards, untested. Not run against a Wii.
 
+## DATE: 2026-12-23 19:25:03 | SESSION: 3acc25a8-f6d9-4e2a-845a-b6e2bb5071c0
+
+### Walkthrough: lockstep check by disc file (original = USA G4SE01)
+- New: `tools/lockstep_hook.c` (runs inside the original), `tools/lockstep_disc.py` (patches an image, loads a log).
+  `src/wii/diag.c` now also writes records into `games/G4SE01/game.iso`. Usage in WII_PORT_PLAN.md.
+- Found: uncached 16-bit stores to MEM1 put the whole register into the word (Dolphin reproduces it); draw the
+  framebuffer with 32-bit stores.
+- Tested in Dolphin only. Port log, 5,410 reads: no differences. One altered coordinate: reported. Port writing a
+  17 MB stand-in image: 206 records equal to its text log (5 more lines came after the last flush, at the kill),
+  and the patched original ran those bytes clean.
+- Left: real Wii with Nintendont and with Swiss; SD Gecko writing (Dolphin test used the front slot only).
+  Test images in `build/lockstep/` (2.8 GB, ignored by git).
+
 ## DATE: 2026-12-27 SESSION: 7af0b68b-f4db-4a31-a0a8-823f44b09cf0
 
 ### Walkthrough: DS link options, design corrections (USA G4SE01)
@@ -1092,3 +1105,880 @@ Wii + original DS, channel 1, about 3 min, settings rotating every 20 s (Wii fig
   frames 18% / 11%, over 10 frames 0.7% / 0.2%, buttons over 2 frames 13% / 9%. Buttons improved too, so
   this does not show the window is the cause (8x48 commands are also usually shorter). DS side, both
   mixed: 11008 records, 0 bad, 93% within 2 frames, 9 over 10 frames. Much better radio than test 26.
+
+## DATE: 2026-12-29 19:42:27 | SESSION: 7af0b68b-f4db-4a31-a0a8-823f44b09cf0
+
+### Walkthrough: preparing to measure the GBA link on the Wii (USA G4SE01 port)
+
+The port on the Wii card (2026-12-22) predates the GBA transfer logging; build/wii/card (2026-12-23,
+fa492b2b7) has it and has not been run on hardware. Plan: put it in a second app folder, sd:/apps/fsa_gbatime,
+leaving the working one; run with a GBA; read sd:/fsa/log.txt. Nothing uploaded yet.
+
+## DATE: 2026-12-29 19:59:42 | SESSION: 7af0b68b-f4db-4a31-a0a8-823f44b09cf0
+
+### Walkthrough: level skip for test runs (USA G4SE01 port)
+
+`tools/wii_patch.py`: with `sd:/fsa/skip`, every stage that starts is stage 0, level 0 (the game's first; the
+2026-12-22 one-off used (1,0), The Coast). Built from the current tree into build/wii/gbatime (with the GBA
+transfer log). Dolphin, replaying lake_hylia_house.txt: stage 8/3 replaced by 0/0, 40 actors, four Links,
+no hang or crash; picture not looked at. Not uploaded, not run on a Wii.
+
+- Uploaded to sd:/apps/fsa_gbatime/ (boot.dol verified, meta.xml) and created sd:/fsa/skip. Next: run with a
+  GBA, then read sd:/fsa/log.txt. Delete sd:/fsa/skip afterwards.
+
+## DATE: 2026-12-29 20:18:15 | SESSION: 7af0b68b-f4db-4a31-a0a8-823f44b09cf0
+
+### Walkthrough: GBA did not link with the timing build on the Wii (USA G4SE01 port)
+
+User: GBA plugged in at the player-count screen did not link; the Dec 22 build linked; restarting the Wii did
+not help; the level skip worked. Wii log: about 200 SI transfers a second to port 1, nearly all 4-byte status
+checks, so the program was never sent. Game code is unchanged since the Dec 22 build; differences are
+src/wii (logging, lockstep) and wii_patch.py. Dolphin with an emulated GBA connected from boot links (3240
+transfers a second) with and without fsa/skip. Hot-plug and hardware not covered. Cause unknown.
+
+- Likely cause: SecParams (the GBA key exchange buffer the DSP writes to) needs 32-byte alignment; GCC gave it
+  16 bytes off in the timing build (added statics moved .bss). Dolphin does not enforce it. Aligned it and the
+  DSP ucode under __wii__ (GBA.c, GBAKey.c); rebuilt; both at mod 32 = 0; matching build SHA-1 OK. Not tried on
+  hardware yet.
+
+- Fixed build uploaded to sd:/apps/fsa_gbatime/boot.dol and verified.
+
+- On the Wii: the fixed timing build first gave a black screen (launched right after the FTP app), then after a
+  restart a crash: exception 4, PC 0a006154, LR 803d6154 (KThreadSwitchTo), DAR 0. PC is LR with its top half
+  overwritten, which suggests memory corruption. Log not read yet (FTP not reachable).
+
+- Second look: the card log of the crashed start is empty; the GBA was off and no title screen, so the link code
+  did not run. Compared layouts with the build before the alignment fix: only SecParams and port-shim/libogc data
+  after it moved; no game or audio buffer. Cause of the crash unknown; possibly the 2026-12-22 relaunch crash.
+  Asked for a start from full power-off.
+
+- Cold start on the Wii: title screen, GBA connected, stage 0-0 played. So the alignment fix holds on hardware.
+  GBA link, one GBA, in the level: 3240 transfers per 60 frames (54 a frame), 270 us average, about 620 us
+  longest (one 8.2 ms during setup): about 14.6 of 16.7 ms a frame.
+- User-reported, not investigated (port on Wii, real GBA): (1) in the house in stage 0-0, cannot move further
+  north; (2) changing formation with L, the icons on the GBA do not appear correctly. Not compared with the
+  original yet.
+
+- House bug, Dolphin (port, GC controller, lake_hylia_house.txt plus stick up at read 43800): Link 0 was inside
+  (layer 9, y 116), then by the next sample 2 s later back outside (layer 0). Not the reported behaviour, and
+  no original run to compare with yet; inconclusive. Formation icon code not found yet.
+
+- User, regular (Dec 22) build, GC controller: after the sword cutscene in the opening area Link is moved south
+  and cannot go north. So not the GBA, the level skip or changes since Dec 22. Running tools/lockstep.py on the
+  Dolphin run's log to find where the port first differs from the original.
+
+- Comparison result: the port (current build, Dolphin) matched the original up to read 21600 (stopped by its
+  70 min limit), past the four Links appearing at 12732 in the prologue, and Link then walks north freely. So
+  the reported block does not happen there; hardware-only or input-dependent is still open. Capturing video.
+
+- CORRECTION: the capture shows Link still before the sword pedestal at frame 21800, so the comparison (to read
+  21600) stopped BEFORE the sword is drawn. It does not cover the reported bug. The 12732 event was not the sword.
+
+- Longer capture: in Dolphin the port walks Link north after the cutscene and draws the sword (about frame
+  23900). The reported block does not happen there with these inputs. Next: record the run on the Wii over the
+  network (fsa/record).
+
+## DATE: 2026-12-30 10:03:08 | SESSION: 7af0b68b-f4db-4a31-a0a8-823f44b09cf0
+
+### Walkthrough: Wii port shutdown, and the Homebrew Channel in Dolphin
+
+Changed (build/wii/gbatime, USA G4SE01 port; uncommitted):
+- One way out (sdk_shim.c quit): runs once even if two game threads ask; drops the game's retrace
+  callback, stops audio and rumble, blanks the screen, stops the disc thread (dvd_stop, new),
+  closes log/network/card, then _exit (or power off). The game's own "quit" now uses it instead
+  of jumping to the Wii system menu with nothing closed; the power button does too.
+- diag.c: a message from another thread no longer reopens (and so empties) the log after it is
+  closed; the network is only shut down if it came up; the DSP reset is left to libogc; the
+  previous run's log is kept as sd:/fsa/log_prev.txt.
+- main.c: logs the IOS version and the path the loader passed.
+
+Tests: wii_power, wii_relaunch, wii_dvd (with a dvd_stop check) pass; main.dol SHA-1 OK.
+
+Homebrew Channel: FIX94/hbc 1.1.4-1 WAD in ~/tools/hbc (from GitHub), booted directly by Dolphin.
+The port can be launched from it with the emulated GameCube controller fed by a pipe; this needs
+Dolphin.Input.BackgroundInput=True and the emulated Wii Remote off (Source = 0).
+
+Open:
+- Dolphin does not get back to the channel after any program exits (a trivial one too), so the
+  return to the HBC, and port -> quit -> port, can only be tested on the Wii.
+- In Dolphin some builds jump to 0x80520000 during the port's exit, before the channel's stub
+  is reached (a trivial program does not). A bare _exit(0) from the game also crashed. It comes
+  and goes with build changes; cause not found.
+
+## DATE: 2026-12-30 10:26:23 | SESSION: 7af0b68b-f4db-4a31-a0a8-823f44b09cf0
+
+### Walkthrough: the port as a Wii disc image (USA G4SE01)
+
+- tools/wii_disc.py builds build/wii/disc/XFSE01.wbfs (268 MB) from the linked port and orig/
+  (stays out of git). tools/wii_apploader.c is our own apploader: main.dol and the file table.
+- Started from that disc (ID XFSE01), the port reads game files from the partition through
+  /dev/di (dvd_thread.c, dvd_shim.c); saves and logs stay on the SD card. Quitting clears any
+  Homebrew Channel stub in memory, so it goes to the Wii Menu.
+- wit (Wiimms ISO Tools, from GitHub) is built in ~/tools/wiimms-iso-tools; ncurses and tinfo
+  are linked through symlinks in its locallib/, nothing was installed.
+- Tested in headless Dolphin with an SD card holding no game files: title screen reached; quit
+  runs to the end without a crash (Dolphin has no Wii Menu to show). Power and DVD tests pass.
+- Open: try it with USB Loader GX on the Wii (load, play, save, quit).
+
+## DATE: 2026-12-30 10:36:41 | SESSION: 7af0b68b-f4db-4a31-a0a8-823f44b09cf0
+
+### Walkthrough: Wii Menu in Dolphin
+
+- Installed the USA system software with Dolphin's online update, in ~/tools/dolphin-wiimenu
+  (104 MB, outside the repo; the user's own Dolphin folder untouched). Driven with mouse clicks
+  on a private Xvfb display. To use it, copy its Wii/ folder into a test user folder.
+- The disc build (XFSE01) quits to the Wii Menu there.
+- The HBC's return stub still doesn't relaunch the channel, even after a trivial program:
+  emulation stops right after the stub closes ES. Return to the HBC needs the real Wii.
+
+## DATE: 2026-12-30 10:48:22 | SESSION: 7af0b68b-f4db-4a31-a0a8-823f44b09cf0
+
+### Walkthrough: booting the disc build from the Wii Menu in Dolphin
+
+- Ran the Wii setup with an emulated Wii Remote fed by a pipe (IR/Total Pitch = 40, on a
+  private Xvfb display). The setup doesn't persist: Dolphin restores SYSCONF on stop.
+- Disc Channel -> Start booted XFSE01 to the title screen; R+Z+B+D-pad down returned to the
+  Wii Menu.
+- Open: a second launch from the Disc Channel in the same session hung on a black screen. It
+  logged "starting the game" and one "video mode", never the audio data load; the hang watch
+  thread never reported and the quit buttons did nothing. Seen once; cause unknown. Possibly the
+  black screen seen on the Wii when reopening the port.
+- Open: the disc has no Wii banner, so the Disc Channel shows a blank preview and a GameCube icon.
+
+## DATE: 2026-12-30 11:20:18 | SESSION: 7af0b68b-f4db-4a31-a0a8-823f44b09cf0
+
+### Walkthrough: black screen on the second launch (USA G4SE01 port)
+
+- Dolphin keeps the Wii's settings after all: the earlier stop command signalled Dolphin twice
+  (force quit). One SIGTERM, and no -C SYSCONF override, keeps the setup.
+- Reproduced: the second Disc Channel launch in a session crashed early (invalid accesses, then
+  the crash handler looping). Cause: the port never zeroed the arena, which the SDK's OSInit does
+  before main(); the game found the previous run's data. main.c now clears it (the save region
+  stays after a restart). A sound chip reset tried first did nothing and was taken out.
+- Three launches and quits in a row work in headless Dolphin.
+- The HBC and USB loaders also leave memory dirty, so this may explain problems seen only on the
+  Wii (black screen on reopening; perhaps the house, sword-area and formation-icon bugs). Not
+  verified on hardware.
+- MEM2 is not cleared.
+
+## DATE: 2026-12-30 11:23:43 | SESSION: 7af0b68b-f4db-4a31-a0a8-823f44b09cf0
+
+### Walkthrough: disc test closed; booting stays with the HBC app
+
+- The user marked the disc image test successful for now (verified in Dolphin only). The port
+  keeps booting as a Homebrew Channel app on the SD card.
+- Open: the build with the arena clearing has not been run on the Wii, nor launched from the HBC
+  in Dolphin since that change. Nothing from this session is committed.
+
+## DATE: 2026-12-30 18:39:01 | SESSION: 7af0b68b-f4db-4a31-a0a8-823f44b09cf0
+
+### Walkthrough: fixed build uploaded over the regular app
+
+- USA G4SE01 port: build/wii/gbatime/fsa.dol replaced sd:/apps/fsa/boot.dol (read back, identical).
+  The previous (Dec 22) boot.dol is saved as build/wii/boot_dec22_backup.dol.
+- sd:/fsa/skip is still on the card, so this build starts every stage at the first level.
+- Left: run it on the Wii.
+
+- sd:/fsa/skip deleted from the Wii at the user's request: stages now start where the game says (recreate the empty file to skip again).
+
+## DATE: 2026-12-30 18:51:09 | SESSION: 7af0b68b-f4db-4a31-a0a8-823f44b09cf0
+
+### Walkthrough: hardware run of the fixed build; HOME on a Wii Remote exits
+
+- Hardware run (USA G4SE01 port, from the HBC, network log): no errors, ended in a normal quit.
+  The user did not see the house or sword-area bugs. One launch in the log, so no relaunch covered.
+- Added: HOME on a Wii Remote or Classic Controller leaves the game the same way as R+Z+B+down
+  (waits for a save being written; unsaved progress is lost). Needs -lwiiuse -lbte; WPAD_Init
+  runs after the game claims MEM1; WPAD_Shutdown on quit.
+- Built (build/wii/gbatime/fsa.dol), tests/wii_power PASS. Not run on the Wii or in Dolphin.
+- Left: upload, try HOME, and check that Bluetooth does not change the GBA link timing.
+- HOME build uploaded to sd:/apps/fsa/boot.dol and read back identical; the replaced one is build/wii/boot_prev_backup.dol.
+
+## DATE: 2026-12-30 19:02:23 | SESSION: 7af0b68b-f4db-4a31-a0a8-823f44b09cf0
+
+### Walkthrough: HaxxStation patched ROM built
+
+- Cloned enderghast13/dspatch.py (GitHub, GPLv2) into ~/Documents/fsa-tools-external/dspatch.py
+  (outside the repo; not committed).
+- Pulled the user's own DS Download Station - Volume 1 (USA) ROM from the Wii's SD card root
+  over FTP (one file).
+- Ran dspatch.py with no code changes, patching the Download Station ROM to add ds/fsa_client.nds
+  as an extra download-play title. Output: build/wii/haxxstation_fsa_client.nds (gitignored).
+- Not run compressed (python-lzo isn't installed; asked before installing it, not yet approved).
+- Left: run the patched ROM on the flashcart DS as the demo station and try Download Play from a
+  stock DS/DSi/3DS; confirm the client runs the same as from the flashcart build.
+
+## DATE: 2026-12-30 19:20:00 | SESSION: 2e14c565-3531-4fdd-a252-dcf28c61f631
+
+### Walkthrough: the port hosts DS Download Play (USA G4SE01 port)
+
+- src/wii/ds_host.c, ds_image.c: Download Play ported from FIX94/wii-ds-rom-sender (MIT), then the link
+  test's session. On when sd:/fsa/ds/client.nds exists. One DS; button changes are logged, the game
+  does not see them yet. Hooked into main.c and the quit path (sdk_shim.c). The network log stays
+  available in DS mode (needs the wired adapter).
+- Built build/wii/ds/fsa.dol. tests/wii_ds (image building, on the PC) passes. Not run on the Wii.
+- SD files staged in build/wii/ds_sd/ (client.nds is the link test's program). Not uploaded.
+- Left: put haxxstation.nds on the SD root, upload, try a DS. Then the GBA* backend.
+
+## DATE: 2026-12-30 19:25:00 | SESSION: 2e14c565-3531-4fdd-a252-dcf28c61f631
+
+### Walkthrough: DS host build uploaded; logs of the HOME build
+
+- Uploaded boot.dol (build/wii/ds), fsa/ds/client.nds, fsa/ds/demomenu.bin; each read back identical.
+  Previous boot.dol: build/wii/boot_before_ds_backup.dol. Renamed the card's Download Station ROM to
+  haxxstation.nds.
+- Logs (build/wii/logs/): both runs end in "leaving the game", no errors. With Bluetooth (HOME build)
+  the GBA link is unchanged: 3240 transfers/s, 270 us average, about 620 us longest. The game has
+  564 KB less free heap than before it; the DS build takes about 90 KB more.
+
+## DATE: 2026-12-30 19:35:00 | SESSION: 2e14c565-3531-4fdd-a252-dcf28c61f631
+
+### Walkthrough: first DS run; compressed files; burn-in dimming (USA G4SE01 port)
+
+- Hardware: the DS took the Download Station client, which joined and received the menu, then left without
+  asking for our program ("lost connection"). Likely cause: the files were sent uncompressed (unconfirmed).
+- tools/ds_pack.py compresses both with the system's liblzo2; the port now reads fsa/ds/program.bin and
+  menu.bin instead of client.nds and demomenu.bin.
+- src/wii/dim.c: with the Wii's burn-in reduction on, half brightness after 5 minutes without input (GameCube
+  pads, Wii Remote, GBA or DS buttons). Not seen on hardware or in Dolphin.
+- Built build/wii/ds/fsa.dol, tests/wii_power and tests/wii_ds pass. Not uploaded.
+
+## DATE: 2026-12-30 19:39:00 | SESSION: 2e14c565-3531-4fdd-a252-dcf28c61f631
+
+### Walkthrough: second DS run, same failure
+
+- Compressed files: the DS still takes the whole menu and leaves without asking for the program, so
+  compression was not the (only) cause.
+- ds_host.c now logs, with times, what the DS sends from the menu on. Built, not uploaded.
+- Not known: whether wii-ds-rom-sender itself works with this Wii, DS and ROM. Running it is the control.
+
+## DATE: 2026-12-30 19:52:00 | SESSION: 2e14c565-3531-4fdd-a252-dcf28c61f631
+
+### Walkthrough: why the Download Station client left
+
+- Control run: wii-ds-rom-sender v3.3 (put on the card) boots our test program on the same DS. So the
+  fault was the port's.
+- Its log: the 228-byte menu took 7.6 s. The receive thread was above the send thread (81, 80), so
+  replies were counted and then cleared by the sender. Both are now 80. Likely cause, not yet confirmed.
+- Built build/wii/ds/fsa.dol. Left: upload and run.
+
+## DATE: 2026-12-30 19:52:00 | SESSION: 2e14c565-3531-4fdd-a252-dcf28c61f631
+
+### Walkthrough: equal priorities changed nothing; replies now counted whenever they arrive
+
+- Hardware: menu still 7.4 s, same "lost connection". The priority theory was wrong.
+- ds_host.c counts a reply that arrives while its command is still being sent (suspected on IOS58), and
+  logs sends, send time, replies and errors at each state change. Built, not uploaded.
+
+## DATE: 2026-12-30 20:10:00 | SESSION: 2e14c565-3531-4fdd-a252-dcf28c61f631
+
+### Walkthrough: third DS run; a standalone host to narrow it down
+
+- Counting replies during sends changed nothing (none arrive then). The DS stayed at "looking for
+  software"; the Wii froze some 30 s later (cause unknown).
+- The log shows the menu's empty end packet with 0 sends. A PC simulation of the same code (new:
+  tests/wii_ds/flow.c) sends it properly; the difference is not explained.
+- tests/wii_ds/app: ds_host.c alone, on IOS58 and on IOS21 (build/wii_ds/apps/). Not uploaded.
+
+## DATE: 2026-12-30 20:35:00 | SESSION: 2e14c565-3531-4fdd-a252-dcf28c61f631
+
+### Walkthrough: standalone host fails the same way; menu position now logged
+
+- Hardware: fsa_ds_test (IOS58, no game) fails like the port, so the game is not the cause. It sat 28 s on
+  the menu with 2616 replies counted; fsa_ds_test21 crashed at startup.
+- The compiled counting code is as written. Added a log of every menu packet and a once-a-second line;
+  fsa_ds_test re-uploaded.
+- Open idea: wii-ds-rom-sender was built with 2017's libogc, ours with 3.2.1 (unproven).
+
+## DATE: 2026-12-30 20:45:00 | SESSION: 2e14c565-3531-4fdd-a252-dcf28c61f631
+
+### Walkthrough: the menu goes through in 0.6 s, then the DS leaves at the end packet
+
+- fsa_ds_test: all eight menu packets "done"; the DS left 66 ms into the empty end packet. Guess: a lost
+  packet, since one reply of any kind moves to the next and about 15 % of sends report an error.
+- Menu packets now go 32 times each, program packets 4. Built, not uploaded.
+
+## DATE: 2026-12-30 20:55:00 | SESSION: 2e14c565-3531-4fdd-a252-dcf28c61f631
+
+### Walkthrough: the DS takes a third of our program
+
+- fsa_ds_test with more sends: menu accepted, program requested, the DS reached about 33 % and left.
+  About 11 % of sends reported an error.
+- Program packets now go at least 8 times besides the two replies. Built and uploaded to fsa_ds_test.
+
+## DATE: 2026-12-30 21:05:00 | SESSION: 2e14c565-3531-4fdd-a252-dcf28c61f631
+
+### Walkthrough: 73 % of the program
+
+- At least 8 sends a packet: the DS left at about 73 % after 35 s, 10.6 % of sends reporting errors. Random
+  loss would not explain that, so either losses come in bursts or it is something else.
+- Added to the leave line: packet, offset, silence before, longest run of failed sends. Built, not uploaded.
+
+## DATE: 2026-12-30 21:15:00 | SESSION: 2e14c565-3531-4fdd-a252-dcf28c61f631
+
+### Walkthrough: failures come in bursts
+
+- About 6 % this run: the DS went quiet at packet 0xb0, left 3.5 s later; up to 13 failed sends in a row,
+  15 % failed overall. The 8-send minimum counted failed sends.
+- Now 8 sends that did not report a failure; the leave line also gives the time since any frame.
+  Built, not uploaded.
+
+## DATE: 2026-12-30 21:25:00 | SESSION: 2e14c565-3531-4fdd-a252-dcf28c61f631
+
+### Walkthrough: the whole program sent; DS still fails at about 98 %
+
+- All 116698 bytes went; longest run of failed sends 6, the DS replied until 40 ms before leaving, which
+  was 62 ms into the end packet. No rejoin after it.
+- Our program image is byte-identical to what wii-ds-rom-sender's own code builds, and the card's
+  program.bin matches. So the image is not the fault; delivery or the end of the transfer is.
+
+## DATE: 2026-12-30 21:35:00 | SESSION: 2e14c565-3531-4fdd-a252-dcf28c61f631
+
+### Walkthrough: read the Download Station client; the program now goes in rounds
+
+- Unpacked and disassembled ds_demo_client.srl (from the user's Download Station ROM; nothing committed).
+  Its port 15 callback (0x23327b8) files the program's packets by number in a table and ignores ones it has;
+  on the empty packet (0xFFFF) the app compares the bytes it has with the announced length and shows
+  "Connection to the download station has been lost" if any are missing (0x2324108). The percentage is bytes
+  received. The callback sends no acknowledgement; the port 1 answers we count look like the library's own.
+- So 98 % at the end packet meant about 2 % of the bytes never arrived. All copies of a packet used to go
+  together, in one pass; a burst of loss took them all, and neither the radio's failure notices nor an
+  answer (which may belong to an earlier packet) proves delivery.
+- The wireless library's repeat filter (ARM7 0x23955e0) drops only numbers 0-127 behind the last one, so
+  another round is accepted.
+- src/wii/ds_host.c: each program packet goes once per round, rounds repeat until 10 answers per packet, then
+  the end packet. The menu is unchanged (32 answers a packet; its callback has no table).
+- tests/wii_ds/flow.c: the DS now follows those rules, with burst loss and late answers. Old code: 0 of 50
+  downloads at 20-80 % loss, giving up with 64-94 % of the bytes; new: 49-50 of 50. The lateness (12
+  commands) is a guess; with prompt answers the old code passes too.
+- fsa_ds_test (IOS58) rebuilt; not uploaded or run. The port's boot.dol still has the older ds_host.c.
+- Uploaded to sd:/apps/fsa_ds_test/ afterwards, on the user's go-ahead.
+
+## DATE: 2026-12-30 21:50:00 | SESSION: 2e14c565-3531-4fdd-a252-dcf28c61f631
+
+### Walkthrough: wii-ds-rom-sender rebuilt with the current SDK
+
+- The user's idea, as a control: FIX94's v3.3 source with today's devkitPPC/libogc, once reloading IOS21 as it
+  does and once staying on the loader's IOS (build/wii_ds/apps/ds_sender_new{21,58}/). Sources stay in the scratchpad.
+- Changes: a stub for libwiidrc (Wii U GamePad, not installed), the title, and send/receive thread priority
+  0x80 -> 0x7F: this libogc has a new thread kernel where 0x80 is a flag and leaves priority 0, the lowest;
+  in 2017 it was the highest. ds_host.c uses 80 and is not affected.
+- Not uploaded or run. The rounds build of fsa_ds_test has no reported result yet either.
+
+## DATE: 2026-12-30 22:10:00 | SESSION: 2e14c565-3531-4fdd-a252-dcf28c61f631
+
+### Walkthrough: first run of the rounds build stuck sending the station client
+
+- ds_test.log had three new sessions, two of them the older build. The rounds build stuck before reaching the
+  changed code: 121 s in "sending the station client", on block 204 of 591, with frames still coming (4 ms before
+  the end). The end looks like the app being quit. Cause unknown; every earlier run passed this in 17-23 s.
+- One older-build session was dropped as "silent" 2.6 s after joining, though silence takes 5 s: a frame arriving
+  between reading the clock and the check made the difference wrap. Fixed (src/wii/ds_host.c).
+- Added a line every 2 s while sending the station client: block, requests, time since the last one.
+- fsa_ds_test rebuilt, not uploaded; tests/wii_ds passes. The rounds are still untested on hardware.
+
+- Uploaded on the user's go-ahead: the new fsa_ds_test, and ds_sender_new58 / ds_sender_new21 as new folders in
+  sd:/apps/; read back and compared. Stopped the waiting network logger (the standalone apps have no network log).
+
+## DATE: 2026-12-30 22:50:00 | SESSION: 2e14c565-3531-4fdd-a252-dcf28c61f631
+
+### Walkthrough: the rebuilt sender works on IOS58, so the fault is in ds_host.c
+
+- User's runs: ds_sender_new58 (FIX94's source, current SDK, IOS58) was much faster and booted the link test.
+  ds_sender_new21 raised an exception at startup. fsa_ds_test took 43 s for the station client, then failed at
+  about 3 %: 36 answers to 902 sends.
+- So neither the SDK nor IOS58 is the cause, and the rounds were treating a symptom; the late-answer model in
+  flow.c that supported them is not borne out. Both removed.
+- By reading, the driver calls and packets match the sender's. Found different: thread priorities (sender:
+  send/receive highest, notifications 64; ours all 80, the same as libogc's Bluetooth thread) and the
+  send-and-wait step. A comment wrongly said the priorities matched.
+- Next two builds each remove differences: fsa_ds_test = ds_host.c with the sender's priorities and its
+  sendTimes step for step; ds_sender_auto = FIX94's code with our log, starting by itself like ours.
+  Not uploaded. If fsa_ds_test works, the port's own thread priorities need checking against 127.
+- Uploaded both (read back and compared); deleted sd:/apps/ds_sender_new21 and fsa_ds_test21 at the user's request.
+
+## DATE: 2026-12-30 23:05:00 | SESSION: 2e14c565-3531-4fdd-a252-dcf28c61f631
+
+### Walkthrough: ds_host.c completes Download Play and links
+
+- fsa_ds_test (IOS58, sender's priorities and sendTimes) on the user's DS: station client in 20.5 s, the program
+  in 14 s (2718 sends for 927 packets, 13 % errors), link test booted, rejoined and linked: 312 replies and 30
+  button changes in the last report before it left, 6.6 s after joining.
+- The first step was no faster than before (17-23 s) and errors no rarer, so the radio did not get better; the
+  send-and-wait step is the likelier fix than the priorities. Not separated. One successful run so far.
+- Next: ds_sender_auto for comparison, a repeat of fsa_ds_test, then ds_host.c into the port, checking priority
+  127 against the game's threads.
+
+## DATE: 2026-12-30 21:02:00 | SESSION: 2e14c565-3531-4fdd-a252-dcf28c61f631
+
+(The two entries above are stamped later than the clock; this one follows them.)
+
+### Walkthrough: ds_sender_auto compared, the working ds_host.c built into the port
+
+- ds_sender_auto (FIX94's code, current SDK, our log) also worked: station client 20.6 s, program 15.8 s, about 9 %
+  send errors. fsa_ds_test (ours): 19.6 s and 14.0 s, 13 %. One run each, so equal within what we can tell.
+- Port thread priorities, by reading: ds_host's send/receive (LWP 127) sit above every game thread and its notify
+  thread (64) just above OS priority 16; all do short work and sleep. Not tested with the game running.
+- Port (USA G4SE01) recompiled and linked: build/wii/ds/fsa.dol, sha1 a506ddf5, staged in build/wii/ds_sd. The new
+  host code is confirmed in the binary. Not uploaded, not run.
+- Left: upload, run in the game with the network logger on, repeat runs, then connect the game's GBA calls to the link.
+
+## DATE: 2026-12-30 21:03:53 | SESSION: 2e14c565-3531-4fdd-a252-dcf28c61f631
+
+### Walkthrough: port build with the working ds_host.c uploaded
+
+- Card's previous boot.dol saved as build/wii/boot_before_sendtimes.dol (sha1 8988164e); the new one (a506ddf5) uploaded
+  to sd:/apps/fsa/boot.dol and read back identical. Network logger restarted, writing build/wii/logs/net_ds_game.log.
+- Left: the user's run in the game.
+
+## DATE: 2026-12-30 21:06:40 | SESSION: 2e14c565-3531-4fdd-a252-dcf28c61f631
+
+### Walkthrough: Download Play and the DS link work inside the game
+
+- User's run of the port (USA G4SE01, a506ddf5): station client 22.4 s, program 12.5 s (274 errors in 2371 sends), link
+  test booted and linked: 2397 replies and 198 button changes over about 25 s in the last report read. User saw no stutter.
+- A GBA was polled on port 1 at the same time: 3240 transfers per 60 game frames throughout, 271 us average. One
+  such report per second of the DS log lines, so about 60 frames a second (coarse, not a timing measurement).
+- One run. docs/DS_CLIENT_DESIGN.md brought up to date.
+- Left: connect the game's GBA* calls to the DS link; repeat runs.
+
+## DATE: 2026-12-30 21:07:19 | SESSION: 2e14c565-3531-4fdd-a252-dcf28c61f631
+
+### Walkthrough: the game froze about 40 s into the DS link
+
+- Last log line 21:06:41, up to then normal (3974 replies, 60 frames a second). Nothing after it, not even the watch
+  thread's HANG report due 10 s later. The Wii still answered ping, but that is IOS, not the game.
+- So either the whole PowerPC side stopped (crash screen, a top-priority thread that never yields, interrupts off) or
+  only the network output did along with the game. The card's log.txt tells which: the watch thread writes there too.
+- Log kept as build/wii/logs/net_ds_game_freeze.log. Cause not known.
+
+## DATE: 2026-12-30 21:14:14 | SESSION: 2e14c565-3531-4fdd-a252-dcf28c61f631
+
+### Walkthrough: message queues made safe from interrupts (likely the freeze)
+
+- At the freeze: title screen frozen, no sound, DS unlinked, Wii remote dead. The card's log.txt ends on the same line as
+  the network log, without a HANG report: fits the main processor stopping (stuck IOS calls not ruled out).
+- Found in os_shim.c: message queues took a KMutex, and JUTVideo's retrace callback sends to one from an interrupt every
+  frame. If the interrupt comes while a thread preempted inside the queue holds the lock, KMutexUnlock runs for the
+  wrong thread and libogc 3.2.1 spins forever with interrupts off. Old bug of the port; the DS threads (highest priority,
+  waking hundreds of times a second) make the preemption far likelier.
+- tests/wii_os has a new case (interrupt sends, main thread receives, a higher thread cuts in): the old queue froze
+  Dolphin within 5000 messages, the new one (interrupts off, no lock, as the SDK) passes 100000.
+- Port rebuilt (528/199/2, sha1 d600423b), staged; wii_os, wii_time, wii_power, wii_ds tests pass. Not run on the Wii.
+- Not proven to be the freeze the user saw: the test is much denser than the game. Needs a long run on hardware.
+
+## DATE: 2026-12-30 21:15:23 | SESSION: 2e14c565-3531-4fdd-a252-dcf28c61f631
+
+### Walkthrough: message queue fix uploaded
+
+- sd:/apps/fsa/boot.dol replaced with d600423b, read back identical (the one before, a506ddf5, is the build that froze).
+  Network logger restarted, writing build/wii/logs/net_ds_queuefix.log.
+- Left: a run of 20-30 minutes or more with the DS linked.
+
+## DATE: 2026-12-30 21:18:14 | SESSION: 2e14c565-3531-4fdd-a252-dcf28c61f631
+
+### Walkthrough: queue fix running on the Wii; next test starts in 0-0
+
+- The fixed build (d600423b) is running with the DS linked and a stage loaded; linked for well under a minute when the
+  log was read, so it says nothing about the freeze yet (the last one came about 40 s into the link).
+- Next test: the empty file sd:/fsa/skip makes every stage that starts 0-0 (tools/wii_patch.py; in this build).
+  Not created yet: the game is running, so no FTP.
+
+## DATE: 2026-12-30 21:23:46 | SESSION: 2e14c565-3531-4fdd-a252-dcf28c61f631
+
+### Walkthrough: over 6 minutes linked in the game without a freeze
+
+- Build d600423b: 368 game-seconds with the DS linked at 21:23:40 and still running (20479 replies, 2690 button changes,
+  60 frames a second, no HANG, no DS drop). The frozen run lasted about 40 s. Encouraging, not proof; no long run today.
+- The link test's "send log" (START on the DS) does nothing useful against the game: ds_host.c always asks for the log
+  from 0 and drops the text, so the DS waits until B. Only the standalone link test stores it.
+- Left: the long run, and sd:/fsa/skip for starting in 0-0 (needs FTP).
+
+## DATE: 2026-12-30 21:24:55 | SESSION: 2e14c565-3531-4fdd-a252-dcf28c61f631
+
+### Walkthrough: sd:/fsa/skip created
+
+- The queue-fix run ended in a normal quit after 398 s linked, no hang, no DS drop.
+- Created the empty sd:/fsa/skip: every stage that starts is 0-0 until it is deleted. Network logger restarted, writing
+  build/wii/logs/net_ds_stage00.log.
+
+## DATE: 2026-12-30 21:31:52 | SESSION: 2e14c565-3531-4fdd-a252-dcf28c61f631
+
+### Walkthrough: buttons-only version, the DS as a GBA (USA G4SE01 port)
+
+- src/wii/ds_gba.c (new): the GBA program's side of the cable (ds/source/joy.c, made byte-order independent) runs on the
+  Wii; wii_link.sh wraps GBAReset/GetStatus/Read/Write/JoyBoot, SIProbe is ours. ds_host.c queues the button changes.
+- DS program: tests/ds_wireless/ds with make PLAY=1 (real buttons, no test functions on them), packed as program.bin.
+- Dolphin, fake radio pressing the recorded new-game buttons, no other controller: linked as player 1, buttons right one
+  record later, stage 0-0 started, Link walked in all four directions. Unplugged for 4 s: game mode 22, and after the script's further A
+  presses the title screen. Dolphin testing then dropped at the user's request.
+- ds_joy and wii_ds tests pass. Staged in build/wii/ds_sd (boot.dol 8450b1c4, program.bin 86246bd9); the previous pair is
+  in build/wii/ds_prev. Not uploaded, not run on hardware.
+- Known: nothing of the game on the DS screen, so scenes that move to the GBA screen (houses, caves) can't be seen.
+
+## DATE: 2026-12-30 21:36:16 | SESSION: 2e14c565-3531-4fdd-a252-dcf28c61f631
+
+### Walkthrough: buttons-only build uploaded; a lost DS is waited for (next build)
+
+- Uploaded and read back identical: sd:/apps/fsa/boot.dol (8450b1c4), sd:/fsa/ds/program.bin (86246bd9). Copy in
+  build/wii/ds_buttons1. Network logger restarted, writing build/wii/logs/net_ds_buttons.log. Not run yet.
+- How the game does it: a missing player pauses the game (mode 0x16, GbaConnectErrorWindow_804B19F0); back in time it
+  resumes, else after about 8 s the title screen.
+- Next build (boot.dol da4eff84, staged in build/wii/ds_sd, not uploaded): tools/wii_patch.py holds that countdown while the missing player is the
+  DS's port, so it waits without limit. A returning DS keeps its state (GBAJoyBoot answers "already running", then the
+  short handshake), so the game doesn't upload its files again; if that gets nowhere, a full boot. A GBA in the port works too.
+- Way out while it waits: the Wii's Reset (title) or HOME / R+Z+B+down (leaves the game).
+- tests/wii_ds/gba.c (PC): boot, acks, a break inside a record, resume, fallback, another GBA in the port: pass.
+  The pause window and the real rejoin are not tested.
+
+## DATE: 2026-12-30 21:48:10 | SESSION: 2e14c565-3531-4fdd-a252-dcf28c61f631
+
+### Walkthrough: the DS controlled a Link on hardware; DS sleep, and lost GBAs waited for (USA G4SE01 port)
+
+- Hardware run of boot.dol 8450b1c4 / program.bin 86246bd9 (build/wii/logs/net_ds_buttons.log): the user played player 2
+  with the DS. 122.5 s linked, 199 button changes, no freeze, normal quit. Switching the DS off acted like a GBA
+  disconnecting. It felt slightly laggier than a GBA; left for later.
+- Lost GBAs: tools/wii_patch.py now holds the disconnect window's countdown for any player on a GBA or DS (ds_waiting()
+  is gone). This departs from the original (title after about 8 s) at the user's request. GameCube controllers keep the
+  original rule.
+- DS sleep (tests/ds_wireless/ds/arm7/source/main.c, onPower): closing the lid deauthenticates from the Wii, stops and
+  powers off the radio; opening it powers it on and joins the same Wii, then falls back to scanning. Order taken from
+  calico's ntrwifiExit/ntrwifiInit. Before, the DS slept with the radio on and never said it was leaving.
+- Built: game 528/528, JSystem 199/199 and 2/2. tests/wii_ds passes (flow at 0-80 % loss, ds_gba). Neither change is
+  covered by a test: the sleep handler and the window need hardware.
+- Staged in build/wii/ds_sd, not uploaded: boot.dol 82f45f40, program.bin a89e1b7d. The pair on the card is in
+  build/wii/ds_buttons1.
+
+## DATE: 2026-12-30 21:50:04 | SESSION: 2e14c565-3531-4fdd-a252-dcf28c61f631
+
+### Walkthrough: DS sleep / GBA wait build uploaded (USA G4SE01 port)
+
+- Uploaded and read back identical: sd:/apps/fsa/boot.dol (82f45f40), sd:/fsa/ds/program.bin (a89e1b7d). Copy in
+  build/wii/ds_sleep1. Network logger restarted, writing build/wii/logs/net_ds_sleep.log. Not run yet.
+
+## DATE: 2026-12-30 21:58:09 | SESSION: 2e14c565-3531-4fdd-a252-dcf28c61f631
+
+### Walkthrough: a GBA switched off and on can rejoin (USA G4SE01 port)
+
+- Hardware run of boot.dol 82f45f40 / program.bin a89e1b7d (build/wii/logs/net_ds_sleep.log): short DS sleep, long DS
+  sleep and unplugging a GBA all resume. A GBA switched off and on got its program again, but the window stayed.
+- Cause, in the original too: a freshly booted GBA is sent the base files, which clears lbl_8053ACE4; only fn_80303870,
+  called when a stage starts, sets it again, and fn_8030A258 needs it. The original went to the title after about 8 s;
+  waiting without limit made it a permanent wait.
+- Fix (tools/wii_patch.py, gba_resend in tu_80301CD0): where the game queues the base files, also queue the stage's, the
+  object set a boss swapped in (Helmaroc King, Vaati) and the two maps of the player's room. fn_8030A258 also waits for
+  lbl_8053ACD4 == 0 (base files arrived), so play resumes with a working GBA screen.
+- Known gap: switched off during a door transition, the map of the room being entered isn't sent again until next time.
+- Built: game 528/528, JSystem 199/199 and 2/2. No test covers it; needs hardware. boot.dol 48b8999a staged in
+  build/wii/ds_sd, not uploaded; program.bin unchanged. The build on the card is in build/wii/ds_sleep1.
+
+## DATE: 2026-12-30 21:59:47 | SESSION: 2e14c565-3531-4fdd-a252-dcf28c61f631
+
+### Walkthrough: GBA power-cycle build uploaded (USA G4SE01 port)
+
+- Uploaded and read back identical: sd:/apps/fsa/boot.dol (48b8999a). program.bin unchanged (a89e1b7d). Copy in
+  build/wii/gba_power1. Network logger restarted, writing build/wii/logs/net_gba_power.log. Not run yet.
+
+## DATE: 2026-12-30 22:13:50 | SESSION: 2e14c565-3531-4fdd-a252-dcf28c61f631
+
+### Walkthrough: up to four DSes at once (USA G4SE01 port)
+
+- Hardware run of boot.dol 48b8999a (build/wii/logs/net_gba_power.log): a GBA switched off and on resumes after some
+  seconds, and a house entered afterwards looks right. Switched off inside a house it also resumed, but its screen stayed
+  black with the HUD for a few seconds: play resumed before the room's files had arrived.
+- Fix (tools/wii_patch.py, gba_loading): the disconnect window now stays until every file queued for the GBA has gone.
+- src/wii/ds_host.c: state per DS (by hardware address), replies told apart by the channel in the radio's frame, one link
+  command for all linked DSes, downloads in between. Download packets were addressed to channel 1 only; now to the DS's own.
+- src/wii/ds_gba.c: a pretend GBA per DS; lowest empty port, kept while away, given up only when no port is empty.
+- DS program: takes its acknowledgement by its channel and ignores other DSes' downloads. It needs this boot.dol and the
+  other way round.
+- Tests (PC): tests/wii_ds/flow.c now runs the real sending loop against 1-4 simulated DSes, 0-80 % loss: 1+0, 1+3, 2+2 and 3+1
+  downloading+playing all pass, button changes complete and in order. The station client's own download isn't simulated.
+  ds_gba (one GBA, three DSes, a swap), events and ds_joy pass. The part of run.sh that needs a Download Station file wasn't run.
+- Built: game 528/528, JSystem 199/199 and 2/2. Staged in build/wii/ds_sd, not uploaded: boot.dol 656153a2,
+  program.bin fa5e3c40. The pair on the card is in build/wii/gba_power1.
+- Low priority, noted in docs/DS_CLIENT_DESIGN.md: "PLEASE WAIT" and a progress bar on the GBA.
+
+## DATE: 2026-12-30 22:15:43 | SESSION: 2e14c565-3531-4fdd-a252-dcf28c61f631
+
+### Walkthrough: several-DS build uploaded (USA G4SE01 port)
+
+- Uploaded and read back identical: sd:/apps/fsa/boot.dol (656153a2), sd:/fsa/ds/program.bin (fa5e3c40). Copy in
+  build/wii/ds_multi1. Network logger restarted, writing build/wii/logs/net_ds_multi.log. Not run yet.
+
+## DATE: 2026-12-30 22:26:53 | SESSION: 2e14c565-3531-4fdd-a252-dcf28c61f631
+
+### Walkthrough: several-DS build fails on hardware; trace added (USA G4SE01 port)
+
+- Hardware run of boot.dol 656153a2 / program.bin fa5e3c40 (build/wii/logs/net_ds_multi.log), first DS only: the station client
+  arrived both times, then the DS stopped answering in "sending our program" at 23 % and 46 % and left about 3.4 s later.
+  On the third try the Wii froze. The log ends without a "joined" for that try and without a HANG report. Causes not known.
+- The single-DS build 8450b1c4 (net_ds_buttons.log) had one such stop too, 3.8 s before the DS left, so it need not come from
+  the several-DS change. In the silence the wireless driver still hands over frames.
+- Checked and not the cause as far as the logs go: the 32-bit clock's wrap every 70.7 s (the stops are about 67 s apart).
+  The radio's time jumped at that wrap, a defect of its own: beacon_time() now uses the 64-bit clock.
+- src/wii/ds_host.c: the last 0.4 s of frames both ways are kept while our program is sent, and logged once when the DS has
+  not answered for 250 ms.
+- PC tests pass: flow 1+0 (50 tries), 1+3, 2+2, 3+1 (10 each), ds_gba. Staged in build/wii/ds_sd, not uploaded.
+- Left: the card's log of the frozen run, then a hardware run with the trace.
+
+## DATE: 2026-12-30 22:29:25 | SESSION: 2e14c565-3531-4fdd-a252-dcf28c61f631
+
+### Walkthrough: trace build uploaded (USA G4SE01 port)
+
+- The card's log of the frozen run (build/wii/logs/sd_multi_freeze_log.txt) ends like the network log: normal GBA lines, no third
+  "joined", no HANG report. It says nothing about the freeze.
+- The user's other DSes were asleep, one of them nearby during earlier good runs too: not the cause.
+- Uploaded and read back identical: sd:/apps/fsa/boot.dol (44fde316). program.bin unchanged (fa5e3c40). Copy in
+  build/wii/ds_trace1. Network logger restarted, writing build/wii/logs/net_ds_trace.log. Not run yet.
+
+## DATE: 2026-12-30 22:37:35 | SESSION: 2e14c565-3531-4fdd-a252-dcf28c61f631
+
+### Walkthrough: second DS, the Wii froze again; a build that can show where (USA G4SE01 port)
+
+- Hardware run of boot.dol 44fde316 / program.bin fa5e3c40 (net_ds_trace.log, sd_trace_freeze_log.txt): the first DS got our
+  program and linked on the first try. The second, with the first linked, got the station client in 30 s; near the end of our
+  program picture, sound and the second DS stopped together. The Wii still answered ping (that is IOS).
+- Both logs end on the same line. Reports go to the network's buffer before the card, so a stuck card alone would have left more
+  on the network. So every thread stopped: the processor, or one thread that never let go. Cause not known.
+- Read and found sound: libogc's IPC queue, IOS heap, timers; the radio buffers share no cache line with other data; the GBA
+  threads are made once and have stack to spare.
+- src/wii/diag.c: reports only go to memory, a thread of its own writes the card (before, whichever thread reported could end up
+  doing the write). HANG now lists every thread, and whether the card was busy. A timer interrupt shows the crash screen ("STUCK")
+  when no thread ran for 8 s. A lock released by the wrong thread is reported ("LOCK") instead of stopping the processor.
+- Built and linked; the copy to the card checked on the PC (wrap, overflow). Staged in build/wii/ds_sd, not uploaded, not run.
+
+## DATE: 2026-12-30 22:38:38 | SESSION: 2e14c565-3531-4fdd-a252-dcf28c61f631
+
+### Walkthrough: freeze-finding build uploaded (USA G4SE01 port)
+
+- Uploaded and read back identical: sd:/apps/fsa/boot.dol (7e2dd4de). program.bin unchanged (fa5e3c40). Copy, with fsa.elf for
+  looking up addresses, in build/wii/ds_stuck1. Network logger restarted, writing build/wii/logs/net_ds_stuck.log. Not run yet.
+
+## DATE: 2026-12-30 22:44:45 | SESSION: 2e14c565-3531-4fdd-a252-dcf28c61f631
+
+### Walkthrough: third freeze with the second DS; contact with IOS suspected (USA G4SE01 port)
+
+- Hardware run of boot.dol 7e2dd4de / program.bin fa5e3c40 (net_ds_stuck.log): the first DS linked; at about 15 % of the second's
+  program the Wii froze, picture and sound. No maroon screen, no HANG or LOCK line. Looked at while frozen: ping answered, port
+  4405 accepted a connection (both are IOS) but nothing was sent.
+- Correction to the entry before: everything stopping at once does not mean the processor stopped. Card, network, sound and Wii
+  remote all go through IOS; if its answers stop, no log line can get out either. That fits all the freezes.
+- Suspect, not proven: libogc's IPC handler looks for an answer, then for an acknowledgement, and clears the interrupt with
+  the second. An answer arriving in between would lose its interrupt (if the hardware doesn't raise it again), and IOS then waits for ever.
+  The DS link makes hundreds of these calls a second.
+- src/wii/diag.c: ten times a second, from the timer, such a lost answer is looked for, counted ("IPC: ... lost") and handled. The
+  crash screen now also comes when the card hasn't answered for 8 s, when an interrupt never ends and when a thread waits with a
+  lock it doesn't hold, with the IPC registers and every thread's place.
+- Built and linked; nothing of this can be tested on the PC. Staged in build/wii/ds_sd, copy in build/wii/ds_ios1. Not uploaded.
+
+## DATE: 2026-12-30 22:45:39 | SESSION: 2e14c565-3531-4fdd-a252-dcf28c61f631
+
+### Walkthrough: IOS-check build uploaded (USA G4SE01 port)
+
+- Uploaded and read back identical: sd:/apps/fsa/boot.dol (33160a18). program.bin unchanged (fa5e3c40). Network logger
+  restarted, writing build/wii/logs/net_ds_ios.log. Not run yet.
+
+## DATE: 2026-12-30 22:51:28 | SESSION: 2e14c565-3531-4fdd-a252-dcf28c61f631
+
+### Walkthrough: fourth freeze; numbers on the picture (USA G4SE01 port)
+
+- Hardware run of boot.dol 33160a18 / program.bin fa5e3c40 (net_ds_ios.log): the first DS linked, the Wii froze at 56.56 % of
+  the second's program. No maroon screen in the time the user waited, no "IPC: ... lost" line, no HANG or LOCK. While frozen: ping and port 4405 (IOS)
+  answered, the game sent nothing. So the lost-answer idea has no evidence. Either the processor stopped so that not even its timer
+  runs, or the crash screen fails in that state; the run can't tell which.
+- src/wii/diag.c, with sd:/fsa/netlog: three lines of numbers at the top left of the shown picture. Last interrupt's place (pc, lr)
+  and whether it is still being handled; the thread, interrupt count, cause; the last thread switched to and where it goes on.
+  The picture outlives the processor. 30 s after the start the log lists all threads, to look the numbers up.
+- Built and linked, digits checked on the PC. Staged in build/wii/ds_sd, copy in build/wii/ds_numbers1. Not uploaded.
+
+## DATE: 2026-12-30 22:52:22 | SESSION: 2e14c565-3531-4fdd-a252-dcf28c61f631
+
+### Walkthrough: build with numbers on the picture uploaded (USA G4SE01 port)
+
+- Uploaded and read back identical: sd:/apps/fsa/boot.dol (ec781fa4). program.bin unchanged (fa5e3c40). Network logger
+  restarted, writing build/wii/logs/net_ds_numbers.log. Not run yet.
+
+## DATE: 2026-12-30 23:00:08 | SESSION: 2e14c565-3531-4fdd-a252-dcf28c61f631
+
+### Walkthrough: the title screen freeze found: a cancelled thread started again (USA G4SE01 port)
+
+- Hardware run of boot.dol ec781fa4 (net_ds_numbers.log): froze again; the numbers on the picture were 803EDD68 803EDD68 0 /
+  901BD0C0 000D93C0 00004000 / 901BD0C0. The log's thread list says 901bd0c0 is the title movie's reading thread; the last interrupt
+  was IOS's and had been handled.
+- All six frozen runs (net_ds_game, _multi, _trace, _stuck, _ios, _numbers) end on the 131st GBA line after "particle.jpc load",
+  a bit over two minutes. So it goes by the time on the title screen, not by the DS; runs that left the title went on. The queue change of
+  21:09 and the IOS idea were not the cause.
+- Cause: OSCancelThread (src/wii/os_shim.c) only suspended the thread and left it in libogc's lists; OSCreateThread then cleared
+  and entered the same record again. That closes the list into a ring, which the kernel follows with interrupts off. The movie's
+  threads are cancelled and made again on the title screen.
+- Fix: forget() takes a cancelled thread, or one whose record is used again, off the wait, thread and sleep lists. On the PC with
+  libogc's list code: before, the thread list is a ring and the idle thread lost; after, both right. Still unlike the OS: locks it
+  holds are not released.
+- src/wii/diag.c: the numbers and the IOS step are out again; the thread list on a hang and the new crash screens stay.
+- After the freeze the user saw the first DS go round: scanning, linked, off after some seconds. IOS still runs the radio.
+- Built: 528/528, 199/199, 2/2. Staged in build/wii/ds_sd, copy in build/wii/ds_fix1. Not uploaded, not run on hardware.
+- Left: the DS that stopped at 23 % and 46 % while the Wii kept running is a separate, open fault.
+
+## DATE: 2026-12-30 23:01:10 | SESSION: 2e14c565-3531-4fdd-a252-dcf28c61f631
+
+### Walkthrough: title freeze fix uploaded (USA G4SE01 port)
+
+- Uploaded and read back identical: sd:/apps/fsa/boot.dol (d579dd3c). program.bin unchanged (fa5e3c40). Network logger
+  restarted, writing build/wii/logs/net_ds_fix.log. Not run yet.
+
+## DATE: 2026-12-30 23:03:26 | SESSION: 2e14c565-3531-4fdd-a252-dcf28c61f631
+
+### Walkthrough: looked for more bugs like the title freeze (read only, USA G4SE01 port)
+
+- Read the game's and JSystem's callers of the thread, queue and alarm functions in src/wii/os_shim.c. No second place found where something
+  is started again while still on one of libogc's lists: the alarms at the three call sites have fired or are cancelled first, the
+  GBA threads are made once, JKRThread and the movie's threads go through the fixed OSCancelThread.
+- Left as risks: a cancelled thread keeps the locks it holds; libogc 3.2.1 doesn't save the GQRs when a thread blocks by
+  itself, but loads old ones when it goes on (would give wrong numbers or graphics; not seen, not checked further).
+
+## DATE: 2026-12-30 23:05:32 | SESSION: 2e14c565-3531-4fdd-a252-dcf28c61f631
+
+### Walkthrough: title freeze fix works on hardware; garbage beside the title movie (USA G4SE01 port)
+
+- Hardware run of boot.dol d579dd3c: the user waited on the title screen and the movie then played, past where the six earlier runs froze.
+  net_ds_fix.log has no lines for it, as nothing was connected (the GBA and DS lines are the only regular ones).
+- Minor, open: garbage on the left side of the screen while that movie plays. Not the garbage of 2026-12-29, which was the link
+  test program's console. The movie is as wide as the picture (608), so it isn't an uncovered border by the code. Cause not
+  known; asked the user how wide it is, whether it moves, and whether the intro movie has it.
+
+## DATE: 2026-12-30 23:06:49 | SESSION: 2e14c565-3531-4fdd-a252-dcf28c61f631
+
+### Walkthrough: sawtooth at the left edge of the title movie (USA G4SE01 port)
+
+- The user: a changing sawtooth pattern on the left edge. Cause found by reading, not yet seen gone on hardware: the THP decoder
+  builds each strip in the locked cache and copies it out by DMA; LCQueueWait must hold it until the queue is short enough.
+  libogc 3.2.1's takes HID2 >> 4, the SDK's (OSCache.c) HID2 >> 24, where the queue length is. So it never waited, and the next
+  strip overwrote the start of one still being copied.
+- Fix: __wrap_LCQueueWait in src/wii/sdk_shim.c, wrapped in tools/wii_link.sh. Built; all calls go to it.
+- Staged in build/wii/ds_sd, copy in build/wii/ds_fix2. Not uploaded.
+
+## DATE: 2026-12-30 23:16:03 | SESSION: 2e14c565-3531-4fdd-a252-dcf28c61f631
+
+### Walkthrough: DS buttons stuck after six changes; movie lag while a DS downloads (USA G4SE01 port)
+
+- The user linked 3 DSes. Each delivered exactly 6 button changes and then none (build/wii/logs/net_ds_fix.log): the most a DS
+  sends before the Wii's acknowledgement, so it never accepted one. Not the link test's made-up presses: they are off here.
+- The DS (tests/ds_wireless/ds/arm7/source/main.c, fsaMpCmd) took the acknowledgement only if the command's first two bytes and
+  whole length were as expected. Which of these failed on hardware is not known. It now needs only 'B' and its own byte.
+  The Wii's length byte is now 12 halfwords (was 5, right for the older, shorter command). The unused #ifdef PLAY is gone.
+- Tests: the DS's own fsaMpCmd, cut out of the source and compiled on the PC, takes 200 of 200 changes, also with a changed first
+  byte or a shortened command, and ignores another DS's download of our program. With the old check failing: 6 of 200.
+  flow 1+0, 1+3, 2+2, 3+1, ds_gba and wii_dvd pass. Not yet confirmed on hardware.
+- Movie lag during a download: cause open. Added a log line "dvd: reads, KB, average, longest" (src/wii/dvd_thread.c, at most
+  every 5 s) to tell whether the movie's reads slow down while the radio sends.
+- Staged in build/wii/ds_sd, copy in build/wii/ds_ack1: boot.dol 009c31e3, program.bin c1688b13 (sha1; use both together).
+  Includes the sawtooth fix. Not uploaded.
+
+## DATE: 2026-12-30 23:19:10 | SESSION: 2e14c565-3531-4fdd-a252-dcf28c61f631
+
+### Walkthrough: DS button fix uploaded (USA G4SE01 port)
+
+- boot.dol 009c31e3 and program.bin c1688b13 are on the Wii's card, read back and identical. Logger restarted: build/wii/logs/net_ds_ack.log.
+- To test: sawtooth gone; 1 GBA + 3 DSes, many presses each; "dvd:" log lines while a DS downloads with the movie running.
+
+## DATE: 2026-12-30 23:31:41 | SESSION: 2e14c565-3531-4fdd-a252-dcf28c61f631
+
+### Walkthrough: DS fixes confirmed on hardware; movie lag measured; how the DS could draw the GBA screen (USA G4SE01 port)
+
+- User, on hardware with boot.dol 009c31e3 and program.bin c1688b13: sawtooth gone, no trouble with DS buttons, a GBA switched off
+  and on inside a house waited until the graphics were loaded. The movie still lagged during wireless use.
+- Movie lag (build/wii/logs/net_ds_ack.log, "dvd:"): a read takes about 4 ms on average without DS traffic, 14 ms with one DS
+  linked, 48-107 ms (longest 783 ms) while a second downloads our program. Likely: 4 link copies a frame plus the download, about
+  2.3 ms each, take nearly all of IOS's time. Not fixed: the user put it aside. Ideas: fewer link copies during a download;
+  fewer SD requests a read (libogc's wiisd.c splits reads into buffers not 32-byte aligned into 4 KB pieces; not checked whether
+  ours are).
+- DS screen and sound: checked whether the GBA program itself (client_main, 44,440 bytes, unpacked from the client_thread.bin the
+  game sends) could run on the DS's ARM9. By disassembly and literal scan, nothing run yet: 4 BIOS calls (RegisterRamReset, CpuSet,
+  CpuFastSet, LZ77UnCompVram), no timers, no direct sound, about 40 I/O registers, one interrupt handler. Needs moving: its
+  0x03000000 work RAM, sprite tiles (0x06010000 is 0x06400000 on the DS), I/O through a copy in RAM, JOY registers fed from the
+  radio, the four sound channels played by the ARM7. The program would come from the game at run time, so none of it is in git or in
+  the DS program. Open: this or the C rewrite in DS_CLIENT_DESIGN.md. Asked the user.
+
+## DATE: 2026-12-30 23:49:26 | SESSION: 2e14c565-3531-4fdd-a252-dcf28c61f631
+
+### Walkthrough: the GBA program runs on the DS: first build (USA G4SE01 port)
+
+- User chose to run the GBA program on the DS and to skip melonDS. Design and formats: docs/DS_CLIENT_DESIGN.md, "The GBA program on
+  the DS". New: ds/arm7, ds/arm9, ds/common; src/wii/ds_host.c (stream), src/wii/ds_gba.c (passes on resets, words, reads and the
+  boot; file and message acknowledgements now come from the DS). Removed the old stub ds/source/main.c.
+- Checked on the PC: the real patcher on the real program (unpacks identical to client_main.bin, patched calls disassemble as
+  meant); stream in order and complete with 0-80 % of commands lost and 0-3 DSes downloading (flow 1+0, 1+3, 2+2, 3+1); ds_gba
+  against a stand-in DS that replays the stream: boot, resume, restart, link cut in the middle of the program. ds_gba's test found a
+  one-byte overflow (26 words and a read), fixed. Compile check 528/528, 199/199, 2/2.
+- Not checked: anything that runs on the DS itself (picture, sound, timing), and the radio with the bigger commands.
+- Staged in build/wii/ds_sd, copy in build/wii/ds_screen1: boot.dol 7602008e, program.bin 3c0ac184 (sha1; use both together, neither
+  works with the older other). Back: build/wii/ds_ack1. Not uploaded.
+
+## DATE: 2026-12-30 23:50:50 | SESSION: 2e14c565-3531-4fdd-a252-dcf28c61f631
+
+### Walkthrough: first build with the GBA screen on the DS uploaded (USA G4SE01 port)
+
+- boot.dol 7602008e and program.bin 3c0ac184 are on the Wii's card, read back and identical. Log: build/wii/logs/net_ds_screen1.log.
+- To test with one DS: picture, sound, buttons, a house. Previous working pair: build/wii/ds_ack1.
+
+## DATE: 2026-12-30 23:54:46 | SESSION: 2e14c565-3531-4fdd-a252-dcf28c61f631
+
+### Walkthrough: GBA screen on a real DS confirmed (USA G4SE01 port)
+
+- User, on hardware with boot.dol 7602008e and program.bin 3c0ac184: "seems to be working just fine on the DS with one GBA". Next: 3 DSes.
+
+## DATE: 2026-12-30 23:58:27 | SESSION: 2e14c565-3531-4fdd-a252-dcf28c61f631
+
+### Walkthrough: P2 on a DS can't talk to the old man in a house (USA G4SE01 port): open
+
+- User report: 1 GBA (P1) + 1 DS (P2), all Links in the house; pressing A as P2 at the old man does nothing.
+- Log (net_ds_screen1.log): the DS's button changes arrive; the message window's "====>" line only ever names window 0 (P1), also in
+  the house. The lines don't say which button was pressed.
+- Read, not proven: act_old_man.cpp opens for the first player whose target he is, set by a fresh A press facing him (fn_8024CD20,
+  fn_8024CA20, fn_80245DB0). It then needs that player's window closed, their GBA file queue empty (fn_80303750), and all players
+  free (fn_8037EC98). A file the DS never confirmed would block it for P2 only. Asked the user for checks that separate these.
+
+## DATE: 2026-12-31 00:02:31 | SESSION: 2e14c565-3531-4fdd-a252-dcf28c61f631
+
+### Walkthrough: logging why P2 on a DS can't talk (USA G4SE01 port)
+
+- User: P1 (GBA) can talk to the old man; P2's A works otherwise ("no item" icon); P2 can't read a sign outside either; leaving and
+  entering the house didn't help. So something is stuck for P2 only. Not found by reading.
+- src/wii/ds_gba.c, talk_log (temporary, reads only): at each press of A by a DS's player, the text window's state, the GBA file queue,
+  the message flags and the player's talk fields. ds_gba test passes, links. Staged, copy in build/wii/ds_talklog. program.bin unchanged.
+
+## DATE: 2026-12-31 00:05:53 | SESSION: 2e14c565-3531-4fdd-a252-dcf28c61f631
+
+### Walkthrough: P2 can't talk after the owl: traced to the game's own logic (USA G4SE01), not yet confirmed
+
+- User: P2 picked up an item and its text box showed; thinks P2 got stuck at the start of the stage, talking to the owl.
+- Log: P2's text box opened, turned pages and closed; text, acknowledgements and file queue work. So the DS side is not what blocks it.
+- By reading: the owl (act_kaepora_gaebora.cpp, state 8) opens his speech with flags 0x4002. His texts (e.g. 316, 317, 320) begin with code
+  0x1F, so syncOtherPlayers puts every other player in the conversation (fn_8024C4C4: field_0xd44 = the owl, field_0xd4c = field_0xd4d = 1).
+  Flag 2 gives the window option 0x80, for which fn_80384C58 closes with a = false, and fn_803895EC then resets the windows but doesn't let
+  the players go. With field_0xd4d set, fn_8024CA20 never clears the target, so fn_8024CD20 ignores everyone else.
+- fn_80384C58, fn_8024C4C4, fn_8024C460, fn_8024CA20, fn_8024CD20 match the original 100 %; fn_803895EC (99.30 %) was compared with the
+  original's assembly by eye: same logic, also in the port's compiled code. So the original should do the same with GBAs.
+- talk_watch (each change of P2's talk state) is in src/wii/ds_gba.c, not in a linked build: the build was interrupted.
+
+## DATE: 2026-12-31 00:07:08 | SESSION: 2e14c565-3531-4fdd-a252-dcf28c61f631
+
+### Walkthrough: P2 can't talk, the owl's code checked against the original
+
+- The owl's update function (USA G4SE01, act_kaepora_gaebora.cpp, 98.91 %, noted "behaviour drift") was compared with the original's assembly for states 8 and 9, which open and close his speech: same calls, same flags (0x4002), and neither releases the other players.
+- So P2 staying marked as talking to the owl appears to be original behaviour. From reading only; not confirmed on hardware.
+- Left: confirm with the talk_watch log, and decide whether to release the other players when the speech ends (a deliberate difference from the original).
+
+## DATE: 2026-12-31 00:08:37 | SESSION: 2e14c565-3531-4fdd-a252-dcf28c61f631
+
+### Walkthrough: to do next session
+
+- User's request: read their GameCube save directly from the memory card. Not started.
+
+## DATE: 2026-12-31 00:09:26 | SESSION: 2e14c565-3531-4fdd-a252-dcf28c61f631
+
+### Walkthrough: committed the DS work
+
+- The matching build (USA G4SE01) still ends in SHA-1 OK with the two SDK files changed for the Wii (GBA.c, GBAKey.c).
+- Committed with the temporary P2 talk logging (talk_log, talk_watch in src/wii/ds_gba.c) still in; remove it once the owl question is settled.

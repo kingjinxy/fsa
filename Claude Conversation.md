@@ -2507,3 +2507,1329 @@ yes, commit and push. How quickly does the GBA<-->GC/Wii link respond?
 - tool `Bash`: updated the design doc, committed without the lockstep work, pushed to fork
 
 GBA link: about 260 us a transfer and one full exchange a frame (Dolphin figures, not measured on hardware).
+
+## User
+
+measure the GBA link timing on the Wii
+
+## Claude
+
+- tool `Bash`: read the port packaging and logging code
+- tool `Bash`: listed the port on the Wii card and inspected both builds
+- tool `Bash`: updated the logs
+
+The Wii build lacks the logging; asked to upload the newer build as a second app.
+
+## User
+
+Can we have it skip to the first real level?
+
+## Claude
+
+- tool `Bash`: looked for a level skip in the port and for saves and replays
+- tool `Bash`: listed the saves on the Wii card
+- tool `Bash`: updated this log
+
+No skip exists. A save is already on the card; the GBA link runs the same in the prologue, so a skip is not needed for the timing. Offered to write one anyway.
+
+## User
+
+We've already done a skip to the first level before
+
+## Claude
+
+- tool `Bash`: searched the repo and recovered the December 22 patch from that session
+- tool `Bash`: added the skip to tools/wii_patch.py behind sd:/fsa/skip, compiled and linked the port
+- tool `Bash`: ran it in Dolphin with a replay; it loads stage 0, level 0
+- tool `Bash`: updated the logs
+
+Rebuilt with the skip; asked to upload it as a second app.
+
+## User
+
+yes, upload it
+
+## Claude
+
+- tool `Bash`: uploaded boot.dol, meta.xml and fsa/skip over FTP, one at a time
+- tool `Bash`: downloaded boot.dol back and compared; listed sd/fsa
+- tool `Bash`: updated the logs
+
+Uploaded and verified.
+
+## User
+
+The GBA linking did not work properly in the timing build (plugged in at the player-count screen); the regular build linked. It does skip to the correct stage.
+
+## Claude
+
+- tool `Bash`: fetched the port log from the Wii
+- tool `Bash`: compared the two builds and read the stage code
+- tool `Bash`: ran the timing build in Dolphin with an emulated GBA, with and without the skip
+- tool `Bash`: cleaned up and updated the logs
+
+Links in Dolphin both ways. Cause unknown; asked for a run with a freshly powered GBA connected before launch.
+
+## User
+
+I checked again on the regular build, and the Wii connected to the GBA on the title screen. The timing build still is not working.
+
+## Claude
+
+- tool `Bash`: checked toolchain versions and read the GBA key exchange code
+- tool `Bash`: found the key buffer misaligned in the timing build
+- tool `Bash`: aligned the buffers for the port, rebuilt, checked the matching build
+- tool `Bash`: updated the logs
+
+Likely cause found and fixed; asked to upload.
+
+## User
+
+yes, upload it
+
+## Claude
+
+- tool `Bash`: uploaded the fixed timing build over FTP
+- tool `Bash`: downloaded it back, compared, updated the logs
+
+Uploaded and verified.
+
+## User
+
+The fixed build gave a black screen after the FTP app, and after a Wii restart a crash: exception 4, PC 0a006154, LR 803d6154.
+
+## Claude
+
+- tool `Bash`: resolved the address in the build and tried to fetch the log (FTP not reachable)
+- tool `Bash`: updated the logs
+
+Asked for the FTP app to be opened to read the log, and what the GBA showed.
+
+## User
+
+The stack has 803d5cb8 803d654c 803d7020 803cae14 80386030 803ca648 803d6828. The title screen did not appear, and the GBA was not on. The FTP app is open.
+
+## Claude
+
+- tool `Bash`: resolved the stack (audio thread waiting for a message)
+- tool `Bash`: fetched the log (empty)
+- tool `Bash`: checked the walkthrough for the earlier relaunch crash
+- tool `Bash`: compared memory layout with the previous build, updated the logs
+
+Crash is not from the link code; cause unknown. Asked for a start from full power-off.
+
+## User
+
+It reached the title screen from a cold start, and the GBA connected. Two bugs: in the house in stage 0-0 I could not move further north; pressing L to change formations, the icons do not appear correctly on the GBA.
+
+## Claude
+
+- tool `Bash`: fetched the port log with the GBA timing
+- tool `Bash`: recorded the timing and the two bugs
+
+54 transfers a frame at 270 us, about 14.6 ms of each frame. Asked how the bugs compare with the original.
+
+## User
+
+The formation icons appear within boxes, and the white dots showing the formation do not appear. There is visibly more house to walk north into. Neither bug appears in the original game.
+
+## Claude
+
+- tool `Bash`: searched for the formation and house code
+- tool `Bash`: replayed into the house in Dolphin and walked north
+- tool `Bash`: read the results, cleaned up, updated the logs
+
+Not reproduced as described; no cause for either bug yet. Offered a comparison run against the original.
+
+## User
+
+In the normal build with a GC controller, in the first area where you draw the sword, Link gets moved south after the cutscene and cannot move further north.
+
+## Claude
+
+- tool `Bash`: read tools/lockstep.py
+- tool `Bash`: started the comparison with the original (background), updated the logs
+
+Comparison running.
+
+## User
+
+In the future, I think it would be more helpful to have network logging from the Wii
+
+## Claude
+
+- tool `Write`, `Bash`: saved the preference to memory and this log
+
+The port already streams its log on port 4405; will listen with tools/wii_log.py from now on.
+
+## Claude
+
+- tool `Bash`: read the comparison result (no difference up to read 21600) and traced the path
+- tool `Bash`: started a video capture of the replay (background), updated the logs
+
+## Claude
+
+- tool `Bash`, `Read`: looked at frames from the video capture
+- tool `Bash`: started a longer capture (background), updated the logs
+
+Correction: neither the capture so far nor the comparison reached the sword being drawn, so the bug is not ruled out in Dolphin.
+
+## Claude
+
+- tool `Bash`, `Read`, `SendUserFile`: sent frames of the sword scene from the longer capture
+- tool `Bash`: cleaned up, updated the logs
+
+Not reproduced in Dolphin. Proposed recording a run on the Wii over the network.
+
+## User
+
+Speculate on whether there are other alignment issues with the rebuilt game on Wii, and reasons that the game seemingly is unable to clean up properly when exiting
+
+## Claude
+
+- tool `Bash`: read the exit path and relaunch code
+- tool `Bash`: looked for DMA buffers and how alignment is declared
+- tool `Bash`: updated this log
+
+Likely more hidden alignment dependencies (offered an audit against the original addresses). Exit: threads and interrupts keep running during shutdown; the black screen after the FTP app suggests start-up is also fragile. Speculation, untested.
+
+## User
+
+Remember that on GC, moving between games normally requires shutting off the system completely. Swiss allows for an in-game reset, but that's homebrew. Since our Wii homebrew app is supposed to be started and quit directly from the HBC or possibly directly booted from a game save exploit, it needs to have more robust shutdown and startup code.
+
+## Claude
+
+- tool `Bash`: read the port's and libogc's start-up and exit code
+- tool `Bash`: one ordered shutdown; build, tests and Dolphin runs
+- tool `Edit`: make the shutdown run only once
+- tool `Bash`: narrow down an exit crash in Dolphin
+
+## User
+
+Let's just install the HBC in Dolphin. It should be on GitHub
+
+## Claude
+
+- tool `Bash`: find and download the HBC WAD from GitHub (FIX94/hbc 1.1.4-1); boot it headless
+
+## User
+
+Try using the GC controller
+
+## Claude
+
+- tool `Bash`: drive the channel with the emulated GameCube controller and launch the port
+- tool `Read`: screenshots of the runs
+- tool `Bash`: trace the exit, run a control program, rebuild and test
+
+The port now has one ordered shutdown. The HBC runs in Dolphin and launches the port, but Dolphin can't return to it (a trivial program can't either), so quitting has to be tested on the Wii. An exit crash seen in some Dolphin builds is unexplained.
+
+## User
+
+What if we installed the app as a channel on the Wii and tested returning to the Wii Menu?
+
+## Claude
+
+A channel writes to NAND (brick risk); proposed a `sd:/fsa/tomenu` switch to test the Wii Menu exit with nothing installed.
+
+## User
+
+I think an even better idea would be to build the game as a Wii disc
+
+## Claude
+
+Explained what booting a homemade disc needs and what the port would need; asked how it would be booted.
+
+## User
+
+I have a USB loader
+
+## Claude
+
+- tool `Bash`: check the disc tools and libraries on this machine
+
+Planned disc reading, our own apploader, an image script and a Wii Menu quit; asked to download Wiimms ISO Tools.
+
+## User
+
+yes, download and build it, I use USB Loader GX
+
+## Claude
+
+- tool `Bash`: clone Wiimm/wiimms-iso-tools and build wit
+- tool `Write`: tools/wii_apploader.c
+- tool `Bash`: disc reading in the port, tools/wii_disc.py, build the image, boot and quit it in Dolphin
+- tool `Read`: screenshots of the disc boot
+
+## User
+
+Can you install the Wii Menu in Dolphin?
+
+## Claude
+
+- tool `Bash`: check for an existing Wii Menu install (none); offered Dolphin's online update
+
+## User
+
+Can you attempt to install the system update using the GUI?
+
+## Claude
+
+- tool `Bash`: run Dolphin on a private Xvfb display, click through the US system update
+- tool `Read`: screenshots
+- tool `Bash`: quit the disc build (reaches the Wii Menu); rerun the HBC return control (still fails)
+
+## User
+
+Can you run through the Wii menu setup process in Dolphin? Then mount the image as a disc and choose it from the Disc Channel to boot it. After that, return to the Wii Menu
+
+## Claude
+
+- tool `Bash`: run the Wii Menu on a private Xvfb display with a pipe-driven Wii Remote; complete setup; boot the disc; quit; boot again
+- tool `Read`: screenshots
+
+The first boot and return to the Wii Menu worked. A second boot in the same session hung on a black screen.
+
+## User
+
+Yes. Dolphin should be able to keep the Wii NAND settings
+
+## Claude
+
+- tool `Bash`: redo the Wii setup, stop Dolphin with one signal, confirm it persists
+- tool `Bash`: reproduce the second-launch hang, trace it, clear the arena at start-up, retest
+- tool `TaskStop`: stop a stuck test command
+- tool `Read`: screenshots
+
+The hang was the port not zeroing memory as the SDK's OSInit did. Three launches in a row now work in Dolphin.
+
+## User
+
+We'll mark the disc test as successful for now, and keep the HBC app booting scheme for now
+
+## Claude
+
+- tool `Write`: remember the boot scheme decision
+- tool `Bash`: append the logs
+
+Recorded both. The fixed HBC build is not yet on the Wii.
+
+## User
+
+Can we clean up the temp folder?
+
+## Claude
+
+- tool `Bash`: list the temp folders
+- tool `Bash`: size them per session
+- tool `Bash`: delete this session's scratch folder contents
+- tool `Bash`: append this log
+
+Deleted this session's scratchpad contents; /tmp went down to 1.8 GB used. Other sessions' folders left alone.
+
+## User
+
+Upload the fixed build over the regular one
+
+## Claude
+
+- tool `Bash`: check the build and the Wii app folder
+- tool `Bash`: back up the Wii's current boot.dol
+- tool `Bash`: upload the fixed build
+- tool `Bash`: read it back, compare, append logs
+
+Uploaded over sd:/apps/fsa; the old boot.dol is backed up. sd:/fsa/skip is still on the card.
+
+## User
+
+Yes, for now
+
+## Claude
+
+- tool `Bash`: delete sd:/fsa/skip over FTP
+- tool `Bash`: append logs
+
+Deleted; the listing confirms it's gone.
+
+## User
+
+About to run it
+
+## Claude
+
+- tool `Bash`: listen for the Wii's live log
+
+Listener running.
+
+## User
+
+I did not run into the 2 bugs I described before. Pull the log. One thing that would be good to roll into the next release is the ability to press the home button on the Wii remote to exit the app
+
+## Claude
+
+- tool `Bash`: read the run log and the exit code paths
+- tool `Bash`: check main.c, the pad wrapper and the Bluetooth libraries' memory use
+- tool `Bash`: check the port's memory arenas
+- tool `Bash`: add HOME exit and rebuild
+- tool `Bash`: run the power and exit tests
+- tool `Bash`: append logs
+
+Log clean; HOME exit built into build/wii/gbatime/fsa.dol, not yet uploaded.
+
+## User
+
+Yes, upload the build. What do you mean, it will show if the GBA timing changed?
+
+## Claude
+
+- tool `Bash`: back up the Wii's boot.dol and upload the HOME build
+- tool `Bash`: read it back, compare, append logs
+
+Uploaded; explained the GBA link statistics in the network log.
+
+## User
+
+Ok, we're at the point where I think we can try to build this into our port for connecting to the DSes:
+https://github.com/FIX94/wii-ds-rom-sender
+
+## Claude
+
+- tool `Bash`: clone the sender; read it, the link test, the DS client and the port's startup and quit code
+- tool `Bash`: write src/wii/ds_image.c and its PC test
+- tool `Bash`: write src/wii/ds_host.c, fix its packet byte order, hook it into the port
+- tool `Bash`: build the port, run tests, stage SD files, update docs
+
+## User
+
+(while the above was running) Will you be able to pull the game log even if I forgot to tell you to start logging?
+
+## Claude
+
+Yes: the port always writes sd:/fsa/log.txt (the run before as log_prev.txt), to be fetched over FTP. No live network log in DS mode as first written.
+
+## User
+
+With the network logging, does DS mode preclude logging over the USB ethernet adapter?
+
+## Claude
+
+It shouldn't; changed so sd:/fsa/netlog still works in DS mode with the adapter as the Wii's active connection. To be confirmed on the Wii.
+
+## User
+
+Yes, and pull the latest log
+
+## Claude
+
+- tool `Bash`: fetch log.txt and log_prev.txt, back up boot.dol over FTP
+- tool `Bash`: upload boot.dol and the DS files, verify, rename the Download Station ROM
+- tool `Bash`: read the logs, compare memory use, update the walkthrough
+
+Uploaded and verified. Both logged runs ended cleanly; GBA link timing unchanged with Bluetooth on.
+
+## User
+
+Is it ok to leave a GBA connected for this test?
+
+## Claude
+
+Yes; nothing from the DS reaches the game, and the log shows the GBA link's timing.
+
+## User
+
+Can I delete the GBA timing build from my SD card? It sounds like the network logging covers that
+
+## Claude
+
+- tool `Bash`: list the card's apps (declined; the user will do it)
+
+A separate build isn't needed; apps/fsa is now the DS build.
+
+## User
+
+Alright, I'm about to start FSA, make sure you're logging
+
+## Claude
+
+- tool `Bash`: find a logger already running, start a second one that takes over when it ends
+
+## User
+
+The DS successfully booted into DS download station, and then briefly looked for software to download before saying that it lost connection with the download station
+
+(and) a lot of Wii games obey the system's burn in reduction setting to dim the screen after a period of inactivity. Is there anything like that in the homebrew toolchain?
+
+## Claude
+
+- tool `Bash`: read the live log, compare with the sender: the menu and program went uncompressed
+- tool `Bash`: add tools/ds_pack.py, src/wii/dim.c and the input hooks; build and test
+
+The toolchain only reads the setting, so the port dims itself. Both changes built, not yet uploaded.
+
+## User
+
+FTP is open
+
+## Claude
+
+- tool `Bash`: pull the log, upload program.bin, menu.bin and boot.dol, verify each
+
+## User
+
+I got the same error
+
+## Claude
+
+- tool `Bash`: read the live log; same stop after the menu
+- tool `Bash`: log the DS's replies from the menu on, rebuild
+
+Compression was not the cause. New logging build ready; suggested running the original sender as a control.
+
+## User
+
+Yes
+
+## Claude
+
+- tool `Bash`: upload the logging build; download wii-ds-rom-sender v3.3 from GitHub
+- tool `Bash`: put it in apps/ on the card with fsa_wltest.nds in srl/
+
+Uploaded; waiting for the control run and a port run.
+
+## User
+
+The DS successfully booted the FSA test app from ROM sender. I tried in the port again and the Download Station still loses connection
+
+## Claude
+
+- tool `Bash`: read the live log and the counting code
+- tool `Bash`: give the DS threads one priority, remove the reply logging, rebuild
+
+Found: my thread priorities made the port discard most DS replies. Fix built, not yet uploaded.
+
+## User
+
+Go ahead / Still the same error on the DS
+
+## Claude
+
+- tool `Bash`: upload the build; read the log
+- tool `Bash`: count replies that arrive during a send, add counters, rebuild
+
+The thread-priority fix changed nothing. New build counts replies differently and logs numbers to check why.
+
+## User
+
+Upload / The DS seems to be stuck looking for software in Download Station. The Wii just froze
+
+## Claude
+
+- tool `Bash`: upload the build; read the log
+- tool `Bash`: simulate the DS exchange on the PC (tests/wii_ds/flow.c)
+- tool `Bash`: build the DS host as a standalone app, on IOS58 and IOS21
+
+Not solved. Two standalone test apps are ready to tell whether the game, the IOS or the code is at fault.
+
+## User
+
+Does the log on the Wii have any more insights? FTP is up / yes
+
+## Claude
+
+- tool `Bash`: pull the card's logs; upload both standalone DS test apps and verify
+
+The card log adds nothing; no HANG line, so probably a full lock-up. Test apps are on the card.
+
+## User
+
+The first one sent Download Station to the DS and then the DS and Wii stopped talking. The 21 test crashed on startup. DS Rom sender was last updated almost 10 years ago; could that matter?
+
+## Claude
+
+- tool `Bash`: pull ds_test.log, read the compiled counting code
+- tool `Bash`: log the menu position, rebuild and re-upload fsa_ds_test
+
+Age may matter through the libogc version (unproven). Not the game. New logging run needed.
+
+## User
+
+Pull the logs
+
+## Claude
+
+- tool `Bash`: pull ds_test.log
+- tool `Bash`: send each station packet more times, rebuild
+
+The menu went through, then the DS left at its end. New test build ready, not uploaded.
+
+## User
+
+Upload / The DS saw the program from Download Station and downloaded about 33% before erroring. Pull the log
+
+## Claude
+
+- tool `Bash`: upload the test app; pull the log
+- tool `Bash`: send program packets at least 8 times, rebuild, upload fsa_ds_test
+
+Big step: menu solved, the program transfer starts. New test app on the card.
+
+## User
+
+This time the DS got to 73% before disconnecting. Pull the log
+
+## Claude
+
+- tool `Bash`: pull ds_test.log
+- tool `Bash`: log what was happening when the DS leaves, rebuild
+
+73 %. The log can't say why it left; a new build records that. Not uploaded.
+
+## User
+
+Upload / This time it failed at about 6%. Pull the log
+
+## Claude
+
+- tool `Bash`: upload the measuring build; pull ds_test.log
+- tool `Bash`: count only sends without a failure towards each packet's minimum, rebuild
+
+Failures come in bursts longer than the minimum. Fix built, not uploaded.
+
+## User
+
+It made it to 98% before failing. Pull the log
+
+## Claude
+
+- tool `Bash`: pull ds_test.log
+- tool `Bash`: compare our DS image with the sender's own code's output (identical)
+
+All of the program was sent; asked what the DS showed and to retry unchanged.
+
+## User
+
+Sonnet is having a lot of trouble solving my issue, and I'm wondering if you can take a look
+
+## Claude
+
+- tool `Bash`: read ds_host.c, the sender's source and the last logs side by side
+- tool `Bash`: unpack and disassemble the Download Station client's receive code
+- tool `Bash`: send the program in repeated rounds; make the simulated DS follow the client's rules
+- tool `Bash`: run old and new code against it; rebuild fsa_ds_test
+
+The client needs every byte before the end packet and never says what it lacks. The program now repeats until
+enough answers have come. Built, not uploaded; asked to upload.
+
+## User
+
+Yes
+
+## Claude
+
+- tool `Bash`: upload fsa_ds_test and read it back to compare
+
+Uploaded; waiting for the hardware run.
+
+## User
+
+I'm starting to wonder if we just need to rebuild wii-ds-rom-sender with the lastest homebrew sdk to see if issues crop up there
+
+## Claude
+
+- tool `Bash`: rebuild the sender's source with the current SDK, for IOS21 and IOS58
+
+Both built, not uploaded; asked to upload.
+
+## User
+
+Ok, with the rewritten app you sent me, the DS is stuck in the regular Download Play screen trying to get the Download Station
+
+## Claude
+
+- tool `Bash`: try to pull ds_test.log (FTP app not running)
+
+Asked for the Wii's last lines and the log.
+
+## User
+
+Try FTP again
+
+## Claude
+
+- tool `Bash`: pull ds_test.log; check libogc's IPC wait
+- tool `Bash`: fix the false "silent" drop, log the station client's progress, rebuild fsa_ds_test
+
+Stuck at block 204 of 591, cause unknown; asked to upload the new build and the rebuilt senders.
+
+## User
+
+Yes
+
+## User
+
+Is FTP stuck? The Wii doesn't seem to like more than one connection at a time
+
+## Claude
+
+- tool `Bash`: upload fsa_ds_test and the two rebuilt senders, read each back
+- tool `TaskStop`: stop my waiting network logger, which kept trying to reach the Wii
+
+Uploaded and compared; waiting for the hardware runs.
+
+## User
+
+FSA_DS_TEST got to the Download Station very slowly and then failed on the second step at about 3%. The rebuilt DS rom sender ios 58 was much faster and booted to the link test app successfully. The ios 21 version gave me an exception on startup
+
+## Claude
+
+- tool `Bash`: pull ds_test.log; compare ds_host.c with the sender (calls, memory, threads, Bluetooth)
+- tool `Bash`: build fsa_ds_test with the sender's priorities and send step, and the sender with our log
+
+The fault is in our host code. Two builds to narrow it down; asked to upload.
+
+## User
+
+Yes, also delete the ds_sender_new21 and fsa_ds_test21
+
+## Claude
+
+- tool `Bash`: list the two folders, upload fsa_ds_test and ds_sender_auto, read them back
+- tool `Bash`: delete the two folders from the card
+
+Done; waiting for the hardware runs.
+
+## User
+
+fsa_ds_test completed both steps successfully and booted the link test. Pull the log and then I'll do the second one
+
+## Claude
+
+- tool `Bash`: pull ds_test.log
+
+Our host code completed Download Play and the link test connected. Waiting for the second app.
+
+## User
+
+ds_sender_auto also worked. I can't be sure, but maybe it was a little faster? Pull the log
+
+## Claude
+
+- tool `Bash`: pull ds_test.log and compare the two runs
+- tool `Bash`: check the port's thread priorities against ds_host.c
+- tool `Bash`: compile and link the port with the working ds_host.c, stage it
+- tool `Bash`: append the logs
+
+The two are about equal (ours 19.6 s + 14.0 s, the sender 20.6 s + 15.8 s). The port build is ready; asked to upload.
+
+## User
+
+Yes, and restart the network logger after the upload is complete
+
+## Claude
+
+- tool `Bash`: save the card's current boot.dol
+- tool `Bash`: upload the new boot.dol and read it back
+- tool `Bash`: restart the network logger in the background
+- tool `Bash`: append the logs
+
+Uploaded and compared; the logger is waiting for the game.
+
+## User
+
+The DS is linked with the Wii in its test app. I didn't notice any stuttering
+
+## Claude
+
+- tool `Bash`: read the network log, compare with the game's GBA reports
+- tool `Bash`: read the design doc and ds_host.c's link part
+- tool `Bash`: update docs/DS_CLIENT_DESIGN.md, append the logs
+
+The log confirms the link inside the game at about 60 frames a second. Next: connect the game's GBA calls to the DS.
+
+## User
+
+The game just froze
+
+## Claude
+
+- tool `Bash`: read the network log three times, ping the Wii, try its log port
+- tool `Bash`: read diag.c and ds_host.c
+- tool `Bash`: stop my network logger, keep the log, append the logs
+
+The log stops without a HANG report. Asked what the TV and DS show, and for FTP to get the card's log.
+
+## User
+
+The TV is frozen on the title screen with no sound. The DS is no longer linked, the last failure while linked was 99. I was not doing anything in the game. The Wii remote is apparently still connected but doesn't respond. Pull the log
+
+## Claude
+
+- tool `Bash`: pull log.txt from the card
+- tool `Bash`: read ds_host.c, os_shim.c, gba_si.c
+- tool `Bash`: download libogc 3.2.1's thread, lock, interrupt and IPC source from GitHub and read it
+- tool `Bash`: find which game code sends messages from interrupts
+- tool `Bash`: add a test to tests/wii_os and run it on the old queue (froze) and the new one (passed)
+- tool `Bash`: rebuild the port, run the wii_os, wii_time, wii_power and wii_ds tests
+- tool `Bash`: stage the build, update docs/WII_OS_SHIM.md, append the logs
+
+Found and fixed a port bug that stops the whole processor; likely the freeze, not proven. Asked to upload.
+
+## User
+
+Yes
+
+## Claude
+
+- tool `Bash`: upload the fixed boot.dol and read it back
+- tool `Bash`: restart the network logger in the background
+- tool `Bash`: append the logs
+
+Uploaded and compared; the logger is waiting for a long run.
+
+## User
+
+It seems to be working. For the next test I want to start in level 0-0
+
+## Claude
+
+- tool `Bash`: read the network log of the running game
+- tool `Bash`: look for the existing stage skip and check it is in this build
+- tool `Bash`: append the logs
+
+sd:/fsa/skip does it, no new build needed. Asked to create it once FTP is open.
+
+## User
+
+I don't have enough time today to do a 30-minute test, but it seems fine for now. Should I send the DS link log to the Wii?
+
+## Claude
+
+- tool `Bash`: read the network log of the running game
+- tool `Bash`: read how the link test sends its log and what the Wii side does with it
+- tool `Bash`: append the logs
+
+No: the game doesn't store it, and the network log already has what matters. Over 6 minutes linked so far.
+
+## User
+
+Yes
+
+## Claude
+
+- tool `Bash`: read the end of the last run's log, list sd:/fsa
+- tool `Bash`: stop the network logger, create sd:/fsa/skip
+- tool `Bash`: restart the network logger in the background
+- tool `Bash`: append the logs
+
+Every stage now starts as 0-0. The last run quit cleanly after 6.6 minutes linked.
+
+## User
+
+Let's just skip to the buttons only version, I feel pretty confident
+
+## Claude
+
+- tool `Bash`: read the game's GBA client thread, input code, protocol notes, joy.c, the link test's source
+- tool `Bash`: write src/wii/ds_gba.c, change ds_host.c, joy.c, wii_link.sh and the link test (PLAY=1)
+- tool `Bash`: build both sides; run the game in Dolphin with a fake DS radio
+
+## User
+
+Can we just skip Dolphin? Testing there is going to take forever
+
+## Claude
+
+- tool `Bash`: package the build for the card, run the ds_joy and wii_ds tests
+- tool `Bash`: delete the Dolphin test files, update docs/DS_CLIENT_DESIGN.md, append the logs
+
+No more Dolphin runs; the last one finished and Link walked in 0-0 with the fake DS. Asked to upload.
+
+## User
+
+Yes. In the next build, we need to roll in more robust disconnection handling. Even in the original GC game, disconnected a GBA forcibly returns players to the title screen, and we don't want that to happen to DSes either
+
+## Claude
+
+- tool `Bash`: pause the logger, upload program.bin and boot.dol, read them back
+- tool `Bash`: restart the network logger in the background
+- tool `Bash`: read the game's disconnect window and the DS program's rejoin code
+- tool `Bash`: change ds_gba.c and wii_patch.py, add tests/wii_ds/gba.c and run it
+- tool `Bash`: build the port, run the tests, append the logs
+
+Uploaded the buttons-only build. The next build is ready: the game pauses and waits for a lost DS, without a time limit.
+
+## User
+
+Can I try disconnecting a GBA too?
+
+## Claude
+
+- tool `Bash`: append this entry
+
+Yes: in this build it shows the original's behaviour (pause, then the title after about 8 s). Asked whether GBAs should be waited for too.
+
+## User
+
+I tested the current build and was able to successfully control P2 with the DS. It felt a little laggier than the GBA, but we can improve that later. I turned off the DS and the game responded as if a GBA had disconnected. One other thing to roll into the next build, the DS should have sleep mode disconnect it from the Wii, but attempt to reconnect upon waking from sleep. Also roll in the waiting for disconnected GBAs
+
+## Claude
+
+- tool `Bash`: read the hardware log and the DS library's power management header
+- tool `Bash`: fetch calico's radio and sleep source from GitHub
+- tool `Bash`: read the DS program, the disconnect window, ds_gba.c and its test
+- tool `Bash`: read calico's driver, wireless manager and ds_host.c
+- tool `Bash`: write the sleep handler and the wait for lost GBAs
+- tool `Bash`: build the DS program and the port, run the wii_ds tests
+- tool `Bash`: pack and stage the build
+- tool `Bash`: append the walkthrough and this entry
+
+The next build is staged: the DS leaves cleanly when its lid closes and rejoins when it opens, and the game waits without limit for a lost GBA or DS. Asked before uploading.
+
+## User
+
+Yes
+
+## Claude
+
+- tool `Bash`: stop the network logger and list the Wii's game folder
+- tool `Bash`: upload boot.dol
+- tool `Bash`: upload program.bin
+- tool `Bash`: read boot.dol back and compare
+- tool `Bash`: read program.bin back and compare
+- tool `Bash`: restart the network logger
+- tool `Bash`: keep a copy of the build and append the logs
+
+Uploaded the DS sleep / GBA wait build; both files read back identical. The logger is waiting for the game.
+
+## User
+
+The first three worked. However, powering off the GBA and turning it back on resulted in the program being sent again and the "look at the tv screen" text being displayed, but the "Game Boy Advance removed" text on the Wii doesn't go away and play can't resume.
+
+## Claude
+
+- tool `Bash`: read the network log, the GBA client threads and the condition the window waits for
+- tool `Bash`: find where the base and stage files are queued
+- tool `Bash`: read the disconnect flow and the stage start
+- tool `Bash`: read the room map, layer and boss sprite code
+- tool `Bash`: check the stage flag, the ready flag and the upload time in the log
+- tool `Bash`: write the resend and build the port
+- tool `Bash`: stage the build and append the logs
+
+The game only sends a stage's files when the stage starts, so a power-cycled GBA was never counted as back. The new build sends them again. Asked before uploading.
+
+## User
+
+Yes
+
+## Claude
+
+- tool `Bash`: stop the network logger and upload boot.dol
+- tool `Bash`: read boot.dol back and compare
+- tool `Bash`: restart the network logger
+- tool `Bash`: keep a copy of the build and append the logs
+
+Uploaded the GBA power-cycle build; it reads back identical. The logger is waiting for the game.
+
+## User
+
+1 and 2 resumed after several seconds of waiting. A low priority item is to add a PLEASE WAIT text and a progress bar to the GBA screen. 3 also resumed, but the house graphics took a little longer to load and the player was left on a black screen with the HUD for a few seconds. A minor bug, but I wanted to note it. Now I'm ready to try connecting 1 GBA and 3 DSes
+
+## Claude
+
+- tool `Bash`: read the radio code, its tests, the link test and the DS design notes
+- tool `Bash`: find the layout of received frames in the link test's logs
+- tool `Bash`: read the DS's receive code and the hardware log
+- tool `Bash`: rewrite ds_host.c for several DSes
+- tool `Bash`: update ds_gba.c, the DS program, the GBA wait and the ds_gba test
+- tool `Bash`: write the radio test for several DSes, find and fix a mistake in it, run it
+- tool `Bash`: build the port, pack the DS program, run the other tests
+- tool `Bash`: update the docs and logs
+
+The build on the card serves one DS at a time. The new one takes up to four and keeps the disconnect window up until a GBA has all its files. Asked before uploading.
+
+## User
+
+Yes
+
+## Claude
+
+- tool `Bash`: stop the network logger and upload boot.dol
+- tool `Bash`: upload program.bin
+- tool `Bash`: read boot.dol back and compare
+- tool `Bash`: read program.bin back and compare
+- tool `Bash`: restart the network logger
+- tool `Bash`: keep a copy of the build and append the logs
+
+Uploaded the several-DS build; both files read back identical. The logger is waiting for the game.
+
+## User
+
+I tried a couple times to connect the first DS and it failed at ~23% and then ~46% in the download station step. I tried a third time to connect and the Wii froze
+
+## Claude
+
+- tool `Bash`: read the run's log and compare it with the earlier runs
+- tool `Bash`: compare the new radio code with the last working version
+- tool `Bash`: read libogc's timer, thread and IPC code for a cause of the freeze
+- tool `Bash`: add a trace of the last radio frames, fix the radio's clock wrap
+- tool `Bash`: run the PC tests, build, stage and log
+
+The DS stopped answering mid-program both times. An older single-DS build did that once too. Cause of that and of the freeze not known; asked for the card's log, a build with a trace is staged.
+
+## User
+
+FTP is open. The other DSes were in sleep mode, so I don't expect them to interfere. I brought over another DS, but one of them was sitting in sleep mode while we'd been testing, so it clearly doesn't interfere.
+
+## Claude
+
+- tool `ToolSearch`: load the tool that stops my network logger
+- tool `TaskStop`: stop the network logger
+- tool `Bash`: download the card's log of the frozen run
+- tool `Bash`: upload boot.dol
+- tool `Bash`: read boot.dol back and compare
+- tool `Bash`: restart the network logger
+- tool `Bash`: append the logs
+
+The card's log says nothing more about the freeze. The trace build is on the card, read back identical, and the logger is waiting.
+
+## User
+
+I successfully connected the first DS on the first try. I then got to the Download Station step on the second DS, and it froze near the end, and the Wii froze along with it, with the same picture and sound freeze on the title screen.
+
+## User
+
+My bad, I just restarted it
+
+## User
+
+Can you pull the log over FTP?
+
+## Claude
+
+- tool `Bash`: read the network log and the code that writes the logs
+- tool `Bash`: read libogc's locks, threads, IPC and the port's thread code for a cause
+- tool `Bash`: ask the frozen Wii for its log (it had been restarted)
+- tool `Bash`: move the card writes to a thread of their own, list every thread on a hang
+- tool `TaskStop`: stop the network logger
+- tool `Bash`: download the card's log of the frozen run
+- tool `Bash`: add the timer check, build, stage and log
+
+Every thread stopped at the same moment; cause not known. A build that shows where it is stuck is staged, waiting for the user's OK to upload.
+
+## User
+
+Yes
+
+## Claude
+
+- tool `Bash`: upload boot.dol
+- tool `Bash`: read boot.dol back and compare, keep a copy
+- tool `Bash`: restart the network logger
+- tool `Bash`: append the logs
+
+Uploaded the freeze-finding build, read back identical. The logger is waiting for the game.
+
+## User
+
+The first DS connected and linked. The second DS got to 14.97% in the download station, and then the Wii froze on the title screen with no audio. I waited but didn't see a maroon screen come up
+
+## Claude
+
+- tool `Bash`: look at the frozen Wii: ping, log port, the log so far
+- tool `Bash`: check libogc's IPC handler as installed
+- tool `Bash`: look for lost IPC answers, more cases for the crash screen; build
+- tool `Bash`: stage, keep a copy, append the logs
+
+Contact with IOS, not the processor, is now the main suspect. A build that checks and recovers from one such failure is staged, waiting for the user's OK to upload.
+
+## User
+
+Yes
+
+## Claude
+
+- tool `TaskStop`: stop the network logger
+- tool `Bash`: upload boot.dol
+- tool `Bash`: read boot.dol back and compare
+- tool `Bash`: restart the network logger
+- tool `Bash`: append the logs
+
+Uploaded the IOS-check build, read back identical. The logger is waiting for the game.
+
+## User
+
+This time the second DS got to 56.56% before stopping, and the Wii froze. The Wii has frozen picture and sound again. I waited but the maroon screen did not come up
+
+## Claude
+
+- tool `Bash`: look at the frozen Wii: ping, log port, the log so far
+- tool `Bash`: search the port and libogc for places that stop the processor
+- tool `Bash`: draw the processor's place on the picture; check the digits
+- tool `Bash`: build, stage, keep a copy, append the logs
+
+No evidence for the lost-answer idea. A build that shows the processor's place as numbers on the picture is staged, waiting for the user's OK to upload.
+
+## User
+
+yes
+
+## Claude
+
+- tool `TaskStop`: stop the network logger
+- tool `Bash`: upload boot.dol
+- tool `Bash`: read boot.dol back and compare
+- tool `Bash`: restart the network logger
+- tool `Bash`: append the logs
+
+Uploaded the build with numbers on the picture, read back identical. The logger is waiting for the game.
+
+## User
+
+As soon as I started download play on the second DS and it saw the FSA app show up as available to download, the Wii's picture and sound froze. The lines on screen on the Wii are:
+803EDD68 803EDD68 0
+901BD0C0 000D93C0 00004000
+901BD0C0
+
+## User
+
+I noticed something I didn't last time: the first DS is stuck in a loop of scanning, being linked, and then disconnecting after a few seconds. This adds to the failure counter
+
+## Claude
+
+- tool `Bash`: look up the addresses, the log and the thread list
+- tool `Bash`: compare when each frozen run stopped; read the movie's thread code
+- tool `Bash`: fix cancelling a thread, reproduce the fault on the PC, build
+- tool `Bash`: stage, keep a copy, append the logs
+
+Found the freeze: a cancelled title movie thread was started again while still on libogc's lists. Fixed and reproduced on the PC; staged, waiting for the user's OK to upload.
+
+## User
+
+Yes
+
+## Claude
+
+- tool `TaskStop`: stop the network logger
+- tool `Bash`: upload boot.dol
+- tool `Bash`: read boot.dol back and compare
+- tool `Bash`: restart the network logger
+- tool `Bash`: append the logs
+
+Uploaded the title freeze fix, read back identical. The logger is waiting for the game.
+
+## User
+
+Are there any similar bugs that might crop up?
+
+## Claude
+
+- tool `Bash`: find the game's uses of threads, queues, locks and alarms
+- tool `Bash`: read the alarm call sites
+- tool `Bash`: append the logs
+
+No second bug of that kind found by reading. Two smaller risks named: locks a cancelled thread holds, and registers libogc doesn't save.
+
+## User
+
+I waited on the title screen and the FMV is now playing. A minor bug, but I'm noticing some garbage on the left side of the screen. I will now move to connect the GBA and DSes
+
+## Claude
+
+- tool `Bash`: look at the log and earlier notes on screen garbage
+- tool `Bash`: read how the movie is drawn
+- tool `Bash`: append the logs
+
+The title freeze is fixed. The garbage beside the movie is noted as a separate, open bug.
+
+## User
+
+It looks like a changing sawtooth pattern on the left edge
+
+## Claude
+
+- tool `Bash`: read libogc's locked-cache functions and the movie decoder
+- tool `Bash`: replace the faulty wait, build, stage, append the logs
+
+libogc's LCQueueWait reads the wrong bits and never waits, so the movie decoder overwrote strips still being copied. Fixed and staged, not uploaded.
+
+## User
+
+I successfully linked 3 DSes. I noticed that while the transfer was happening, the FMV started lagging badly. I started trying to play with the other DSes and after a few button presses, they seem to be stuck moving left or right and further button presses do nothing.
+
+## User
+
+Could it have anything to do with the auto button presses we were testing earlier?
+
+## Claude
+
+- tool `Bash`: find where each DS stops in the log and read the DS's command code
+- tool `Bash`: fix the acknowledgement check on the DS and the length byte on the Wii
+- tool `Bash`: check the command layout and that the card had the right DS program
+- tool `Bash`: add read timing to the log, build the DS program and the port
+- tool `Bash`: test the DS's real command code, the link, the pretend GBA and the disc reads
+- tool `Bash`: stage and append the logs
+
+Not the made-up presses. Each DS stopped after exactly six changes because it never accepted the Wii's acknowledgement; its check was too strict and is now loosened. The movie lag's cause is open; the new build logs read times. Staged, not uploaded.
+
+## User
+
+Yes
+
+## Claude
+
+- tool `ToolSearch`: load the tool that stops a background task
+- tool `TaskStop`: stop my network logger
+- tool `Bash`: upload program.bin
+- tool `Bash`: upload boot.dol
+- tool `Bash`: read back and compare program.bin
+- tool `Bash`: read back and compare boot.dol
+- tool `Bash`: restart the network logger
+- tool `Bash`: append the logs
+
+Both files are on the card and verified; the logger is running again.
+
+## User
+
+The sawtooth edge is gone. The FMV did still lag this time during wireless communication. I experienced no problems with buttons. I turned off the GBA inside a house and when I powered it back on, it waited until the graphics were properly loaded.
+
+## Claude
+
+- tool `Bash`: read the movie read times in the log
+- tool `Bash`: read the radio code and the movie sources
+- tool `Bash`: look at how the SD card is read
+- tool `Bash`: read libogc's and libfat's SD code on GitHub
+- tool `Bash`: check the C library's file buffers
+
+## User
+
+I'm not really interested in solving the FMV lag at this juncture. We have multiple DSes connected, so now I want to work on the program that makes them display the GBA screen and play sound
+
+## Claude
+
+- tool `Bash`: read the DS client design, the client's files and the pretend GBA
+- tool `Bash`: read the link protocol notes and find the GBA program
+- tool `Bash`: list the hardware addresses the GBA program uses, and its BIOS calls
+- tool `Bash`: append the logs
+
+The GBA program could probably run on the DS itself, sent by the game at run time. Recommended that over a rewrite and asked.
+
+## User
+
+Didn't you already work on remaking the GBA code for Ds, or did we only look at it for its feasibility?
+
+## User
+
+No, let's just try on DS first
+
+## Claude
+
+- tool `Bash`: read the calico, GBA program and link sources
+- tool `Bash`: write the DS client (loader, picture, sound, radio) and build it
+- tool `Bash`: run the patcher on the real GBA program on the PC and disassemble the result
+- tool `Bash`: write the Wii side: the stream to each DS, and passing on what the game does to its GBA
+- tool `Bash`: extend and run the radio and pretend GBA tests
+- tool `Bash`: build and pack the DS program and the Wii game, stage both
+- tool `Bash`: update the design notes and append the logs
+
+The first build that runs the GBA program on the DS is staged; asked before uploading it.
+
+## User
+
+Yes
+
+## Claude
+
+- tool `TaskStop`: stop the network logger
+- tool `Bash`: upload the game and the DS program, read both back and compare
+- tool `Bash`: restart the network logger and append the logs
+
+Both files are on the card; ready for the test with one DS.
+
+## User
+
+It seems to be working just fine on the DS with one GBA. Next I'll try connecting all 3 DSes
+
+## Claude
+
+- tool `Bash`: read the link's numbers in the log and append the logs
+
+## User
+
+I noticed that in the house that all the Links are currently in, P2 on the DS can't interact with the old man by pressing A
+
+## Claude
+
+- tool `Bash`: read the log for P2's buttons and text windows
+- tool `Bash`: read the game's input, talking, old man and GBA file queue code
+- tool `Bash`: append the logs
+
+Cause not known yet; asked for a few checks in the house.
+
+## User
+
+Yes, P1 can talk to the old man. Pressing A does show the "no item equipped" icon, which is expected because P2 doesn't have an item right now. I moved to another screen and P2 couldn't read a sign. Leaving and reentering the house didn't help
+
+## Claude
+
+- tool `Bash`: read the text window, file queue and talk code for what could be stuck
+- tool `Bash`: add a log line for each press of A by a DS player, build and stage it
+
+Asked before uploading the logging build.
+
+## User
+
+I was able to pick up an item and its text box showed
+
+## Claude
+
+- tool `Bash`: read the log and the talk state code
+- tool `Bash`: log each change of P2's talk state too (interrupted by the user)
+
+## User
+
+I think it was set at the beginning of the stage when talking to the owl. Not sure if it's a symptom of starting in the stage instead of from a new game
+
+## Claude
+
+- tool `Bash`: check what the interrupted command left
+- tool `Bash`: read the owl's, the text windows' and the players' talk code
+- tool `Bash`: look for the "everyone listens" code in the game's texts
+- tool `Bash`: compare the code that ends a conversation with the original's assembly
+- tool `Bash`: append the logs
+- tool `Bash`: compare the owl's own code with the original's assembly
+- tool `Bash`: check the owl's speech states in our source and append the logs
+
+Your owl theory fits the code (read, not yet proven on the Wii). His opening speech is an "everyone listens" text, which marks the other players as talking to him; when it ends only the player who's properly in the conversation is let go. P2 stays marked, so A does nothing on other people and signs, while items still work. It appears to be the original game's own bug, not caused by the DS or the port, and probably not by the stage skip, since a new game starts with the same stage and owl. Moving to a new stage should clear it. Offered: a build that logs P2's talk state and releases the other players when the owl's speech ends (a deliberate difference from the original).
+
+## User
+
+I'll try from a new game and see what happens
+
+## Claude
+
+- tool `Bash`: check the stage-skip file's effect and that the network logger is running; append the log
+
+Told the user that sd:/fsa/skip still forces stage 0-0 and should be removed for a clean new-game test, and what to try with P2.
+
+## User
+
+Note for tomorrow, read my GC save directly from the memory card
+
+## Claude
+
+- tool `Bash`: save the reminder, see how the port handles memory cards now, append the log
+
+Saved the reminder. The port keeps saves on the SD card and doesn't touch real memory cards yet; suggested a read-only, one-time import first.
+
+## User
+
+Commit and push everything
+
+## Claude
+
+- tool `Bash`: list what would be committed and where it would be pushed
+- tool `Bash`: read the ignore rules and the shared SDK changes
+- tool `Bash`: look for private details and keys in the new lines
+- tool `Bash`: read the test runner and the disc tool
+- tool `Bash`: build the matching decomp to check the shared SDK changes
+- tool `Bash`: check its SHA-1, append the logs, commit and push to the fork's wii-port branch

@@ -123,6 +123,27 @@ Differences from the GBA to handle:
 - Input: DS keys map one-to-one onto the GBA's; touch is ignored.
 - The DS has no JOY status flags; the `joy` module sets them from message state.
 
+## The GBA program on the DS (2026-12-30, replaces the C rewrite above; not yet run on hardware)
+
+The DS program (`ds/`) runs the game's own GBA program (USA `G4SE01`: 33,436 bytes, unpacks to 44,440 at 0x02025800),
+which the game sends it at run time as it does a GBA. Nothing of it is in git or in the DS program.
+
+- **Memory**: GBA RAM 0x02000000-0x0203FFFF is at the same address (our ARM9 code is linked from 0x02040000), GBA fast RAM is
+  the shared 32 KB at 0x03000000 (so the ARM7's program is linked at 0x03800000), sprite tiles go to 0x06400000. The program's
+  constants are patched once it is unpacked (`patch` in `ds/arm9/source/gba.c`): I/O registers point to a RAM copy that is
+  applied at each vertical blank, its BIOS calls to our functions, its waiting loop to `gbaWait`.
+- **Picture**: 240x160 at (8, 16) of the top screen, held in window 1. The bottom screen has the link's state.
+- **Sound**: the four PSG channels on the DS's own (`ds/arm7/source/sound.c`), envelopes, lengths and sweep at 256 Hz.
+- **Wii to DS**: a byte stream of what the game does to its GBA (`ds/common/shared.h`), in the link command after the button
+  acknowledgements (byte 26 on): `{channel, n, position (2), session, 0, n bytes, padded to even}` ..., ended by a 0. Repeated until
+  the DS's reply gives a position past it. 4 KB may wait per DS; then the game's port thread waits.
+- **DS to Wii**: a 30-byte reply: button changes as before, then the stream position (2) and session (2). Each change also has
+  the program's answers: bits 12-13 key word's low bits (2 a file is in, 3 a message is in), 14 it dropped the link, 15 text shown.
+- **Pretend GBA** (`src/wii/ds_gba.c`): still answers the game at once. `GBAJoyBoot` returns when the DS has the program. File and
+  message acknowledgements now come from the DS, so the game waits for it. A DS that kept its session resumes; a restarted
+  one gets the program again.
+- **Not like a GBA**: no serial timeout of its own (the radio has gaps; the Wii decides), ARM9 speed, sound is approximate.
+
 ## Status
 
 2026-12-23: `ds/source/joy.c` (the link core) is written and passes `tests/ds_joy/run.sh`; `ds/` builds `fsa_client.nds` with
@@ -143,6 +164,34 @@ libnds) in local-guest mode. What `tests/ds_wireless` needed on top of it, again
 Measured on an original DS (link test 12): the link holds, but the radio answers only about 42 % of the 60
 commands a second; every one it answers reaches our code. Open. The test app also updates itself over the
 link (X: `sd:/fsa_wltest.nds` on the Wii, about 60 s).
+
+## The port as Download Play host (2026-12-30)
+
+`src/wii/ds_host.c` (USA `G4SE01` port): with `sd:/fsa/ds/program.bin` present, the port serves the Download
+Station client over Download Play (ported from `wii-ds-rom-sender`), then `program.bin` (our program in
+HaxxStation's wrapping) through it, then hosts the link test's session (several DSes: see below). `tools/ds_pack.py` makes `program.bin` and `menu.bin`, LZO-compressed; also
+needs `sd:/haxxstation.nds`.
+
+Works on hardware (2026-12-30, one run inside the game, IOS58, compressed files): station client 22.4 s, our program
+12.5 s, then linked, with a GBA polled on port 1 throughout. About 60 game frames a second during both the
+download and the link, judged from the 2 and 5 s log lines; no stutter seen. Not measured: event latency in the game.
+
+Buttons only (2026-12-30): `src/wii/ds_gba.c` runs `ds/source/joy.c` on the Wii as a pretend GBA behind the wrapped
+`GBA*` calls and `SIProbe`, so the game's own handshake, records and key words stay in memory and only button changes
+cross the radio, one handed over per record. It answers the file (2) and message (3) acks and the text-finished flag at
+once; the records themselves are dropped, so the DS shows no game picture. The DS takes the lowest empty port; unheard for a
+second, it counts as unplugged. DS program: the link test built with `make PLAY=1`. In Dolphin with a fake radio: linked
+as player 1, new game, walked in stage 0-0, unplug noticed. Not run on hardware yet.
+
+Several DSes (2026-12-30, not run on hardware yet): up to four, each with its own state in `ds_host.c`, known by its
+hardware address, so a returning DS gets its own port back. The linked ones share one command (`FSAW`, number, 0, `B`, then
+the last button change taken for each radio channel 1-15), 60 a second, 4 copies 3 ms apart; downloads go in between.
+A received frame is a 10-byte header (u16s: DSes that didn't answer, a time, how many replies, the size of each, how many
+asked) and per reply: length, signal, channel, 0, data. From the link test's logs with one DS; the layout with several
+replies is inferred. A command's last two bytes say whom it is for (one bit per channel, little-endian). While one
+DS downloads the beacon's game listing stops, so others can't find the Wii until it is done.
+
+Low priority: "PLEASE WAIT" and a progress bar on the GBA screen while a GBA that was switched off gets its files again.
 
 ## Milestones
 

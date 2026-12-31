@@ -8,6 +8,9 @@
 // with no source form, so it isn't written here: the build extracts it from
 // orig/sys/main.dol (config.yml extract:) into build/G4SE01/include/assets/.
 // No ATTRIBUTE_ALIGN(32): the original is only 16-byte aligned (0x...D0).
+#ifdef __wii__
+__attribute__((aligned(32))) // the DSP loads it by DMA, and GCC could put it anywhere
+#endif
 static u8 lbl_804985D0[0x380] = {
 #include "assets/dolphin/gba/GBAKey_ucode.inc"
 };

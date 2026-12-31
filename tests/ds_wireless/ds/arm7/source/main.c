@@ -93,6 +93,7 @@ static bool s_haveSeq;
 // Called by our copy of calico's receive code (calico/mwl_rx.c), on the driver's thread.
 void fsaMpCmd(const void* body, unsigned len, unsigned rssi);
 
+static u16 s_aid;
 static u16 s_want; // how much of the log the Wii has
 static Events s_ev;
 static u32 s_heardAt; // the frame the last command arrived
@@ -178,6 +179,9 @@ void fsaMpCmd(const void* body, unsigned len, unsigned rssi) {
     const u8* p = body;
     for (unsigned i = 0; i + 8 <= len; i++) {
         if (memcmp(p + i, "FSAW", 4)) continue;
+        // The game's command for several DSes. Another DS's download passes here too, and our program is in it.
+        // It has 'B' and then, for each DS, the last button change taken.
+        bool shared = s_aid >= 1 && s_aid <= 15 && i + 8 + s_aid < len && p[i + 8] == 'B';
         u16 seq = p[i + 4] | p[i + 5] << 8;
         s_want = p[i + 6] | p[i + 7] << 8;
         s_st->sent = s_want;
@@ -187,6 +191,7 @@ void fsaMpCmd(const void* body, unsigned len, unsigned rssi) {
             evAck(&s_ev, p[i + 9]);
             takeRecords(p + i + 10, len - i - 10);
         }
+        if (shared) evAck(&s_ev, p[i + 8 + s_aid]);
         // A resend: the hardware has used up the reply, so queue it again.
         if (s_haveSeq && seq == s_lastSeq) { queueReply(); return; }
         if (s_haveSeq) {
@@ -203,8 +208,7 @@ void fsaMpCmd(const void* body, unsigned len, unsigned rssi) {
     }
 }
 
-// calico drops the ID the host assigns; multiplayer needs it in two registers.
-static u16 s_aid;
+// calico drops the ID the host assigns; multiplayer needs it in two registers, and our commands use it.
 void __real__mwlMlmeHandleAssocResp(NetBuf* packet);
 void __wrap__mwlMlmeHandleAssocResp(NetBuf* packet) {
     const WlanAssocRespHdr* hdr = netbufGet(packet);
@@ -285,14 +289,18 @@ static void initPacketBuffers(void) {
     _netbufPrvInitPools(mem, tx, rx);
 }
 
-static bool wirelessInit(void) {
-    if (!mwlCalibLoad()) return false;
-    initPacketBuffers();
-    if (systemIsTwlMode()) gpioSetWlModule(GpioWlModule_Mitsumi);
+static void radioOn(void) {
     pmPowerOn(POWCNT_WL_MITSUMI);
     REG_EXMEMCNT2 = 0x30;
     mwlDevWakeUp();
     mwlDevReset();
+}
+
+static bool wirelessInit(void) {
+    if (!mwlCalibLoad()) return false;
+    initPacketBuffers();
+    if (systemIsTwlMode()) gpioSetWlModule(GpioWlModule_Mitsumi);
+    radioOn();
     mwlDevSetMode(MwlMode_LocalGuest);
 
     MwlMlmeCallbacks* cb = mwlMlmeGetCallbacks();
@@ -314,6 +322,23 @@ static void startScan(void) {
     s_idle = false;
     // 250 ms a channel: the Wii's beacon comes every 200 ms.
     if (!mwlMlmeScan(&filter, 250)) fail(0);
+}
+
+// Lid closed: leave the Wii and turn the radio off. Opened: join again. Called by pmMainLoop.
+static void onPower(void* user, PmEvent event) {
+    if (event == PmEvent_OnSleep) {
+        // Say goodbye, or a short sleep ends with the Wii dropping the new link for the old one's silence.
+        if (s_st->state == ST_LINKED && mwlMlmeDeauthenticate())
+            for (int i = 0; i < 100 && !s_idle; i++) threadSleep(1000); // onStateLost: it is sent
+        mwlDevStop();
+        mwlDevShutdown();
+        pmPowerOff(POWCNT_WL_MITSUMI);
+    } else if (event == PmEvent_OnWakeup) {
+        radioOn();
+        if (s_st->state == ST_LINKED) s_found = true; // the same Wii first, then a scan
+        setState(ST_SCAN);
+        s_idle = true;
+    }
 }
 
 int main(void) {
@@ -338,7 +363,11 @@ int main(void) {
     s_up = (volatile Update*)(MM_MAINRAM + mailboxRecv(&mb));
 
     if (!wirelessInit()) setState(ST_NO_CALIB);
-    else startScan();
+    else {
+        static PmEventCookie cookie;
+        pmAddEventHandler(&cookie, onPower, NULL);
+        startScan();
+    }
 
     u32 wait = 0, quiet = 0, heard = 0, rnd = 1;
     u16 fake = 0;

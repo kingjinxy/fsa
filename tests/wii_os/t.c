@@ -76,6 +76,44 @@ static void threads(void) {
 	CHECK(woke && OSJoinThread(&w, &ret));
 }
 
+// As the game's retrace callback does: an interrupt sends while a thread receives, and a thread above
+// both keeps cutting in. A queue that isn't safe from interrupts stops everything here.
+static OSMessageQueue iq;
+static volatile int sent, busy = 1;
+static void tick(OSAlarm *a, void *c) { (void)a, (void)c; sent += OSSendMessage(&iq, (OSMessage)1, OS_MESSAGE_NOBLOCK); }
+static u32 some(u32 n) { // 0 to n-1 ticks, so that the three drift through every position
+	static u32 r = 1;
+	r = r * 1103515245 + 12345;
+	return (r >> 16) % n;
+}
+static void *cutter(void *p) {
+	while (busy) {
+		KThreadSleepTicks(300 + some(3000));
+		PPCBusyWaitTicks(2500);
+	}
+	return p;
+}
+static void interrupts(void) {
+	static OSMessage room[4];
+	static OSThread t;
+	static u8 st[0x4000] __attribute__((aligned(32)));
+	static OSAlarm alarm;
+	int taken = 0;
+	OSInitMessageQueue(&iq, room, 4);
+	OSCreateThread(&t, cutter, 0, st + sizeof st, sizeof st, 0, 0);
+	OSResumeThread(&t);
+	OSCreateAlarm(&alarm);
+	OSSetPeriodicAlarm(&alarm, OSGetTime(), OSMicrosecondsToTicks(37), tick);
+	for (OSMessage m; taken < 100000; taken++) {
+		OSReceiveMessage(&iq, &m, OS_MESSAGE_BLOCK);
+		PPCBusyWaitTicks(some(1500));
+		if (taken % 5000 == 0) printf("interrupts: %d taken\n", taken);
+	}
+	OSCancelAlarm(&alarm);
+	busy = 0;
+	CHECK(sent == taken + iq.usedCount);
+}
+
 int main(void) {
 	SYS_STDIO_Report(true);
 	void *lo = OSGetArenaLo(), *hi = OSGetArenaHi();
@@ -93,6 +131,7 @@ int main(void) {
 	void *ret;
 	CHECK(OSIsThreadTerminated(&t) && OSJoinThread(&t, &ret) && ret == 0);
 	threads();
+	interrupts();
 
 	printf("RESULT %d failures, arena %u KiB\n", bad, (unsigned)((u32)hi - (u32)lo) / 1024);
 	SYS_ResetSystem(SYS_POWEROFF, 0, 0);

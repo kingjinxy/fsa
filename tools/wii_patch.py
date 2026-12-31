@@ -56,8 +56,11 @@ GBA = "src/game/tu_80301CD0.cpp"  # logging: sprites wanted per frame against wh
 # fn_802710C8 reads `requested` unset for hit kinds 0xd-0xf. In main.dol that register (r29) still
 # holds the caller's `hit`: whether the attacked player has been hit earlier in its loop.
 HIT, KNOCK = "src/game/tu_8022AD64.cpp", "src/game/player_8026FC20.cpp"
+KEYS = "src/game/tu_803006E8.cpp"  # a GBA's buttons keep the screen from dimming (src/wii/dim.c)
+LOST = "src/game/gba_connect_error_window_80441A1C.cpp"  # a lost GBA or DS is waited for, not sent to the title
+POLL = "src/game/tu_803099FC.cpp"
 MODE = "src/game/game_root_80134C04.cpp"  # lockstep runs (diag.c) start each stage from one seed
-for path in [*ENDS, screen, "src/game/act_hyrule_castle_barrier.cpp", BOOT, ROOT, GBA, HIT, KNOCK, MODE]:
+for path in [*ENDS, screen, "src/game/act_hyrule_castle_barrier.cpp", BOOT, ROOT, GBA, HIT, KNOCK, KEYS, LOST, POLL, MODE]:
     game = path.startswith("src/game/")
     target = out / "gamesrc" / pathlib.Path(path).name if game else out / "patched" / path
     text = (target if game else pathlib.Path(path)).read_text(encoding="latin-1")
@@ -115,6 +118,38 @@ for path in [*ENDS, screen, "src/game/act_hyrule_castle_barrier.cpp", BOOT, ROOT
         # and don't hold a sent sprite back for a frame
         text = sub(text, r"(lbl_80505438\[player\]\[i\]\.mRemove == 1 && )lbl_80505438\[player\]\[i\]\.mTimer == 0\)",
                    r"\1(lbl_80505438[player][i].mTimer == 0 || gba_full[player]))", 1)
+        # A GBA switched off and on mid-stage: the game sends its program and base files again, but the stage's only
+        # when a stage starts, and fn_8030A258 never calls it back. Send them too: the stage's, the object set a boss
+        # may have swapped in, and the maps of the room its player is in.
+        text = sub(text, r"(?=void cls_804AA8B8::fn_80304FB0\(\) \{)",
+                   "void fn_80303870(s32 player); u8 gba_loading[4]; static char gba_objects[32]; static void gba_resend(s32 player) { "
+                   "if (lbl_8053ACD0 && isPlayerBitSet(gGameRoot_8053AAF8, player) && (gGameRoot_8053AAF8->field_0x7f == 0 || "
+                   "lbl_80529DEC.mStage_0x118 != 10 || lbl_80529DEC.mLevel_0x11c != 2)) { "
+                   "char objects[32]; strcpy(objects, gba_objects); fn_80303870(player); "
+                   "if (objects[0] && strcmp(objects, gba_objects)) queueGbaFile_80304C10(player, objects, 0x6017000, 1, 0); "
+                   "s32 layer = getPlayerLayer_8023DE58(getRepresentativePlayer_8022EA0C(player)); "
+                   "if (layer >= 8 && fn_8022F340(player) == player) { fn_803049F0(player, layer); fn_80304B00(player, layer); } } "
+                   "lbl_8053ACE4[player] = gba_loading[player] = 1; } ", 1)
+        text = sub(text, r"(?=if \(client->field_0xdc\) \{)", "if (!isQueueBusy(player)) gba_loading[player] = 0; ", 1)
+        text = sub(text, r"(client->field_0xdc = 0;)", r"\1 gba_resend(player);", 1)
+        text = sub(text, r"(bool queueGbaFile_80304C10\([^{]*\{\s*if \(name == NULL\) \{\s*return false;\s*\})",
+                   r"\1 if (address == 0x06017000) strcpy(gba_objects, name);", 1)
+        text = sub(text, r"void fn_8030361C\(\) \{", r"\g<0> gba_objects[0] = 0;", 1)  # the stage ends
+    if path == POLL:  # and it is back once all of that has arrived
+        text = sub(text, r"return lbl_8053ACE4\[slot\];", "extern u8 gba_loading[4]; return lbl_8053ACE4[slot] && !gba_loading[slot];", 1)
+    if path == KEYS:
+        text = sub(text, r"(client->field_0xd6 = 1;\s*client->field_0xd3 = 0;)",
+                   r'{ extern void shim_active() __asm__("shim_active"); if (keys & 0x00FF0300) shim_active(); } \1', 1)
+    if path == LOST:
+        text = sub(text, r"(case 5:\s*field_0x1c\+\+;)", r"\1 if (mode == 1) field_0x1c = 0;", 1)
+    if path == MODE:
+        # With sd:/fsa/skip (testing), every stage that starts is the game's first, Lake Hylia.
+        skip = (r' if (access("sd:/fsa/skip", 0) == 0) { '
+                "lbl_80529DEC.mStage_0x118 = lbl_80529DEC.field_0x128 = 0; "
+                "lbl_80529DEC.mLevel_0x11c = lbl_80529DEC.field_0x12c = 0; }")
+        for name in ("fn_80135A04", "applyRequestedMode_80135494"):
+            text = sub(text, r"void GameRoot_8049EF20::" + name + r"\(s32 mode\) \{",
+                       lambda m: 'extern "C" int access(const char*, int); ' + m.group(0) + skip, 1)
     if not game:
         target.parent.mkdir(parents=True, exist_ok=True)
         text = f'#line 1 "{path}"\n' + text

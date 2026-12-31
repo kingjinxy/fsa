@@ -8,7 +8,13 @@ static BOOL OnReset(BOOL final);
 static OSResetFunctionInfo ResetFunctionInfo = {OnReset, 127, NULL, NULL};
 
 //.bss
+#ifdef __wii__
+// The DSP writes into this, so it must start on a 32-byte boundary. MWCC's layout gives that
+// (GBAInit asserts it); GCC has to be told.
+static GBASecParam SecParams[4] __attribute__((aligned(32)));
+#else
 static GBASecParam SecParams[4];
+#endif
 GBAControl __GBA[4];
 
 //.sbss

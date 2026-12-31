@@ -4,11 +4,9 @@
 
 static const uint8_t record_words[4] = { 0x1A, 0x18, 0x10, 0x0C };
 
-static uint32_t word(const uint8_t *p) {
-    uint32_t w;
-    memcpy(&w, p, 4);  // DS and PC are little-endian
-    return w;
-}
+// Byte by byte: the Wii, which is big-endian, runs this too (src/wii/ds_gba.c).
+static uint32_t word(const uint8_t *p) { return p[0] | p[1] << 8 | p[2] << 16 | (uint32_t)p[3] << 24; }
+static void store(uint8_t *p, uint32_t w) { p[0] = w, p[1] = w >> 8, p[2] = w >> 16, p[3] = w >> 24; }
 
 static void send(Joy *j, uint32_t w) {
     j->trans = w;
@@ -22,7 +20,7 @@ static void drop(Joy *j) {
 
 void joy_init(Joy *j, const char disc_id[4], uint8_t port, const uint8_t boot_tick[4]) {
     memset(j, 0, sizeof *j);
-    memcpy(&j->game_code, disc_id, 4);
+    j->game_code = word((const uint8_t *)disc_id);
     j->trans = j->keyword = 1;
     // What the GBA program builds after a JOY boot: boot mode, port, cartridge byte, "booted by
     // the host" flag, boot tick. The cartridge byte and code (offset 0xC) stay 0: no GBA cartridge.
@@ -57,7 +55,7 @@ static int receive(Joy *j, uint32_t w) {
             j->count = 4;
             return 1;
         case 5:  // tick: echo it
-            memcpy(j->packet + 8, &w, 4);
+            store(j->packet + 8, w);
             send(j, w);
             j->state = 6;
             return 1;
@@ -87,7 +85,7 @@ static int receive(Joy *j, uint32_t w) {
         return 1;
     case 2:
         if (j->count > 31) return 0;
-        memcpy(j->next + j->count, &w, 4);
+        store(j->next + j->count, w);
         j->count += 4;
         if (j->count == 32) {  // send it back, keeping our own cartridge fields
             j->next[2] = j->packet[2];

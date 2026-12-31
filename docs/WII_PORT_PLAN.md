@@ -164,6 +164,21 @@ from the port at each scene change (load lengths differ). Live over Wi-Fi: `pyth
 (not together with `wii_log.py`, which takes over the connection); the original follows behind and the stream is kept in
 `wii_run.log`. Not done: saves, GBA.
 
+**Built (2026-12-23), checking on the console itself:** no PC link and no Dolphin. The port writes its run into a
+patched copy of the disc image, and the original, started from that image, plays it back and compares.
+
+1. Once, on the PC: `python3 tools/lockstep_disc.py patch game.iso patched.iso` (USA `G4SE01`; game data, never in git).
+2. Put it on the card as `games/G4SE01/game.iso`: front SD slot for Nintendont, SD Gecko for Swiss. The port looks
+   there (front slot, then Gecko A, B). Swiss needs the file unfragmented.
+3. Play the port with `fsa/record`, from power-on, **no save**, controller 1 only. Quit normally (up to a second is
+   lost otherwise). The image says `lockstep: recording into ...` in the log.
+4. Start the image (empty memory card). It stops with the differing values on screen, or `NO DIFFERENCES` when the
+   recording runs out. `lockstep_disc.py put patched.iso` empties it so it plays normally; `put patched.iso log.txt`
+   loads a text log instead.
+
+The hook (`tools/lockstep_hook.c`) sits at the start of the heap, which moves up 14 KB. Tested in Dolphin only:
+not on a console, not under Nintendont or Swiss.
+
 ## To do: enhancements
 
 - **On-screen GBA view at 60 FPS: done as an option** (2026-12-23): card file `fsa/smooth`; players without a GBA only,

@@ -26,6 +26,7 @@ struct OSThread {
             OSThreadStartFunction func;
             void *param;
             BOOL cancelled;
+            OSThreadQueue *queue; /* it sleeps on */
         };
     };
     u16 state, attr;
@@ -44,8 +45,6 @@ typedef struct OSCond { KCondVar cv; } OSCond;
 _Static_assert(sizeof(OSMutex) <= 0x18 && sizeof(OSCond) <= 8 && sizeof(OSThreadQueue) <= 8, "SDK sizes");
 typedef void *OSMessage;
 typedef struct OSMessageQueue {
-    KMutex lock;
-    KCondVar notEmpty, notFull;
     OSMessage *msgArray;
     s32 msgCount, firstIndex, usedCount;
 } OSMessageQueue;

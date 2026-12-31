@@ -9,6 +9,11 @@
 
 static Status s_status __attribute__((aligned(32)));
 
+// make PLAY=1: the buttons are the game's, so none of them does anything here.
+#ifdef PLAY
+#define keysDown() 0
+#endif
+
 #define LOG_PATH "/fsa_wltest_ds.log"
 
 static Stream s_stream __attribute__((aligned(32)));
@@ -72,6 +77,9 @@ int main(int argc, char** argv) {
     // The loader says where this program is; without that, assume the card's root.
     const char* self = argc > 0 && argv[0] && strstr(argv[0], ".nds") ? argv[0] : "/fsa_wltest.nds";
     const char* updated = NULL;
+#ifdef PLAY
+    s_up.manual = 1;
+#endif
     DC_FlushRange(&s_up, sizeof s_up);
     bool quitting = false; // START: the log is closed, waiting for the Wii to have all of it
     DC_FlushRange(&s_status, sizeof s_status);

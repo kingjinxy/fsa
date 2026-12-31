@@ -22,6 +22,32 @@ static sptr threadMain(void *arg) {
     return 0;
 }
 
+/* Takes a stopped thread off every list, as the OS does on cancelling: the kernel record may be used again, and a thread
+   that is on a list twice closes it into a ring, which the kernel then follows for ever. */
+extern KThread *s_firstThread; /* libogc's */
+void KThreadUpdateDynamicPrio(KThread *t);
+static void forget(OSThread *t) {
+    KThread *k = t->kt;
+    u32 lvl = IRQ_Disable();
+    KThrQueue *q = k->wait.queue;
+    if (q && (k->state == KTHR_STATE_WAITING || k->state == KTHR_STATE_WAITING_MUTEX)) {
+        KThrQueue *link = &k->wait.link;
+        (link->prev ? &link->prev->wait.link : q)->next = link->next;
+        (link->next ? &link->next->wait.link : q)->prev = link->prev;
+        /* the lock's holder no longer runs at this one's priority */
+        if (k->state == KTHR_STATE_WAITING_MUTEX) KThreadUpdateDynamicPrio(((KMutex *)k->wait.token)->owner);
+    }
+    for (KThread **p = &s_firstThread; *p; p = &(*p)->next)
+        if (*p == k) { *p = k->next; break; }
+    if (t->queue)
+        for (OSThread **p = &t->queue->head; *p; p = &(*p)->qnext)
+            if (*p == t) { *p = t->qnext; break; }
+    t->queue = 0;
+    k->wait.queue = NULL;
+    k->state = KTHR_STATE_FINISHED;
+    IRQ_Restore(lvl);
+}
+
 /* The OS creates a thread suspended; OSResumeThread starts it. */
 BOOL OSCreateThread(OSThread *t, OSThreadStartFunction func, void *param, void *stack, u32 stackSize, OSPriority prio, u16 attr) {
     t->stackBase = stack; /* the kernel only needs the top */
@@ -32,10 +58,13 @@ BOOL OSCreateThread(OSThread *t, OSThreadStartFunction func, void *param, void *
     t->prio = prio;
     t->attr = attr;
     t->qnext = 0;
+    t->queue = 0;
     if (t->magic != THREAD_MAGIC || !t->kt) { /* a record reused after its thread ended keeps its kernel thread */
         t->kt = memalign(32, sizeof(KThread));
         if (!t->kt) return FALSE;
         t->magic = THREAD_MAGIC;
+    } else if (t->kt->state != KTHR_STATE_FINISHED) {
+        forget(t);
     }
     KThreadPrepare(t->kt, threadMain, t, stack, KPRIO(prio));
     t->kt->user = t;
@@ -70,14 +99,13 @@ BOOL OSIsThreadTerminated(OSThread *t) { return t->cancelled || t->kt->state == 
 
 void OSDetachThread(OSThread *t) { t->attr |= OS_THREAD_ATTR_DETACH; }
 
-/* The kernel cannot kill a thread. A suspended thread is never made runnable
-   again, even if the queue it waits on is signalled, so suspending it for good
-   stops it the same way. Unlike the OS this does not release mutexes it holds
-   and leaves the thread on its wait queue. */
+/* Unlike the OS this does not release mutexes it holds, nor end a timed sleep it is in. */
 void OSCancelThread(OSThread *t) {
     if (t == OSGetCurrentThread()) OSExitThread(0);
     t->cancelled = TRUE;
+    if (t->kt->state == KTHR_STATE_FINISHED) return;
     OSSuspendThread(t);
+    forget(t);
 }
 OSPriority OSGetThreadPriority(OSThread *t) { return t->prio; }
 
@@ -90,6 +118,7 @@ void OSSleepThread(OSThreadQueue *q) {
     while (*p) p = &(*p)->qnext;
     *p = self;
     self->qnext = 0;
+    self->queue = q;
     KThreadSuspend(self->kt);
     IRQ_Restore(lvl);
 }
@@ -101,6 +130,7 @@ void OSWakeupThread(OSThreadQueue *q) {
     while (t) {
         OSThread *next = t->qnext;
         t->qnext = 0;
+        t->queue = 0;
         KThreadResume(t->kt);
         t = next;
     }
@@ -123,19 +153,24 @@ void OSWaitCond(OSCond *c, OSMutex *m) {
     m->m.counter = n;
 }
 
+/* With interrupts off and no lock, as the OS does it: the game sends from interrupts (JUTVideo's
+   retrace callback, every frame). The kernel's locks can't be taken there: one found held by a
+   preempted thread is then released by the wrong thread, and the kernel spins forever. */
+static KThrQueue msg_waiters;
+#define NOT_EMPTY(q) ((uptr)(q))
+#define NOT_FULL(q) ((uptr)(q) + 1)
+
 void OSInitMessageQueue(OSMessageQueue *q, OSMessage *array, s32 count) {
-    q->lock.owner = 0;
-    q->notEmpty.dummy = q->notFull.dummy = 0;
     q->msgArray = array;
     q->msgCount = count;
     q->firstIndex = q->usedCount = 0;
 }
 
 static BOOL put(OSMessageQueue *q, OSMessage msg, s32 flags, BOOL front) {
-    KMutexLock(&q->lock);
+    u32 lvl = IRQ_Disable();
     while (q->usedCount == q->msgCount) {
-        if (flags != OS_MESSAGE_BLOCK) { KMutexUnlock(&q->lock); return FALSE; }
-        KCondVarWait(&q->notFull, &q->lock);
+        if (flags != OS_MESSAGE_BLOCK) { IRQ_Restore(lvl); return FALSE; }
+        KThrQueueBlock(&msg_waiters, NOT_FULL(q));
     }
     if (front) {
         q->firstIndex = (q->firstIndex + q->msgCount - 1) % q->msgCount;
@@ -144,8 +179,8 @@ static BOOL put(OSMessageQueue *q, OSMessage msg, s32 flags, BOOL front) {
         q->msgArray[(q->firstIndex + q->usedCount) % q->msgCount] = msg;
     }
     q->usedCount++;
-    KCondVarBroadcast(&q->notEmpty);
-    KMutexUnlock(&q->lock);
+    KThrQueueUnblockAllByValue(&msg_waiters, NOT_EMPTY(q));
+    IRQ_Restore(lvl);
     return TRUE;
 }
 
@@ -153,16 +188,16 @@ BOOL OSSendMessage(OSMessageQueue *q, OSMessage msg, s32 flags) { return put(q, 
 BOOL OSJamMessage(OSMessageQueue *q, OSMessage msg, s32 flags) { return put(q, msg, flags, TRUE); }
 
 BOOL OSReceiveMessage(OSMessageQueue *q, OSMessage *msg, s32 flags) {
-    KMutexLock(&q->lock);
+    u32 lvl = IRQ_Disable();
     while (q->usedCount == 0) {
-        if (flags != OS_MESSAGE_BLOCK) { KMutexUnlock(&q->lock); return FALSE; }
-        KCondVarWait(&q->notEmpty, &q->lock);
+        if (flags != OS_MESSAGE_BLOCK) { IRQ_Restore(lvl); return FALSE; }
+        KThrQueueBlock(&msg_waiters, NOT_EMPTY(q));
     }
     if (msg) *msg = q->msgArray[q->firstIndex];
     q->firstIndex = (q->firstIndex + 1) % q->msgCount;
     q->usedCount--;
-    KCondVarBroadcast(&q->notFull);
-    KMutexUnlock(&q->lock);
+    KThrQueueUnblockAllByValue(&msg_waiters, NOT_FULL(q));
+    IRQ_Restore(lvl);
     return TRUE;
 }
 
