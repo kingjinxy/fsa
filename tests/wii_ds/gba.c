@@ -2,6 +2,7 @@
    away and coming back, another device in its port. */
 #include <assert.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include "../../src/wii/ds_gba.c"
 
@@ -16,20 +17,34 @@ static Joy theirs;
 static int boots, cut = -1; /* cut: bytes until the link breaks */
 static u8 in[40000], image[40000];
 static unsigned got;
+static u32 last[26];
+static unsigned at, packed; /* packed: records that came as changes */
+static u8 next(void) { return in[at++]; }
+static u8 player[4]; /* in the header of the program each was sent */
 static void ds_takes(void) {
     for (;;) {
         unsigned need = 1;
         if (!got) return;
         if (in[0] == OP_BOOT) need = got < 5 ? 5 : 5 + (in[1] | in[2] << 8 | in[3] << 16);
-        else if (in[0] != OP_READ) assert(in[0] <= 26), need = 1 + 4 * in[0];
+        else if (in[0] != OP_READ && in[0] & OP_CHANGES) {
+            unsigned n = in[0] - OP_CHANGES, set = 0;
+            assert(n >= 12 && n <= 26);
+            need = 1 + (n + 7) / 8;
+            if (got >= need) for (unsigned i = 1; i < need; i++) set += __builtin_popcount(in[i]);
+            need += 4 * set, packed++;
+            assert(need < 1 + 4 * n);
+        } else if (in[0] != OP_READ) assert(in[0] <= 26), need = 1 + 4 * in[0];
         if (got < need) return;
-        if (in[0] == OP_BOOT) memcpy(image, in + 5, need - 5), joy_init(&theirs, (char *)image + 0xAC, 1, image + 0xC8), boots++;
+        if (in[0] == OP_BOOT) memcpy(image, in + 5, need - 5), joy_init(&theirs, (char *)image + 0xAC, 1, image + 0xC8), boots++, memset(last, 0, sizeof last);
         else if (in[0] == OP_READ) joy_read(&theirs);
         else if (!in[0]) joy_reset(&theirs);
         else {
-            u32 records = theirs.records;
-            for (int i = 0; i < in[0]; i++) joy_write(&theirs, word(in + 1 + 4 * i));
-            if (in[0] >= 12) assert(theirs.records == records + 1); /* a record is one op */
+            u32 records = theirs.records, r[26];
+            at = 1;
+            unsigned n = takeWords(in[0], last, r, next);
+            assert(at == need);
+            for (unsigned i = 0; i < n; i++) joy_write(&theirs, r[i]);
+            if (n >= 12) assert(theirs.records == records + 1); /* a record is one op */
         }
         memmove(in, in + need, got -= need);
     }
@@ -38,6 +53,7 @@ unsigned ds_session(int d) { return session[d]; }
 unsigned ds_pending(int d) { return 0; }
 int ds_send(int d, unsigned s, const u8 *p, u32 n) {
     if (!ds_linked(d) || s != session[d]) return 0;
+    if (n == 256 && !memcmp(p + 0xAC, "G4SE", 4)) player[d] = p[0xC5];
     if (d) return 1;
     if (cut >= 0 && (cut -= n) < 0) { cut = -1, linked = 0; return 0; }
     assert(got + n <= sizeof in);
@@ -67,6 +83,21 @@ static void hello(void) { /* exchangeInitialPacket, then the tick */
     assert(!memcmp(b, "tick", 4));
     assert(theirs.phase == 1 && !memcmp(theirs.packet, gba[0].joy.packet, 32) && theirs.flags == 0x30);
 }
+/* records of every size and with any number of changes, whole at the other end */
+static void varied(void) {
+    static const int sizes[4] = { 26, 24, 16, 12 };
+    u8 r[104] = { 0 }, k[4];
+    for (int t = 0; t < 4000; t++) {
+        int size = t / 7 % 4, n = sizes[size];
+        for (int c = rand() % 30 * (rand() % 3); c > 0; c--) r[rand() % 104] = rand();
+        r[3] = (t % 11 ? 5 : 7) << 4 | size;
+        for (int i = 0; i < n; i++) is(0x30), wr(r + 4 * i);
+        rd(k);
+        for (int i = 0; i < n; i++) assert(joy_record(&theirs)[i] == word(r + 4 * i));
+        assert(theirs.phase == 1 && !got);
+    }
+    assert(packed > 2000 && packed < 4000);
+}
 static u32 record(int kind) { /* the key word, as the game reads it */
     u8 w[4] = { 0, 0, 0, kind << 4 }, k[4];
     for (int i = 0; i < 0x1A; i++) { is(0x30), wr(w); assert((st & ~2) == 0x30); w[3] = 0; }
@@ -87,9 +118,12 @@ int main(void) {
     assert(!__wrap_GBAReset(1, &st));
     hello();
     assert(packet[0] == 1 && packet[1] == 1 && packet[3] == 1 && !memcmp(packet + 4, "boot", 4));
+    assert(image[0xC5] == 1); /* its port, as a cable's GBAJoyBoot puts there */
+    program[0xC5] = 1;
     assert(boots == 1 && !memcmp(image, program, sizeof program));
     q[0] = 1, q[1] = 0, q[2] = 0x40, qn = 3; /* a tap and a direction: one a record */
     assert(KEYS(record(5)) == 1 && KEYS(record(5)) == 0 && KEYS(record(5)) == 0x40);
+    varied();
     record(8);
     q[0] = 0x2040, q[1] = 0x2041, q[2] = 0x1041, qn = 3; /* a file is in, said once however long the DS says so */
     u32 w = record(13);
@@ -140,7 +174,7 @@ int main(void) {
     memset(gba, 0, sizeof gba), linked = more[0] = more[1] = 1;
     port[0] = SI_GBA, port[1] = port[2] = port[3] = 8;
     assert(SIProbe(3) == SI_GBA && SIProbe(0) == SI_GBA && __wrap_GBAJoyBoot(0, 0, 0, program, sizeof program, &st) == 99);
-    for (int p = 1; p < 4; p++) assert(gba[p - 1].port == p + 1 && !__wrap_GBAJoyBoot(p, 0, 0, program, sizeof program, &st) && !__wrap_GBAReset(p, &st));
+    for (int p = 1; p < 4; p++) assert(gba[p - 1].port == p + 1 && !__wrap_GBAJoyBoot(p, 0, 0, program, sizeof program, &st) && player[p - 1] == p && !__wrap_GBAReset(p, &st));
     linked = 0;
     assert(SIProbe(1) == 8 && SIProbe(2) == SI_GBA && SIProbe(3) == SI_GBA);
     linked = 1;

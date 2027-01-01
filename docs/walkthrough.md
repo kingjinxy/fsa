@@ -1982,3 +1982,186 @@ Open:
 
 - The matching build (USA G4SE01) still ends in SHA-1 OK with the two SDK files changed for the Wii (GBA.c, GBAKey.c).
 - Committed with the temporary P2 talk logging (talk_log, talk_watch in src/wii/ds_gba.c) still in; remove it once the owl question is settled.
+
+## DATE: 2026-12-31 16:41:12 | SESSION: 2e14c565-3531-4fdd-a252-dcf28c61f631
+
+### Walkthrough: stage skip turned off on the Wii
+
+- Renamed sd:/fsa/skip to skip.off over FTP, for the new-game test of P2 and the owl. Rename it back to start in stage 0-0 again.
+
+## DATE: 2026-12-31 16:53:38 | SESSION: 2e14c565-3531-4fdd-a252-dcf28c61f631
+
+### Walkthrough: disk space
+
+- Deleted from build/ (user approved, all can be remade): lockstep/*.iso, wii/dump*, wii/disc/XFSE01.wbfs, wii/warn, wii/warn2.
+- For another lockstep run, convert the user's USA G4SE01 .rvz to build/lockstep/fsa.iso with dolphin-tool, then `tools/lockstep_disc.py patch`.
+- Next release, asked for and not started: start menu (widescreen; 480i/480p with X or Minus), save import from the memory card in slot A when the SD card has none.
+
+## DATE: 2026-12-31 17:10:23 | SESSION: 2e14c565-3531-4fdd-a252-dcf28c61f631
+
+### Walkthrough: start menu, widescreen, memory card import, owl fix (USA G4SE01 port)
+
+- `src/wii/menu.c` (new): before the game, 4:3 or 16:9 (D-pad) and 480i or 480p (X, or - on the Wii Remote; needs a component
+  cable), A starts. Kept in sd:/fsa/video.txt; the first time it starts from the Wii's own settings.
+- `src/wii/card_import.c` (new): with no sd:/fsa/saves/01-G4SE-gc4sword.gci, copies the save from a memory card in slot A.
+  The card is only read (twice, compared). Written under another name first, then renamed.
+- Widescreen (`tools/wii_patch.py`): the world camera draws a third wider, inside the level's limits (also while the screen scrolls
+  between areas); HUD marks that follow the world and effects that use the picture behind them use the same view; movies are drawn 4:3.
+  The game's own matrices are unchanged, so its on-screen checks stay 4:3. HUD, menus and texts are stretched.
+- Owl fix (deliberate difference, user's decision): when Kaepora Gaebora's opening speech ends, all players still marked as talking
+  to him are released. The user saw the bug in a new game on the Wii (P2 on a DS). act_navi.cpp opens its text with the same flags
+  (0x4002) and others with flag 2; not changed.
+- `talk_log` removed; `talk_watch` stays until the fix is confirmed.
+- Tested in Dolphin: menu in both video modes, import byte-identical and the card image unchanged, a new game to Lake Hylia with the owl's
+  speech in 16:9 and 4:3. PC tests pass (wii_card, wii_power, wii_ds without a real client ROM). Matching build: SHA-1 OK.
+- Not tested: a real memory card, the owl fix with two players, any of it on the Wii.
+- Staged: build/wii/release1 (boot.dol bbb13bad; program.bin 3c0ac184 as on the card). Not uploaded.
+
+## DATE: 2026-12-31 17:13:01 | SESSION: 2e14c565-3531-4fdd-a252-dcf28c61f631
+
+### Walkthrough: release1 uploaded
+
+- sd:/apps/fsa/boot.dol replaced with build/wii/release1/boot.dol (bbb13bad), read back over FTP. program.bin unchanged.
+- The save on the SD card was left alone (user's request), so the memory card import won't run. Previous build: build/wii/ds_screen1.
+- Network logger restarted, writing build/wii/logs/net_release1.log. Not run yet.
+
+## DATE: 2026-12-31 17:26:15 | SESSION: 2e14c565-3531-4fdd-a252-dcf28c61f631
+### Walkthrough: P2 stuck after the owl, the real cause (USA G4SE01)
+- Correction: the earlier entry calling this a bug of the original game is wrong. The user doubted it, rightly.
+- Ran the original (USA disc, unmodified code) in Dolphin with two emulated GBAs, stage number held at 0-0 in memory while
+  the game started. Only P1 advances the owl's text; P2 is let go in the same instant as P1.
+- Cause: `fn_803895EC` (message_manager_8037DF68.cpp) had its last two arguments swapped: the original lets the
+  waiting players out of the conversation on the 4th and gives back their controls on the 3rd. It differed from the
+  original only in registers, so the report showed 99.30 % (now 99.28 %; one register copy still differs).
+- Fixed the source; removed the owl patch from tools/wii_patch.py and the talk logging from src/wii/ds_gba.c.
+- Same test on the port (Dolphin, two GBAs, 0-0): P2 let go with P1, no bubble left. Matching build SHA-1 OK.
+- build/wii/release2/boot.dol: not uploaded, not tried on the Wii or with DSes.
+
+## DATE: 2026-12-31 17:27:38 | SESSION: 2e14c565-3531-4fdd-a252-dcf28c61f631
+### Walkthrough: release2 uploaded (USA G4SE01 port)
+- sd:/apps/fsa/boot.dol = build/wii/release2/boot.dol (sha1 fcb5cebf), read back identical. Not run on the Wii yet.
+
+## DATE: 2026-12-31 17:28:51 | SESSION: 2e14c565-3531-4fdd-a252-dcf28c61f631
+### Walkthrough: level skip back on (Wii)
+- sd:/fsa/skip.off renamed to sd:/fsa/skip at the user's request. Next: the memory card import on the Wii; the SD save
+  sd:/fsa/saves/01-G4SE-gc4sword.gci is still in place, so the import does not run until it is renamed.
+
+## DATE: 2026-12-31 17:34:23 | SESSION: 2e14c565-3531-4fdd-a252-dcf28c61f631
+### Walkthrough: owl fix confirmed on the Wii; ready for the memory card import (USA G4SE01 port, release2)
+- User, on the Wii with DSes: P2 no longer stays in the owl's conversation.
+- SD save backed up to build/wii/save_backup/ (ignored by git), then renamed on the Wii to
+  sd:/fsa/saves/01-G4SE-gc4sword.gci.old so the import from slot A runs at the next launch. Result pending.
+
+## DATE: 2026-12-31 17:39:09 | SESSION: 2e14c565-3531-4fdd-a252-dcf28c61f631
+### Walkthrough: memory card import works; green Link on every DS (USA G4SE01 port)
+- On the Wii: the save was imported from the real memory card in slot A (log: "card import: copied (0)"). sd:/fsa/skip
+  renamed to skip.off again at the user's request.
+- "Look at the TV" picture green on every DS: the GBA program tints it by its player number (palette row number + 6),
+  read from byte 0xC5 of its header. GBAJoyBoot writes the port there while sending; __wrap_GBAJoyBoot
+  (src/wii/ds_gba.c) didn't, so all were player 1. Now it does. Nothing else in the program uses that number.
+- tests/wii_ds/gba.c checks the byte for each DS: PASS. build/wii/release3/boot.dol (sha1 e67f78b9): not uploaded, not run.
+
+## DATE: 2026-12-31 17:57:26 | SESSION: 2e14c565-3531-4fdd-a252-dcf28c61f631
+### Walkthrough: HUD in proportion in 16:9 (USA G4SE01 port)
+- During play, 2D is drawn at 3/4 width around an anchor: corner panels their side, boxes the middle, what follows a
+  player that player, the pop-up GBA screen its frame. src/wii/hud.inc, patched in by tools/wii_patch.py. Full-screen
+  fades are left alone. The front-end menus (title, file select, map, results) are still stretched.
+- Seen in Dolphin, 16:9, one GameCube pad, stage 0-0: message box, corner HUD on both sides, formation picker, Status page,
+  "Gather the four" box, pop-up GBA screen, hearts and marker over a player, game over with its smoke. All in proportion.
+- That was the build before the last small change (the pop-up's picture uses its frame's middle; no calls in 4:3).
+- Testing stopped at the user's request. Not checked: that last change, Shadow Battle, minigames, place name, floating
+  numbers, 4:3, the Wii.
+- build/wii/release4/boot.dol (sha1 1fccc731), with the green Link fix: not uploaded, not run.
+
+## DATE: 2026-12-31 17:58:17 | SESSION: 2e14c565-3531-4fdd-a252-dcf28c61f631
+### Walkthrough: release4 uploaded (USA G4SE01 port)
+- sd:/apps/fsa/boot.dol = build/wii/release4/boot.dol (sha1 1fccc731), read back identical. Not run on the Wii yet.
+- Network logger restarted, writing build/wii/logs/net_release4.log.
+
+## DATE: 2026-12-31 21:56:06 | SESSION: 2e14c565-3531-4fdd-a252-dcf28c61f631
+### Walkthrough: dungeon staircases led nowhere (USA G4SE01 port)
+- Reported from a 3-DS session: at the Desert Temple the Links went down the stairs, came back up and were stuck.
+- Cause: in SpiralStaircase_804A7A68::update() (act_spiral_staircase_8028DD78.cpp), commit 22653a646 (braces for GCC) closed
+  one after the code that asks for the room change, so that code was unreachable. Ours, not the original game's. It hit
+  every staircase of this type, whatever the controllers. The brace is moved; honest match 96.38 -> 98.45 %.
+- That commit's other 17 files: same edit read through, braces in the right place.
+- Dolphin, one GameCube pad, stage 5 level 1: reproduced before the fix; after it the four Links enter the temple and
+  come back out. Matching build: SHA-1 OK.
+- build/wii/release5/boot.dol (sha1 b2e47ece): not uploaded, not run on the Wii.
+- Left: player_80256C74, act_gambling_shop, tu_803944C8, act_somaria_block and act_buzz_blob each have a function below the
+  match noted in its comment; not looked into.
+- Network logger stopped at the user's request.
+
+## DATE: 2026-12-31 22:18:12 | SESSION: 2e14c565-3531-4fdd-a252-dcf28c61f631
+### Walkthrough: logging for the DS lag (USA G4SE01 port)
+- No change to what is sent or when. Wii side only; program.bin is unchanged.
+- src/wii/ds_host.c, every 5 s per DS, "dsN age": updates by how long from the game's write to the DS's reply that it has
+  them (under 2, 5, 10, 20 frames, more; oldest in ms). It includes the reply's way back.
+- src/wii/ds_gba.c, every 300 updates, "dsN records": bytes of live updates, and how many words and bytes differ from the
+  one before (what sending only changes could save). "dsN file": per upload its address, bytes, time and tries.
+- Read: age high with files = uploads; age high without = the radio; few changed words = worth sending only changes.
+- PC tests: ds_gba PASS, flow 1+3 PASS; the lines were checked with an added upload, a retry and 300 updates.
+- build/wii/release6/boot.dol (sha1 d7aed906): release5 plus this logging. Not uploaded, not run.
+
+## DATE: 2027-01-01 10:31:38 | SESSION: 2e14c565-3531-4fdd-a252-dcf28c61f631
+### Walkthrough: release6 uploaded; notes on the link protocol and eight players (USA G4SE01 port)
+- sd:/apps/fsa/boot.dol = build/wii/release6/boot.dol (sha1 d7aed906), read back identical. Not run on the Wii yet.
+- Network logger restarted, writing build/wii/logs/net_release6.log.
+- New docs/DS_LINK_PROTOCOL_IDEAS.md and docs/EIGHT_PLAYERS.md: ideas to come back to, nothing built.
+
+## DATE: 2027-01-01 10:36:03 | SESSION: 2e14c565-3531-4fdd-a252-dcf28c61f631
+### Walkthrough: to do later: the rest of the widescreen conversion (USA G4SE01 port)
+- The user wants the other 2D that is still stretched in 16:9 done too. Known: title, file select, map, results.
+- Check first, never looked at in 16:9: Shadow Battle, minigames, place names, floating numbers.
+
+## DATE: 2027-01-01 10:46:42 | SESSION: 2e14c565-3531-4fdd-a252-dcf28c61f631
+### Walkthrough: to do later: connection time on the DS (USA G4SE01 port)
+- The DS should show how long it has been connected to the Wii. Needs a new program.bin. Open: whether it restarts after a
+  reconnect or sleep.
+
+## DATE: 2027-01-01 10:51:17 | SESSION: 2e14c565-3531-4fdd-a252-dcf28c61f631
+### Walkthrough: first lag figures from release6, two DSes in a house (USA G4SE01 port)
+- release6 runs on the Wii. The user sees frequent stutter; the log shows late updates without any file being sent, and
+  that little changes between updates. Figures and conclusion: docs/DS_LINK_PROTOCOL_IDEAS.md, "Measure first".
+- Closing a DS's lid does disconnect it (onPower, ds/arm7/source/main.c); it rejoins on waking.
+- Nothing built. Next, if the user agrees: send only what changed.
+
+## DATE: 2027-01-01 10:53:07 | SESSION: 2e14c565-3531-4fdd-a252-dcf28c61f631
+### Walkthrough: Desert Temple fixed on the Wii; timer decided (USA G4SE01 port)
+- On the Wii (user, release6): the Desert Temple entrance works.
+- The DS's connection time restarts whenever it reconnects, also on waking from sleep (user). Not built.
+
+## DATE: 2027-01-01 10:58:42 | SESSION: 2e14c565-3531-4fdd-a252-dcf28c61f631
+### Walkthrough: only changes go to the DSes; connection time on the DS (USA G4SE01 port)
+- src/wii/ds_gba.c sends each update as what differs from the one before (docs/DS_CLIENT_DESIGN.md). The DS rebuilds it
+  before the GBA program sees it. From release6's log of about 72,000 updates: about 100 bytes each now, about 15 as changes.
+- The DS's bottom screen shows "connected h:mm:ss", from 0 at every join, also after sleep.
+- PC tests: ds_gba with 4,000 updates of all four sizes through the DS's own takeWords, PASS; flow 1+3, 2+2, 3+1 PASS.
+- Log: "dsN records" now says the bytes before and as sent. boot.dol and program.bin go together.
+- Not run on a DS or the Wii.
+- build/wii/release7: boot.dol fdb867d1, program.bin 1e992477. Not uploaded.
+
+## DATE: 2027-01-01 11:01:48 | SESSION: 2e14c565-3531-4fdd-a252-dcf28c61f631
+### Walkthrough: release7 uploaded (USA G4SE01 port)
+- sd:/apps/fsa/boot.dol (fdb867d1) and sd:/fsa/ds/program.bin (1e992477) from build/wii/release7, read back identical. Not run yet.
+- Network logger restarted, writing build/wii/logs/net_release7.log.
+
+## DATE: 2027-01-01 11:06:47 | SESSION: 2e14c565-3531-4fdd-a252-dcf28c61f631
+### Walkthrough: release7 on the Wii with two DSes (USA G4SE01 port)
+- In the same house as with release6: a little better, not smooth yet (user). Figures in docs/DS_LINK_PROTOCOL_IDEAS.md.
+- More work on the lag is put off at the user's wish. Next: the old man's house in 0-0.
+
+## DATE: 2027-01-01 11:11:37 | SESSION: 2e14c565-3531-4fdd-a252-dcf28c61f631
+### Walkthrough: old man in 0-0 works for both players with release7 (USA G4SE01 port)
+- P1 and P2, on DSes, both talk to him and the text is right (user).
+- Idea noted in docs/DS_LINK_PROTOCOL_IDEAS.md: send a level's GBA files to the DS when it starts. Not built.
+
+## DATE: 2027-01-01 11:16:16 | SESSION: 2e14c565-3531-4fdd-a252-dcf28c61f631
+### Walkthrough: sleep and the connection time work (USA G4SE01 port)
+- On hardware, release7 (user): the time restarts after sleep. DSi note added to docs/DS_LINK_PROTOCOL_IDEAS.md.
+
+## DATE: 2027-01-01 11:19:18 | SESSION: 2e14c565-3531-4fdd-a252-dcf28c61f631
+### Walkthrough: two faults closed; commit and push (USA G4SE01 port)
+- Closed by the user: the crash on quitting and starting again, and downloads to a DS that stop partway. The second still happens
+  at times; the user puts it down to the DS's signal. In the game the DSes stay connected.
+- Committed and pushed to the fork's wii-port: everything since 5efc81b6a.

@@ -137,6 +137,9 @@ which the game sends it at run time as it does a GBA. Nothing of it is in git or
 - **Wii to DS**: a byte stream of what the game does to its GBA (`ds/common/shared.h`), in the link command after the button
   acknowledgements (byte 26 on): `{channel, n, position (2), session, 0, n bytes, padded to even}` ..., ended by a 0. Repeated until
   the DS's reply gives a position past it. 4 KB may wait per DS; then the game's port thread waits.
+- **Only changes** (2027-01-01): an update (12 words or more) goes as a bit for each word and the words that differ from the
+  update before (`OP_CHANGES`, `takeWords` in `ds/common/shared.h`), unless the whole one is as short. Both ends start from zeros at
+  `OP_BOOT`. Commands say 'C' where they said 'B', so a DS still running an older program doesn't take them.
 - **DS to Wii**: a 30-byte reply: button changes as before, then the stream position (2) and session (2). Each change also has
   the program's answers: bits 12-13 key word's low bits (2 a file is in, 3 a message is in), 14 it dropped the link, 15 text shown.
 - **Pretend GBA** (`src/wii/ds_gba.c`): still answers the game at once. `GBAJoyBoot` returns when the DS has the program. File and

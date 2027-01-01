@@ -3833,3 +3833,376 @@ Commit and push everything
 - tool `Bash`: read the test runner and the disc tool
 - tool `Bash`: build the matching decomp to check the shared SDK changes
 - tool `Bash`: check its SHA-1, append the logs, commit and push to the fork's wii-port branch
+
+Pushed as 5efc81b6a to the fork's wii-port branch; the matching build is still byte-identical.
+
+## User
+
+Restart the background logger
+
+## Claude
+
+- tool `TaskStop`: stop the old network logger
+- tool `Bash`: start it again, writing build/wii/logs/net_newgame1.log
+- tool `Bash`: check that it runs and append the log
+
+## User
+
+Please do that via FTP (turn off sd:/fsa/skip)
+
+## Claude
+
+- tool `TaskStop`: pause the logger, the Wii takes one connection at a time
+- tool `Bash`: rename sd:/fsa/skip to skip.off and list the folder
+- tool `Bash`: start the logger again
+- tool `Bash`: check that it runs and append the logs
+
+The stage skip was turned off by renaming sd:/fsa/skip to skip.off.
+
+## User
+
+I'm going to test later with the USB ethernet adapter disconnected. Will the logging try to use WiFi and interfere with the DSes?
+
+## Claude
+
+- tool `Bash`: read how the log starts the network and how the DS host takes the radio
+
+It shouldn't: the logger uses the connection chosen in the Wii's settings, which must be the wired one; without the adapter it only retries. Renaming sd:/fsa/netlog rules it out.
+
+## User
+
+A couple of things to roll into the next release: a small menu to choose widescreen at the start, before the Nintendo screen; the menu also switches between 480i and 480p with X on the GC controller or Minus on the Wii remote; when booting, if there is an FSA save on the GC memory card in slot A and no save file on the SD card, copy it over without asking; if there is a save file on the SD card, do nothing.
+
+## Claude
+
+- tool `Bash`: read the start-up, video, camera and save code and the libogc interfaces (several commands)
+- tool `Bash`: fetch five libogc source files from GitHub (refused by the user)
+
+## User
+
+Before we go forward, I want to clean up some disk space
+
+## Claude
+
+- tool `Bash`: list what takes the space, read only (several commands)
+- tool `Bash`: check that the disc image's source is still in the shared folder
+
+Listed what can go: this project's regenerable build files (4.9 GB), caches (3.4 GB), and large items of other projects; asked before deleting the first group.
+
+## User
+
+Yes
+
+## Claude
+
+- tool `Bash`: delete the lockstep images, Dolphin dumps, USB loader image and warning builds from build/, check the free space
+
+Deleted them: 5.5 GB free now. Went back to the release.
+
+- tool `Bash`: fetch the libogc sources from GitHub and read them (screen, memory card, sound chip)
+- tool `Bash`: read the camera, HUD, effect and movie code
+- tool `Bash`: write the menu, the save import and the widescreen patches; compile and link
+
+## User
+
+I think I see the "P2 stuck talking to the owl" bug right now. I started a new game and the owl talked to P1 and P2, showing the speech bubble above both heads, but after the conversation ended, P2 remained with the speech bubble above his head
+
+## User
+
+The speech bubble appears to be left behind when moving between screens, but it appears to be only cosmetic, so P2 is still unable to talk to people or read signs, even after going into a house
+
+## Claude
+
+Asked whether to include the fix (release the other players when the owl's speech ends), a deliberate difference from the original.
+
+## User
+
+Yes, include it
+
+## Claude
+
+- tool `Bash`, `Read`: test the menu and the import in Dolphin with an emulated memory card; look at the pictures
+- tool `Bash`: add the owl fix, compile, link
+- tool `Bash`: run a stage in 16:9 and 4:3 side by side in Dolphin; run the PC tests
+- tool `Bash`: stage the build in build/wii/release1; run the title screen for its movie; append the logs
+- tool `Read`, `Bash`: the movie is drawn 4:3 in the middle; remove the test files
+
+Reported the build, what is tested and what isn't, and asked whether to upload it and rename the SD card's save so that the import runs.
+
+## User
+
+Upload the new boot.dol, but hold off on renaming the save for now
+
+## Claude
+
+- tool `TaskStop`: pause the logger
+- tool `Bash`: upload boot.dol
+- tool `Bash`: read it back and compare, append the logs
+- tool `Bash`: start the logger again
+
+## User
+The owl fix just seems strange to me because the original seems to move through the text only if P1 presses A, and all players properly leave the conversation when the owl is finished, without this fix
+
+## Claude
+- tool `Bash`: compare the talk functions with the original's assembly, read the owl's text from the disc
+- tool `Bash`: run the original game in Dolphin with two emulated GBAs and record the talk state
+
+## User
+Will you be able to skip to stage 0-0? It doesn't seem like the skip affects this bug, and getting to stage 0-0 will take you a long time
+
+## Claude
+- tool `Bash`: hold the original's stage number at 0-0 in memory, play the owl's speech
+- tool `Read`: look at the screenshots
+- tool `Bash`: fix the swapped arguments in fn_803895EC, remove the owl patch and the talk logging, rebuild, repeat the test on the port, clean up, write the logs
+
+You were right: the original lets P2 go together with P1. Our source of fn_803895EC had two arguments swapped. Fixed and checked in Dolphin with two GBAs; build/wii/release2/boot.dol is ready, not uploaded.
+
+## User
+Yes
+
+## Claude
+- tool `TaskStop`: stop the network logger
+- tool `Bash`: upload release2's boot.dol to the Wii, read it back and compare
+- tool `Bash`: restart the network logger, write the logs
+
+Uploaded and verified.
+
+## User
+Yes, turn on the level skip again. After this we'll test the GC memory card save import
+
+## Claude
+- tool `TaskStop`: stop the network logger
+- tool `Bash`: rename skip.off to skip on the Wii, list the saves folder
+- tool `Bash`: restart the network logger, write the logs
+
+The skip is on. Asked whether to back up and rename the SD card's save for the import test.
+
+## User
+No, I'll run this test first
+
+## Claude
+Left the SD card's save alone.
+
+## User
+That seems to have fixed it. Now moving to test the save file import
+
+## Claude
+- tool `TaskStop`: stop the network logger
+- tool `Bash`: back up the SD card's save, rename it on the Wii to .gci.old
+- tool `Bash`: restart the network logger, write the logs
+
+Ready for the import test.
+
+## User
+It works, let's turn off the skip. I noticed a new bug where all players on DSes show a green Link in the "look at the TV graphic". it seems to be a cosmetic bug only, but I want to track it down
+
+## Claude
+- tool `TaskStop`: stop the network logger
+- tool `Bash`: check the import in the log, turn the skip off on the Wii, restart the logger
+- tool `Bash`: read the GBA program, the DS client and the GBA library for the player number
+- tool `Bash`: send the port in the program's header, extend and run the test, rebuild, write the logs
+
+Found and fixed: the DSes were never told their player number. build/wii/release3/boot.dol is ready, not uploaded.
+
+## User
+Not yet. First I want to see if we can get all the HUD elements that are currently stretched in widescreen to display properly
+
+## Claude
+- tool `Bash`: read how the game draws its 2D, write src/wii/hud.inc and its patches, build
+- tool `Bash`: run the build in Dolphin and take screenshots
+- tool `Read`: look at the screenshots
+
+The HUD is in proportion in 16:9 on every screen checked so far.
+
+## User
+Just skip the testing for now
+
+## Claude
+- tool `Bash`: close the emulator, keep the build as release4, write the logs
+
+Stopped testing. build/wii/release4/boot.dol is ready, not uploaded; what wasn't checked is listed in docs/walkthrough.md.
+
+## User
+Yes
+
+## Claude
+- tool `TaskStop`: stop the network logger
+- tool `Bash`: upload release4 to the Wii and read it back
+- tool `Bash`: restart the network logger, write the logs
+
+release4 is on the Wii, read back identical.
+
+## User
+Stop the network logger for now
+
+## Claude
+- tool `TaskStop`: stop the network logger
+
+The network logger is stopped.
+
+## User
+Does the DS side run on the ARM7 processor?
+
+## Claude
+Answered from the source; nothing changed.
+
+## User
+What are some reasons the DS might lag inside the houses?
+
+## Claude
+- tool `Bash`: read the link code and the "waiting" figures in the logs
+
+Analysis only: with several DSes, data for the GBA program can queue up for many frames. First step would be to log its age. Nothing changed.
+
+## User
+I had a play session with 3 DSes where we started on the Desert Temple stage. We attempted to enter the dungeon and saw the Links go down the stairs to apparently enter, but immediately after we saw them climb back up stairs. At this point they were stuck and we had to restart the stage, but it didn't fix the bug
+
+## Claude
+- tool `Bash`: reproduce it in Dolphin, find the misplaced brace, fix it, review the same commit's other files, rebuild
+- tool `Bash`: walk into the temple and back out on the fixed build, check the matching build's SHA-1
+- tool `Read`: look at the screenshots
+- tool `TaskStop`: close the emulator
+
+Fixed: a brace added for the Wii compiler cut off the code that changes rooms. build/wii/release5/boot.dol is ready, not uploaded.
+
+## User
+Returning to DS lag, given that the DS has more RAM, can we use it for more caching?
+
+## Claude
+- tool `Bash`: read which files the game sends a GBA and when, the record sizes, and the queue figures in the logs
+
+Analysis only, nothing changed. Caching room files helps on re-entry only. Sending just what changed since the last update should help all the time. Correction: with three DSes an update is 64 bytes, not about 98. Next step proposed: measure update age and what the queue holds.
+
+## User
+As an addendum, if the DS runs faster than the GBA, it could potentially do more work on its end (decompression?). Not sure how this would work with the GBAs in the same session. Let's add the logging
+
+## Claude
+- tool `Bash`: add update age, change size and file timing to the log; PC tests; build
+- tool `TaskStop`: stop the first build, whose logging had three mistakes
+
+Logging added on the Wii side only. Packing for DSes would sit in our radio layer, so GBAs on a cable are unaffected.
+
+## User
+Are there any ways we could rethink the whole Wii-DS connection protocol to better suit the DS and Wii?
+
+## Claude
+- tool `Bash`: read how the link uses its radio time on both sides, and the earlier link test results
+
+Analysis only, nothing changed. Keep the radio layer, which the DS hardware dictates; change what goes over it: new data in each of the 4 sends a frame, then only what changed, then newest-state-first for live updates. Measure with release6 first.
+
+## User
+One other thing to discuss the feasibility of: 8 players. Obviously the game would need a lot of reworking, but I would like to at least think about it
+
+## Claude
+- tool `Bash`: count how deeply four players are built into the game's source
+
+Discussion only, nothing changed.
+
+## User
+Write this and the radio changes up into separate docs so we can come back to them. Right now I want to test release 6
+
+## Claude
+- tool `Bash`: write docs/DS_LINK_PROTOCOL_IDEAS.md and docs/EIGHT_PLAYERS.md
+- tool `Bash`: upload release6 to the Wii and read it back
+- tool `Bash`: restart the network logger, write the logs
+
+release6 is on the Wii, read back identical. The logger is waiting for the game.
+
+## User
+Another note for later: I want to finish the rest of the widescreen conversion to cover the other 2D elements that are still stretched
+
+## Claude
+- tool `Bash`: save the note to memory and docs/walkthrough.md
+
+Noted, with what is known to be stretched and what hasn't been checked.
+
+## User
+Another note for later, the DS should show how long it's been connected to the Wii
+
+## Claude
+- tool `Bash`: save the note to memory and docs/walkthrough.md
+
+Noted, with one open question: whether the time restarts after a reconnect.
+
+## User
+Both Links are inside a house right now. It seems to stutter frequently, but I'm not sure what the interval is. About the timer, is the DS actually disconnected when going into sleep?
+
+## Claude
+- tool `Bash`: read the live log and the DS's sleep code, total up the figures, write them down
+
+The stutter is updates arriving late and in clumps over the radio, not files. Few words change between updates, so sending only changes comes first. Yes, sleep really disconnects the DS.
+
+## User
+I tried the Desert Temple too and that was fixed. Yes, restart the timer whenever the DS reconnects, even waking from sleep. Are there any downsides to sending only the changes, and would it help the GBA too?
+
+## Claude
+- tool `Bash`: note the temple result and the timer decision
+
+Few downsides: both ends must agree on the last update, so a reconnect starts with a full one; no gain when much changes. No help for a GBA: its program expects full updates, and a cable doesn't lose packets like the radio.
+
+## User
+To ask again, is there anything we can do to utilize the DS's larger memory space or faster CPU?
+
+## Claude
+- tool `Bash`: add the options to docs/DS_LINK_PROTOCOL_IDEAS.md
+
+Yes, mainly the processor: rebuilding changes-only updates, and pacing them evenly. Memory could shorten the graphics loading when a DS joins, but that changes the game's timing.
+
+## User
+What would the faster loading look like on the backend?
+
+## Claude
+- tool `Bash`: check the game's file sending and the files' sizes, add the design to docs/DS_LINK_PROTOCOL_IDEAS.md
+
+Hand the whole file to the radio code, have the DS feed it to the GBA program itself, and keep it for next time. Nothing built.
+
+## User
+Yes, let's start with the changes-only updates and the connection timer
+
+## Claude
+- tool `Bash`: read the DS program, write the changes-only updates and the timer, extend the PC tests, build both programs
+- tool `Bash`: estimate the saving from release6's log
+
+Built and passing on the PC; not uploaded.
+
+## User
+Yes
+
+## Claude
+- tool `TaskStop`: stop the old network logger
+- tool `Bash`: upload release7's boot.dol and program.bin, read both back
+- tool `Bash`: restart the network logger, write the logs
+
+release7 is on the Wii, both files read back identical.
+
+## User
+In the same house as last time. It feels a little better; maybe not quite the smooth 60 FPS I wanted, but it works a little better as far as I can tell, and there are other things I want to get to first. Next I'll go to the house in 0-0 and talk to the old man there
+
+## Claude
+- tool `Bash`: compare the live log with release6's, write the result down
+
+The long delays are gone; short ones of 2-4 frames remain. Lag work is put off.
+
+## User
+Both P1 and P2 seem to be able to talk to the old man, and the text doesn't seem garbled. As an idea, would it be possible to send right from the start all of a level's GBA data to a DS to hold in memory, linked to the "using more memory" idea from earlier. We have 4 MB to use on the DS, and more if we ever want to explicitly support DSi.
+
+## Claude
+- tool `Bash`: measure the levels' GBA files, note the idea
+
+Possible, and a level is small. It shortens level starts, not the remaining lag in rooms. Noted for later.
+
+## User
+Add to the DSi item: I know there are DS games that have enhancements when played on DSi, although I don't know if they use the extra memory. I checked the sleep-mode timer restart, and it works. What are the other items on our list?
+
+## Claude
+- tool `Bash`: add the DSi note, drop the finished timer reminder, collect the open items
+
+Listed the open items; widescreen menus first.
+
+## User
+I think we can safely say that quitting and starting again is fixed, as well as the download play stopping partway. Sometimes it does still happen, but I'm chalking that up to the DS's WiFi hardware not having a good enough signal. The important thing is that the DSes do stay connected in game. Let's commit and push
+
+## Claude
+- tool `Bash`: close both items in the notes, check what would be committed, commit and push to the fork's wii-port
+
+Committed and pushed.

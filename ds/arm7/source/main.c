@@ -109,7 +109,7 @@ void fsaMpCmd(const void* body, unsigned len, unsigned rssi) {
     const u8* p = body;
     for (unsigned i = 0; i + 8 <= len; i++) {
         // Another DS's download passes here too, and our program is in it.
-        if (memcmp(p + i, "FSAW", 4) || s_aid < 1 || s_aid > 15 || i + 8 + s_aid >= len || p[i + 8] != 'B') continue;
+        if (memcmp(p + i, "FSAW", 4) || s_aid < 1 || s_aid > 15 || i + 8 + s_aid >= len || p[i + 8] != 'C') continue;
         evAck(&s_ev, p[i + 8 + s_aid]);
         s_lastSeq = p[i + 4] | p[i + 5] << 8;
         s_haveSeq = true;

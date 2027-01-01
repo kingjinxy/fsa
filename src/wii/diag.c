@@ -240,6 +240,7 @@ u32 __wrap_PAD_Read(PADStatus *status) { /* wii_link.sh wraps the game's PADRead
 static KThread *main_thread;
 extern KThread *s_firstThread; /* libogc's list */
 void shim_watch(void); /* sdk_shim.c */
+extern volatile int in_menu; /* menu.c */
 /* From the timer interrupt, ten times a second. The card, the network, the sound and the Wii remote all go through
    IOS, so once its answers stop nothing can be logged: the crash screen tells. */
 void __wrap___libogc_panic(unsigned exid, PPCContext *ctx);
@@ -283,7 +284,7 @@ static void *watch_thread(void *arg) {
     for (u32 seen = 0, still = 0;; seen = diag_frames) {
         sleep(1);
         missed = 0;
-        still = diag_frames == seen ? still + 1 : 0;
+        still = diag_frames == seen && !in_menu ? still + 1 : 0;
         if (still == 10) {
             SYS_Report("HANG after %u frames, card %s\n", (unsigned)seen, card_busy ? "busy" : "idle");
             list_threads("HANG");

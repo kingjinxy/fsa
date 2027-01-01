@@ -30,6 +30,7 @@ static u16 s_io[0x200] __attribute__((aligned(4))); // the GBA's 0x04000000-0x04
 #define IO32(reg) (IO(reg) | (u32)IO((reg) + 2) << 16)
 static u32 s_none[2]; // instead of a cartridge
 static volatile bool s_running;
+static u32 s_last[26]; // the last record, which the next may say only the changes to
 static volatile Shared* s_sh;
 volatile GbaState gbaState;
 
@@ -128,10 +129,10 @@ void gbaWait(void) {
         else if (!op) up = false, joy(1);
         else {
             u32 r[26];
-            for (unsigned i = 0; i < op; i++) { u32 v = nextWord(); if (i < 26) r[i] = v; }
+            op = takeWords(op, s_last, r, next);
             // A file for the sprite tiles: they are elsewhere. The first byte is the sum of those from the ninth.
             if (r[0] >> 28 == 6 && op >= 12 && r[3] >> 16 == 0x0601) r[3] += 0x3F0000, r[0] = (r[0] & ~0xFF) | ((r[0] + 0x3F) & 0xFF);
-            for (unsigned i = 0; i < op && i < 26; i++) {
+            for (unsigned i = 0; i < op; i++) {
                 IO(0x150) = r[i], IO(0x152) = r[i] >> 16;
                 joy(2);
             }
@@ -195,6 +196,7 @@ static void load(void) {
     u8* image = (u8*)0x02000000;
     for (u32 i = 0; i < len; i++) { u8 b = next(); if (i < 0x20000) image[i] = b; }
     gbaState.boots++;
+    memset(s_last, 0, sizeof s_last);
     memset(s_io, 0, sizeof s_io);
     image[0xC4] = 1; // what a GBA's BIOS leaves there: started through the JOY port
     if (biosUnpack(image + 0x268, (u16*)PROGRAM) != SIZE || !patch()) {

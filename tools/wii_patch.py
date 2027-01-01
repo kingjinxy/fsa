@@ -60,7 +60,20 @@ KEYS = "src/game/tu_803006E8.cpp"  # a GBA's buttons keep the screen from dimmin
 LOST = "src/game/gba_connect_error_window_80441A1C.cpp"  # a lost GBA or DS is waited for, not sent to the title
 POLL = "src/game/tu_803099FC.cpp"
 MODE = "src/game/game_root_80134C04.cpp"  # lockstep runs (diag.c) start each stage from one seed
-for path in [*ENDS, screen, "src/game/act_hyrule_castle_barrier.cpp", BOOT, ROOT, GBA, HIT, KNOCK, KEYS, LOST, POLL, MODE]:
+# 16:9, chosen in the start menu (src/wii/menu.c). Only what is drawn changes: the game's own matrices, and so its checks
+# of what is on the screen, stay 4:3.
+CAMERA, EFFECTS, MOVIE = "src/game/camera_8030C058.cpp", "src/game/effect_system_8013C5C8.cpp", "src/game/thp_read_thread_80427D2C.cpp"
+# The 2D of play is not stretched either: src/wii/hud.inc.
+G = "src/game/"
+PANE, PORT, HUD = J + "J2DGraph/J2DPane.cpp", G + "tu_8013AAD4.cpp", G + "hud_mgr_8043A0E8.cpp"
+ADVENTURE, BATTLE, DIGITS = G + "adventure_hud_80418B64.cpp", G + "battle_hud_8042165C.cpp", G + "rupee_digit_sprites_8045560C.cpp"
+CORNERS = [G + f + ".cpp" for f in (
+    "button_icons_80440BF4", "mg_fishing_screen_8044998C", "mg_horse_race_screen_804455E0", "mg_kokko_screen_80447618",
+    "mg_oni_screen_804465B8", "mg_shooting_screen_80447FAC", "mg_volleyball_screen_8044A828", "tu_80448940")]
+MESSAGE, VIEW, FRAME = G + "tu_803944C8.cpp", G + "tile_map_802F5040.cpp", G + "gba_window_80432638.cpp"
+SQUEEZED = [HUD, ADVENTURE, BATTLE, DIGITS, *CORNERS, MESSAGE, VIEW, FRAME, MODE, EFFECTS]
+for path in [CAMERA, EFFECTS, MOVIE, *ENDS, screen, "src/game/act_hyrule_castle_barrier.cpp", BOOT, ROOT, GBA, HIT, KNOCK, KEYS, LOST, POLL, MODE,
+             PANE, PORT, HUD, ADVENTURE, BATTLE, DIGITS, *CORNERS, MESSAGE, VIEW, FRAME]:
     game = path.startswith("src/game/")
     target = out / "gamesrc" / pathlib.Path(path).name if game else out / "patched" / path
     text = (target if game else pathlib.Path(path)).read_text(encoding="latin-1")
@@ -150,6 +163,92 @@ for path in [*ENDS, screen, "src/game/act_hyrule_castle_barrier.cpp", BOOT, ROOT
         for name in ("fn_80135A04", "applyRequestedMode_80135494"):
             text = sub(text, r"void GameRoot_8049EF20::" + name + r"\(s32 mode\) \{",
                        lambda m: 'extern "C" int access(const char*, int); ' + m.group(0) + skip, 1)
+    if path == CAMERA:
+        # The world camera's projection a third wider, moved to stay inside the level. The menus' views (fn_8030DD8C) load
+        # matrices of their own over the camera's: those are left alone. While the screen scrolls to the next area, the
+        # limits move from the one area to the other as the camera does (fn_8030E154).
+        text = sub(text, r"(?=void Camera_804AA9E4::loadGXState_8030DFE8\(bool copy\) \{)",
+                   'extern "C" int port_wide; bool port_widen(const Camera_804AA9E4* c, Mtx44 m) { '
+                   "memcpy(m, c->mLoadedProjMtx_0xa4, sizeof(Mtx44)); "
+                   "if (!port_wide || m[0][0] == 0.0f || memcmp(m, c->mProjMtx_0x34, sizeof(Mtx44)) || "
+                   "memcmp(c->mLoadedViewMtx_0x74, c->mViewMtx_0x4, sizeof(Mtx))) return false; "
+                   "f32 narrow = 1.0f / m[0][0], half = narrow * (4.0f / 3.0f), x = -c->mLoadedViewMtx_0x74[0][3]; "
+                   "f32 lo = c->mVisibleBox_0x154.i.x, hi = c->mVisibleBox_0x154.f.x; "
+                   "if (c->mInTransition_0x1e8) { f32 t = (c->mTransitionTimer_0x1ec + 1) / 30.0f; t = t > 1.0f ? 1.0f : t * t; "
+                   "lo = t * lo + (1.0f - t) * c->mNextVisibleBox_0x190.i.x; hi = t * hi + (1.0f - t) * c->mNextVisibleBox_0x190.f.x; } "
+                   "if (lo > x - narrow) lo = x - narrow; if (hi < x + narrow) hi = x + narrow; "  # the game looks past the area
+                   "f32 to = hi - lo < 2.0f * half ? 0.5f * (lo + hi) : x < lo + half ? lo + half : x > hi - half ? hi - half : x; "
+                   "m[0][0] *= 0.75f; m[0][3] = (x - to) * m[0][0]; return true; } ", 1)
+        text = sub(text, r"GXSetProjection\(mLoadedProjMtx_0xa4, GX_ORTHOGRAPHIC\);",
+                   "Mtx44 wide; port_widen(this, wide); GXSetProjection(wide, GX_ORTHOGRAPHIC);", 1)
+        # where the HUD draws what follows something in the world (not isOnScreen_8030C2A8, which passes inRect)
+        text = sub(text, r"f32 x = projectRow\(mLoadedProjMtx_0xa4\[0\], v\.x, v\.y, v\.z, 1\.0f\);",
+                   "Mtx44 wide; if (!inRect && !normalised) port_widen(this, wide); else memcpy(wide, mLoadedProjMtx_0xa4, sizeof wide); "
+                   "f32 x = projectRow(wide[0], v.x, v.y, v.z, 1.0f);", 1)
+    if path == EFFECTS:  # effects that show the picture behind them find it with the same view
+        text = sub(text, r"(JPADrawInfo info\(gGameRoot2_8053AB10->field_0x24->mDrawInfo_0xe4\);)",
+                   r"\1 { Mtx44 wide; if (port_widen(gGameRoot2_8053AB10->field_0x24, wide)) { "
+                   r"info.mPrjMtx[0][0] = 0.5f * wide[0][0]; info.mPrjMtx[0][3] = 0.5f + 0.5f * wide[0][3]; } }", 3)
+        text = sub(text, r"(?=void EffectSystem_8049F178::fn_8013DB2C\(\) \{)",
+                   "bool port_widen(const Camera_804AA9E4* c, Mtx44 m); ", 1)
+    if path == MOVIE:  # 4:3 in the middle, black at the sides
+        text = sub(text, r"C_MTXOrtho\(m, 0\.0f, h, 0\.0f, w, 0\.0f, -1\.0f\);",
+                   "f32 side = port_wide ? w / 6.0f : 0.0f; C_MTXOrtho(m, 0.0f, h, -side, w + side, 0.0f, -1.0f);", 1)
+        text = sub(text, r"(?=void THPGXYuv2RgbSetup\(GXRenderModeObj\* rmode\) \{)", 'extern "C" int port_wide; ', 1)
+    if path == PANE:
+        text = sub(text, r"(scissorBounds\(&scissorBounds, &mClipRect\);)",
+                   r"\1 port_squeeze_box((J2DOrthoGraph*)grafContext, &scissorBounds);", 1)
+        text = sub(text, r"(iter\.getObject\(\)->draw\(0, 0, grafContext, isOrthoGraf, unkBool\);)(\s*\})",
+                   r"port_group(this, iter.getObject(), grafContext); \1\2 "
+                   r"port_group(this, nullptr, grafContext);", 1)
+        text = sub(text, r"(?=void J2DPane::draw\()", "void port_squeeze_box(const J2DOrthoGraph*, JGeometry::TBox2f*); "
+                   "void port_group(J2DPane*, const J2DPane*, const J2DGrafContext*); ", 1)
+    if path == PORT:
+        text = sub(text, r"(::setPort_8013B490\(\) \{\s*field_0x10->setPort\(\);)",
+                   r"\1 extern bool port_squeezed; port_squeezed = false;", 1)
+        text += "\n" + pathlib.Path("src/wii/hud.inc").read_text()
+    if path in (HUD, ADVENTURE, BATTLE, *CORNERS):  # the panels
+        n = {HUD: 0, ADVENTURE: 2, BATTLE: 2}.get(path, 1)
+        text = sub(text, r"(?=\b(field_0x4|field_0x18|mScreen)->draw\(0\.0f, 0\.0f, gGameRoot2_8053AB10->field_0x10\);)" if n else r"(?!)",
+                   "port_anchor = -1000.0f; ", n)
+    if path in (ADVENTURE, BATTLE):  # what is around a player
+        text = sub(text, r"(?=field_0x(8|2c)\[i\]->draw\(x, y, field_0x4c\);)", "port_anchor = x + 304.0f; ", 2)
+    if path == HUD:
+        port = r"(gGameRoot2_8053AB10->setPort_8013B490\(\);)"
+        text = sub(text, r"(?=field_0x8->draw\(0\.0f)", "port_anchor = 0.0f; ", 1)  # the place's name, on the left
+        text = sub(text, port + r"(?=\s*(field_0xe4--|u8 mode = field_0x256);)", r"\1 port_squeeze(304.0f);", 2)
+        text = sub(text, port + r"(?=\s*for \(s32 j = 0; j < 5)",
+                   r"\1 port_squeeze(field_0x118[i] + 8.0f * field_0x168[i] * field_0x226[i]);", 1)
+        text = sub(text, port + r"(?=\s*switch \(field_0x1d0\[i\]\))",
+                   r"\1 port_squeeze(field_0x190[i] + 24.0f * field_0x1b0[i]);", 1)
+        text = sub(text, r"(?=field_0x10->draw\(field_0x1c0)",
+                   "port_squeeze(field_0x1c8 < 600.0f ? field_0x1c0 + 0.5f * field_0x1c8 : -2000.0f); ", 1)
+        # is something under a panel?
+        text = sub(text, r"static inline bool outsideBox\([^{]*\{", r"\g<0> px = port_layout_x(x, px);", 1)
+        text = sub(text, r"bool HudMgr_804B1920::fn_8043DF24\([^{]*\{", r"\g<0> px = port_layout_x(x, px);", 1)
+        text = sub(text, r"f32 margin = (screenUnit\.x - screenOrigin\.x);",
+                   r"f32 margin = (\1) * (port_squeezes() ? 4.0f / 3.0f : 1.0f);", 1)
+    if path == DIGITS:
+        text = sub(text, r"(?=mDigits\[s\.digit\]->draw\()", "port_squeeze(s.x + 0.5f * s.size); ", 1)
+    if path == MESSAGE:  # the pictures and the arrow in the text
+        text = sub(text, r"screen->draw\(0\.0f, 0\.0f, gGameRoot2_8053AB10->field_0x10\);", r"\g<0> port_squeeze(304.0f);", 1)
+        text = sub(text, r"(?=\} else if \(field_0x3b0 != 0\) \{)", "port_squeeze(-2000.0f); ", 1)
+    if path == VIEW:  # the pop-up GBA screen around the middle of its frame, the round views in the corners
+        text = sub(text, r"(void TileMap_804AA858::drawPlayerPanel_802FB69C\([^{]*\{)",
+                   r"\1 IntRect_803004C0 narrow = *rect2; const f32 wide = rect2->field_0x8; if (port_squeezes()) { "
+                   r"extern f32 port_window; f32 at = flag ? port_window : player & 1 ? 608.0f : 0.0f; "
+                   r"narrow.field_0x0 = 0.25f * at + 0.75f * narrow.field_0x0; narrow.field_0x8 = 0.75f * wide; rect2 = &narrow; }", 1)
+        text = sub(text, r"GXSetPointSize\(rect2->field_0x8 \*", "GXSetPointSize(wide *", 1)
+    if path == FRAME:
+        text = sub(text, r"(void GbaWindow_804B1668::fn_80432750\([^{]*\{)", r"f32 port_window; \1 port_window = x + 0.5f * w;", 1)
+        text = sub(text, r"(?=field_0x(4\[[01]\]|c)->draw\(0\.0f)", "port_anchor = port_window; ", 3)
+    if path == MODE:
+        text = sub(text, r"(?=field_0x(b8|bc|c4)->draw\()", "port_squeeze(304.0f); ", 3)
+    if path == EFFECTS:  # the ones of the pause, collection and game over screens
+        text = sub(text, r"(?=mEmitterManager->draw\(&info, 8\);)", "port_squeeze(304.0f); ", 1)
+    if path in SQUEEZED:
+        text = ("extern float port_anchor; void port_squeeze(float); float port_layout_x(float, float); bool port_squeezes();\n"
+                "#line 1\n") + text
     if not game:
         target.parent.mkdir(parents=True, exist_ok=True)
         text = f'#line 1 "{path}"\n' + text

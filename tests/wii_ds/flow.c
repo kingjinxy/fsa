@@ -91,7 +91,7 @@ static void hears(Sim *s, const u8 *c, int polled) {
         }
     }
     if (state == LINK) {
-        if (memcmp(c + 1, "\1FSAW", 5) || c[10] != 'B') return;
+        if (memcmp(c + 1, "\1FSAW", 5) || c[10] != 'C') return;
         evAck(&s->e, c[10 + s->d->chan]);
         if (fake_us - s->heard > s->gap) s->gap = fake_us - s->heard;
         s->heard = fake_us;

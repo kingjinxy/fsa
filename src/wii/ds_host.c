@@ -65,6 +65,9 @@ typedef struct {
     /* the stream: what is in tx from tx_out on isn't known to have arrived */
     u8 tx[4096];
     volatile u32 tx_in, tx_out;
+    /* for the log: where each record in tx ends and when the game wrote it; ages of those that arrived, in frames */
+    struct { u32 end, us; } mark[128];
+    u32 mark_in, mark_out, age[5], oldest;
     volatile u16 session; /* its program's; another one starts from nothing */
     /* for the log: since the last state change, and at the last report */
     u32 n_sends, n_during, send_us, said;
@@ -229,6 +232,18 @@ static void download_reply(Ds *d, const u8 *b) {
     }
 }
 
+/* Counts the records that have arrived by how long that took, until the DS's reply. */
+static void count_ages(Ds *d) {
+    u32 level;
+    _CPU_ISR_Disable(level); /* the other threads add and report */
+    for (; d->mark_out != d->mark_in && (s32)(d->tx_out - d->mark[d->mark_out % 128].end) >= 0; d->mark_out++) {
+        u32 us = (u32)ticks_to_microsecs(gettime()) - d->mark[d->mark_out % 128].us, frames = us / 16683;
+        d->age[frames < 2 ? 0 : frames < 5 ? 1 : frames < 10 ? 2 : frames < 20 ? 3 : 4]++;
+        if (us > d->oldest) d->oldest = us;
+    }
+    _CPU_ISR_Restore(level);
+}
+
 /* A reply from our program: 0x81 (port 1), "FP", number, button changes (events.h), how much of the stream it
    has, its session. */
 static int link_reply(Ds *d, const u8 *b, int len) {
@@ -240,10 +255,12 @@ static int link_reply(Ds *d, const u8 *b, int len) {
             _CPU_ISR_Disable(level);
             d->session = session;
             d->tx_in = d->tx_out = at;
+            d->mark_out = d->mark_in;
             _CPU_ISR_Restore(level);
         }
         u16 more = at - d->tx_out;
         if (more <= d->tx_in - d->tx_out) d->tx_out += more;
+        count_ages(d);
         if (d->state != LINK) {
             SYS_Report("ds%d: our program is running, linked\n", NUMBER(d));
             go(d, LINK);
@@ -331,6 +348,10 @@ int ds_send(int i, unsigned session, const u8 *data, u32 n) {
         if (same && room >= n) {
             for (u32 k = 0; k < n; k++) d->tx[(d->tx_in + k) % sizeof d->tx] = data[k];
             d->tx_in += n;
+            if (n > 1 && n < 256 && d->mark_in - d->mark_out < 128) { /* a record, not the program */
+                d->mark[d->mark_in % 128].end = d->tx_in;
+                d->mark[d->mark_in++ % 128].us = ticks_to_microsecs(start);
+            }
         }
         _CPU_ISR_Restore(level);
         if (!same) return 0;
@@ -448,7 +469,7 @@ static u32 link_stream(u32 at) {
     return at + 2;
 }
 
-/* Our program: "FSAW", number, no log wanted, 'B' and for each channel from 1 the last button change taken, then
+/* Our program: "FSAW", number, no log wanted, 'C' (the version: see OP_CHANGES) and for each channel from 1 the last button change taken, then
    the streams. One command for all of them, 60 times a second 4 of them 3 ms apart. Returns microseconds to the
    next. */
 static u32 link_step(void) {
@@ -458,7 +479,7 @@ static u32 link_step(void) {
     u32 to = 0;
     memset(link_cmd, 0, 26);
     memcpy(link_cmd + 1, "\x01" "FSAW", 5);
-    link_cmd[10] = 'B';
+    link_cmd[10] = 'C';
     EACH_DS(d) {
         int c = d->chan;
         /* No name after a second: perhaps our program, whose one reply on joining got lost. It answers
@@ -580,6 +601,15 @@ static void report(Ds *d, u64 now) {
     if (d->state == LINK)
         SYS_Report("ds%d link: %u replies, %u changes, keys %04x, %u bytes sent, %u waiting\n", NUMBER(d), d->replies,
                    d->changes, d->keys, d->tx_out, d->tx_in - d->tx_out);
+    if (d->state == LINK) {
+        u32 level, age[5], oldest;
+        _CPU_ISR_Disable(level);
+        memcpy(age, d->age, sizeof age), oldest = d->oldest;
+        memset(d->age, 0, sizeof d->age), d->oldest = 0;
+        _CPU_ISR_Restore(level);
+        SYS_Report("ds%d age: under 2 frames %u, 5: %u, 10: %u, 20: %u, more: %u, oldest %u ms\n", NUMBER(d), age[0], age[1],
+                   age[2], age[3], age[4], oldest / 1000);
+    }
     if (d->state == SENDDATA)
         SYS_Report("ds%d %u ms: block %u of %u, asked %u times, last %u ms ago, %u sends, %u errors\n", NUMBER(d),
                    since_join(d), d->data_pos, blocks_len / DS_BLOCK, d->asked,

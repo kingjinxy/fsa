@@ -125,7 +125,7 @@ waiting only for a save being written.
 
 ## To do next (2026-12-22, end of day)
 
-- **Quit, then start again at once: crashes** (open). The card log holds only the run that quit, so the failed start
+- **Quit, then start again at once: crashes** (fixed, user 2027-01-01; what follows is the old note). The card log holds only the run that quit, so the failed start
   dies before the port opens the card; the cleanup before quitting did not fix it. Next: the user installs the Homebrew
   Channel in Dolphin to reproduce it; get the crash screen's addresses if one shows.
 - **Delay the Nintendo logo until after the video mode change**, so that it fades in smoothly (user).

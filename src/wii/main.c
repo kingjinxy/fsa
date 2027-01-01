@@ -40,6 +40,8 @@ void wiimote_stop(void) { WPAD_Shutdown(); }
 int game_main(void);
 void diag_start(void); /* diag.c */
 void ds_start(void);   /* ds_host.c */
+const char *card_import(u8 *mem); /* card_import.c */
+void menu_run(const char *note);  /* menu.c */
 
 int main(void) {
     SYS_STDIO_Report(true); /* OSReport and panics go to the USB Gecko / Dolphin log */
@@ -51,8 +53,11 @@ int main(void) {
     /* what a launcher other than the Homebrew Channel leaves differs: record it */
     SYS_Report("starting the game: IOS%d rev %d, %s\n", (int)IOS_GetVersion(), (int)IOS_GetRevision(),
                __system_argv->argc > 0 ? __system_argv->argv[0] : "no path from the loader");
-    clear_arena();
+    /* both work in the game's memory, which is claimed here and cleared after them */
+    const char *note = OSBootResetCode ? "" : card_import((u8 *)(((u32)OSGetArenaHi() - 0x20000) & ~31u));
     WPAD_Init(); /* after the game has claimed MEM1: what this allocates comes from MEM2 */
+    menu_run(note);
+    clear_arena();
     ds_start();
     return game_main();
 }
