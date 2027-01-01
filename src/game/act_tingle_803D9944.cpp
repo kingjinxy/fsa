@@ -77,7 +77,7 @@ s32 lbl_804B0444[10] = {0x20, 2, 2, 2, 2, 2, 2, 2, 2, 0x20};
 u16 lbl_804B046C[6] = {0x3A7, 0x3A8, 0x3A9, 0x3AA, 0x3AB, 0};
 s32 lbl_8053A210[2] = {0, 1}; // state 5
 
-// FIXME(shotgun): 99.10 %, missing/extra; behaviour drift.
+// FIXME(shotgun): 99.10 %, missing/extra; behaviour clean.
 void Tingle_804B0478::update() {
     s32 i;
     switch (mState) {

@@ -190,9 +190,9 @@ void ForceLike_8049C578::update() {
                 fn_802362C4(target, -20);
                 getActorManager_801F856C()->spawnActor_801F9484('GOLD', mLayer_0x4, &mPos, 20, -1, -1);
             }
-        }
-        if (field_0x248 > 20) {
-            fn_8022DD74(field_0x238);
+            if (field_0x248 > 20) {
+                fn_8022DD74(field_0x238);
+            }
         }
         updateHitReaction_801F3D94(1);
         stepFrame(this);

@@ -63,7 +63,7 @@ GameOverScreen_804B17A0::GameOverScreen_804B17A0() {
 }
 
 // 0x80439B28
-// FIXME: 98.10 %, regalloc-only; behaviour drift.
+// FIXME: 98.10 %, regalloc-only; behaviour clean.
 GameOverScreen_804B17A0::~GameOverScreen_804B17A0() {
     delete field_0x4;
     field_0x4 = NULL;

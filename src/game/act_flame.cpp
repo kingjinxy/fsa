@@ -136,7 +136,7 @@ void Flame_804A0330::init() {
 
 static u16 lbl_80539F70[4] = {904, 903, 902, 905};
 
-// FIXME(shotgun): 99.94 %, reloc-name; behaviour drift.
+// FIXME(shotgun): 99.94 %, reloc-name; behaviour clean.
 void Flame_804A0330::fn_8015EA2C() {
     f32 dist = 0.0f;
     switch (mState) {
@@ -270,7 +270,7 @@ const Tables_80466110 lbl_80466110 = {
 static f32 lbl_804A0310[4][2] = {{3.0f, 0.0f}, {-3.0f, 0.0f}, {0.0f, 0.0f}, {0.0f, -3.0f}};
 
 // 0x8015DF7C.
-// FIXME(shotgun): 94.63 %, missing/extra; behaviour drift.
+// FIXME(shotgun): 94.63 %, missing/extra; behaviour clean.
 void Flame_804A0330::fn_8015DF7C() {
     JGeometry::TBox2f box;
     box.set(mBox);

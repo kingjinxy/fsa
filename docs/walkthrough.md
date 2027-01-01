@@ -2165,3 +2165,38 @@ Open:
 - Closed by the user: the crash on quitting and starting again, and downloads to a DS that stop partway. The second still happens
   at times; the user puts it down to the DS's signal. In the game the DSes stay connected.
 - Committed and pushed to the fork's wii-port: everything since 5efc81b6a.
+
+## DATE: 2027-01-01 11:20:41 | SESSION: 2e14c565-3531-4fdd-a252-dcf28c61f631
+### Walkthrough: how big a 256x192 picture on the DS would be (USA G4SE01 port)
+- Looked at only; notes at the end of docs/DS_CLIENT_DESIGN.md. Medium to large, and small rooms would still have a border.
+
+## DATE: 2027-01-01 11:23:22 | SESSION: 2e14c565-3531-4fdd-a252-dcf28c61f631
+### Walkthrough: the functions thought to match less than before: no fault (USA G4SE01)
+- Six functions in player_80256C74, act_gambling_shop, tu_803944C8 (do_tag of MessageSequenceProcessor), act_somaria_block and
+  act_buzz_blob. Nothing had dropped: the scan had taken an older or another function's note. Today's figures equal the newest notes.
+- Compared with the original instruction by instruction: registers, stack places and order differ, and two == tests are
+  signed here and unsigned there. Same behaviour. Two jumps in do_tag land 4 bytes apart, before or after copying the same value.
+- Nothing changed in the source. So the staircase was the only one of the 963 noted functions below its figure.
+- Not looked at: 143 functions whose notes say "behaviour drift", a label from the earlier matching work.
+
+## DATE: 2027-01-01 11:45:00 | SESSION: 2e14c565-3531-4fdd-a252-dcf28c61f631
+
+### Walkthrough: the 143 functions noted "behaviour drift" (USA G4SE01)
+
+- Wrote a checker (scratchpad, not in the repo) that follows the original object and ours along every path and compares calls
+  with their arguments, stores and branches. It flags both known old bugs (staircases, owl) in the old objects. Ran it on
+  all 939 inexact game functions: 847 are the same; the other 92 were read by hand and are the same too (registers, stack places).
+- Also compared the constant data of every game unit with the original's split.
+- Real differences found and fixed, 23 in all; only 4 in functions noted "drift", most in ones noted "clean" or "near":
+  - Enemies and bosses: Hinox (throw state), Chief Soldier (moves and hurts while flashing), Gohma (map box, emitter stop),
+    Ganon (first message waits 150 frames, and is retried), Keese swarm (moves and hurts in every state), Force Like
+    (releases the player only on a hit), Wallmaster (animation end marks).
+  - Stage things: clouds on rails, warps (actors with field_0xc4 set stay), Hammer Bulge, giant generator effect (sound),
+    all-enemies-defeated, shooting gallery target, special conversation NPC, the curve UnknownFSOB draws.
+  - Text: the centring flag at a newline, in do_character and fn_8039ACD0.
+  - Data: the sword level check's next-level table was one word off from the fourth stage on; the ending's picture table was one
+    entry off; one offset of the bomb cursor was -20 for -19; end marks of the cloud animation.
+- Known and left: the tennis shop (case 11) deletes mEmitters[0]; the original uses a leftover register as the index, a bug of its own.
+- All notes "behaviour drift" now say "behaviour clean".
+- Result: every fixed function matches better, main.dol SHA-1 OK.
+- Wii build with all of this: build/wii/release8 (boot.dol cfee169f; program.bin same as release7). Not uploaded, not run.

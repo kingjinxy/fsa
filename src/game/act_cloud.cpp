@@ -13,7 +13,7 @@ static const char* lbl_8049CBB0[3][4] = {
 };
 
 // One animation: (cel, duration) pairs, ended by a cel of -1.
-static const s16 lbl_80463FA0[] = {0, 10, 1, 10, 2, 10, 3, 10, -1, 0};
+static const s16 lbl_80463FA0[] = {0, 10, 1, 10, 2, 10, 3, 10, -1, -1};
 static const s16* lbl_80539EC0[] = {lbl_80463FA0, NULL};
 
 static inline bool contains(const JGeometry::TBox2f& box, const JGeometry::TVec3f& p) {
@@ -72,8 +72,7 @@ void Cloud_8049CBE0::init() {
 static bool pool_8053C228(s32 player);
 
 // 0x801056E4.
-// Remaining diffs: box offset scheduling/regalloc, case 0 ble target (field_0x360/field_0x370
-// assignment is inside `if (field_0x354 > 0)` in the original), and stack slot of `at`
+// Remaining diffs: box offset scheduling/regalloc, and stack slot of `at`
 // (stepAlongRail_800FDEA0 took pos by value in the original; RailBase.h declares it as a pointer).
 // FIXME: 94.02 %, scheduling+regalloc; behaviour clean.
 void Cloud_8049CBE0::update() {
@@ -101,9 +100,9 @@ void Cloud_8049CBE0::update() {
                     mRail.setIndex(field_0x364);
                 }
             }
+            field_0x360 = 0;
+            field_0x370 = 1;
         }
-        field_0x360 = 0;
-        field_0x370 = 1;
         break;
     case 1:
         if (field_0x354 > 0) {

@@ -85,7 +85,7 @@ static inline s32 kind(u32 f) {
     return f & 0xF;
 }
 
-// FIXME(shotgun): 98.45 %, missing/extra; behaviour drift.
+// FIXME(shotgun): 98.45 %, missing/extra; behaviour clean.
 // Still differs: the original loads 16.0f once for both scrollTo coordinates (kinds 4-7) and keeps
 // mSpawnParam_0x90 & 0x80 for all three field4 tests; r30 / r31 swapped in scrollTo.
 // The four-player gate sequence: 0 waits until every player stands in mBox (on this layer),

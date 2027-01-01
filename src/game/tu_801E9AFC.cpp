@@ -187,7 +187,7 @@ static inline void drawQuadVertex(const JGeometry::TVec2f& center, f32 dx, f32 d
 }
 
 // 0x801EA108: the original reloads the sin/cos table for every vertex instead of CSEing it.
-// FIXME: 52.65 %, missing/extra + reloc-name; behaviour drift.
+// FIXME: 52.65 %, missing/extra + reloc-name; behaviour clean.
 void cls_801E9AFC::fn_801EA108(const JGeometry::TVec2f* pos, s16 angle, f32 z) {
     f32 s0 = 0.0f;
     f32 s1 = 1.0f;

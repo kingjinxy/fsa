@@ -229,7 +229,7 @@ u8 VaatiCutscene_8049D940::vfunc_0x5C() {
     }
 }
 
-// FIXME: 96.70 %, scheduling+regalloc; behaviour drift.
+// FIXME: 96.70 %, scheduling+regalloc; behaviour clean.
 // register allocation and instruction scheduling
 // in cases 9, 10 and 11, plus .sdata2 literal symbol names.
 void VaatiCutscene_8049D940::fn_80115F9C(s32 index) {

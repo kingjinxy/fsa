@@ -564,7 +564,7 @@ static const KaeporaStep* lbl_804ADA98[12] = {
     lbl_80474150, lbl_804741A0, lbl_804741F0, lbl_80474240,
 };
 
-// FIXME(shotgun): 99.58 %, regalloc-only; behaviour drift.
+// FIXME(shotgun): 99.58 %, regalloc-only; behaviour clean.
 void KaeporaGaeboraEnding_804ADAC8::init() {
     mVel_0x3c.zero();
     field_0x230 = 0;
@@ -885,7 +885,7 @@ inline void KaeporaGaeboraEnding_804ADAC8::pickStepTable() {
     }
 }
 
-// FIXME(shotgun): 0.00 %, missing/extra + reloc-name; behaviour drift.
+// FIXME(shotgun): 0.00 %, missing/extra + reloc-name; behaviour clean.
 // in objdiff (689 vs 687 instrs: our shared tail of commands 0-5 sits after the switch, the original has it right after case 0), missing/extra
 // Reads the next command of the script field_0x284 and starts it.
 void KaeporaGaeboraEnding_804ADAC8::nextCommand_80360914() {

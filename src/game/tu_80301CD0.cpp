@@ -709,7 +709,7 @@ s32 fn_803074A4(s32 kind, s32 id) {
 // (screen position and sprite), the mode's status bits, the scroll, the sprite
 // words sorted by kind, the layer's mask word and the checksum.
 // 0x80306A94
-// FIXME: 98.09 %, missing/extra; behaviour drift.
+// FIXME: 98.09 %, missing/extra; behaviour clean.
 void cls_804AA8B8::fn_80306A94(s32 player) {
     if (gGameRoot_8053AAF8->mPlayerMask & (u8)(1 << player)) {
         lbl_80506DE8[player].f.mKind = 5;

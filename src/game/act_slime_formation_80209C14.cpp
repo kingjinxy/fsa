@@ -92,7 +92,7 @@ void SlimeFormation_804A5D60::onFirstUpdate_0x54() {
     field_0x2c0 = offset;
 }
 
-// FIXME(shotgun): 99.83 %, regalloc-only; behaviour drift.
+// FIXME(shotgun): 99.83 %, regalloc-only; behaviour clean.
 // 0x8020AA78: enters `state`, starting its animation and
 // velocity. While bit 0x2000 is set only 8, 11 and 12 are taken.
 void SlimeFormation_804A5D60::setState_8020AA78(s32 state) {

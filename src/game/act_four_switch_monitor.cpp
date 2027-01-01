@@ -52,7 +52,7 @@ void FourSwitchMonitor_804A80A0::init() {
     }
 }
 
-// FIXME: 92.12 %, missing/extra; behaviour drift.
+// FIXME: 92.12 %, missing/extra; behaviour clean.
 // The original runs the same slot check twice, once in each arm
 // of `gGameRoot_8053AAF8->field_0x7e == 1` (two identical loops; `li r0, 0` before the
 // test), and ours runs it once, so the registers and block layout after it differ.

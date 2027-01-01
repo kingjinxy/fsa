@@ -184,7 +184,7 @@ void Camera_804AA9E4::loadGXState_8030DFE8(bool copy) {
 
 // The 2D view of the box: the view matrix straight into the GX one, the projection from the box's
 // size, and (when light is set) the light matrices; then the GX state of loadGXState_8030DFE8.
-// FIXME(shotgun): 82.01 %, missing/extra + reloc-name; behaviour drift.
+// FIXME(shotgun): 82.01 %, missing/extra + reloc-name; behaviour clean.
 // (the target re-reads i.y, f.x and f.y of the box after the copy; ours keeps all four)
 void Camera_804AA9E4::fn_8030DD8C(const JGeometry::TBox2f* box, bool light) {
     mViewBox_0x164.set(*box);

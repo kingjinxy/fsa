@@ -56,7 +56,7 @@ static inline bool playerInGame(s32 player) {
     return (gGameRoot_8053AAF8->mPlayerMask & (u8)(1 << player)) != 0;
 }
 
-// FIXME(shotgun): 97.31 %, missing/extra; behaviour drift.
+// FIXME(shotgun): 97.31 %, missing/extra; behaviour clean.
 void ReaperShinigami_804A886C::update() {
     if (gGameRoot_8053AAF8->field_0xfe == 0) {
         die_0x24();

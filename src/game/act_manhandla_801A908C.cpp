@@ -174,7 +174,7 @@ Manhandla_804A2FB0::~Manhandla_804A2FB0() {
     }
 }
 
-// FIXME(shotgun): 99.88 %, regalloc-only; behaviour drift.
+// FIXME(shotgun): 99.88 %, regalloc-only; behaviour clean.
 void Manhandla_804A2FB0::fn_801A9CF4() {
     mLife = 10000;
     updateHitReaction_801F3D94(0);

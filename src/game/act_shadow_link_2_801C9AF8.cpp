@@ -44,7 +44,7 @@ static inline void normalize(f32& x, f32& y) {
 // The contact checks of the shadow's body: a player touching the hit box (or a side box in the
 // wall states) knocks the player back and starts the matching reaction state; a player touching
 // the body box when the actor is not locked starts state 0x21.
-// FIXME(shotgun): 99.63 %, regalloc-only; behaviour drift.
+// FIXME(shotgun): 99.63 %, regalloc-only; behaviour clean.
 u8 ShadowLink2_804A43E8::checkHitByPlayer_0x5C() {
     switch (mState) {
     case 0x0:

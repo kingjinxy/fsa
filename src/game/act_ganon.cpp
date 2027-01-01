@@ -793,11 +793,12 @@ void Ganon_804A25F0::update() {
         fn_8017EB1C(0.05f);
         field_0x28c = 1;
         field_0x264++;
-        if (field_0x264 >= 150) {
-            fn_8022ADE4();
-            field_0x264 = 0;
-            mState = 1;
+        if (field_0x264 < 150) {
+            break;
         }
+        fn_8022ADE4();
+        field_0x264 = 0;
+        mState = 1;
         // fall through
     case 1: {
         copyVec3_80196D70(&posA, &mPos);
@@ -811,9 +812,10 @@ void Ganon_804A25F0::update() {
         // posA goes by value: the compiler's out-of-line TVec3 copy ctor (0x801546D0, act_sword_soldier's copy).
         // 0x80196D60 is this unit's TVec3(x, y, z) ctor specialization; fn_80196D24 the TVec2(x, y) one, kept
         // as a helper because the J2D / Box headers instantiate that ctor before any unit code.
-        if (openMessage_8038AD24(getRepresentativePlayer_8022EA0C(0), 0x34E, getSerial_801545E8(), getLayer_8015461C(), posA, 0x4102)) {
-            mState = 2;
+        if (!openMessage_8038AD24(getRepresentativePlayer_8022EA0C(0), 0x34E, getSerial_801545E8(), getLayer_8015461C(), posA, 0x4102)) {
+            break;
         }
+        mState = 2;
         // fall through
     }
     case 2:

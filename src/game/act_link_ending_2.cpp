@@ -103,7 +103,7 @@ void Link2Ending_804AE338::init() {
     }
 }
 
-// FIXME(shotgun): 98.05 %, scheduling+regalloc + reloc-name; behaviour drift.
+// FIXME(shotgun): 98.05 %, scheduling+regalloc + reloc-name; behaviour clean.
 void Link2Ending_804AE338::update() {
     if (field_0x234 != 0) {
         field_0x234--;

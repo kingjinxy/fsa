@@ -289,10 +289,10 @@ void AllEnemiesDefeated_804A2AB0::fn_8019D2AC() {
                     }
                 }
             }
-            if (mField_0x258 >= mField_0x250) {
-                mField_0x254 = 0;
-                mField_0x230 = 6;
-            }
+        }
+        if (mField_0x258 >= mField_0x250) {
+            mField_0x254 = 0;
+            mField_0x230 = 6;
         }
         break;
     case 6:

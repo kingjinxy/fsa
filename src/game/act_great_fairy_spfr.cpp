@@ -103,7 +103,7 @@ void GreatFairy_8049EB8C::init() {
     }
 }
 
-// FIXME: 98.52 %, scheduling+regalloc; behaviour drift.
+// FIXME: 98.52 %, scheduling+regalloc; behaviour clean.
 // missing/extra + reloc-name: ours has 1 fewer instr (346 vs 347); the TBox2f offset adds are scheduled differently (stfs order).
 void GreatFairy_8049EB8C::update() {
     DemoActorBase_8049D140::update();

@@ -718,7 +718,7 @@ static inline void setCameraBox(const JGeometry::TBox2f& box) {
 }
 
 // differs: register choice for the camera box and the message position.
-// FIXME: 98.78 %, scheduling + reloc-name; behaviour drift.
+// FIXME: 98.78 %, scheduling + reloc-name; behaviour clean.
 void CrystalCutscene5464_804AE088::fn_80369DDC() {
     if (field_0x258 != 0) {
         field_0x258--;

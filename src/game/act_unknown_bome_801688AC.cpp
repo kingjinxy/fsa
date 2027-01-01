@@ -345,7 +345,7 @@ void UnknownBOME_804A0738::draw() {
 
 // 0x80168C38. Whether a player standing in the (grown) hit box gets caught; every other
 // player is then pushed along.
-// FIXME(shotgun): 87.06 %, missing/extra; behaviour drift.
+// FIXME(shotgun): 87.06 %, missing/extra; behaviour clean.
 bool UnknownBOME_804A0738::fn_80168C38() {
     const JGeometry::TVec3f* first = getPlayerPos_8023E724(mSpawnParam_0x90);
     s32 found = -1;

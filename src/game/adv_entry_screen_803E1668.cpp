@@ -883,7 +883,7 @@ void AdvEntryScreen_804B0B00::fn_803ED5B4() {
     gAudioMgr_8053AF80->playSystemSound_80458880(11, -1);
 }
 
-// FIXME: 96.95 %, missing/extra; behaviour drift.
+// FIXME: 96.95 %, missing/extra; behaviour clean.
 // 2 fewer instrs (594 vs 596): extsh. vs cmpwi r0, 0 on
 // field_0x254[0] > 0, and one merged i * 5 induction variable (r30) where the
 // original keeps two (r30 and r28).
@@ -1313,7 +1313,7 @@ void AdvEntryScreen_804B0B00::fn_803EAEC8() {
     field_0x8->search('Ppllbk32')->move(field_0xc0[3], field_0xd0[3] + field_0xe0[3]);
 }
 
-// FIXME: 97.63 %, missing/extra; behaviour drift.
+// FIXME: 97.63 %, missing/extra; behaviour clean.
 // 2 fewer instrs (690 vs 692): extsh. vs cmpwi r0, 0 on
 // field_0x254[0] > 0, and one merged i * 5 induction variable where the
 // original keeps two (r29 and r27).

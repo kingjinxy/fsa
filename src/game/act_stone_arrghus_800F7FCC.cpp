@@ -260,7 +260,7 @@ void StoneArrghus_8049C718::fn_800FCCCC() {
     }
 }
 
-// FIXME(shotgun): 90.02 %, missing/extra + reloc-name; behaviour drift.
+// FIXME(shotgun): 90.02 %, missing/extra + reloc-name; behaviour clean.
 // Ends the state early when the slot counter is 0 (the boss swaps to state 8).
 static inline bool trySwap(StoneArrghus_8049C718* p) {
     if (p->mSlot == 0) {
@@ -972,7 +972,7 @@ s32 pool_8053C050(f32 x, f32 y) {
     return (s32)(JMath::atanTable_.atan2_(x, y) * 10430.378f);
 }
 
-// FIXME(shotgun): 99.96 %, scheduling+regalloc; behaviour drift.
+// FIXME(shotgun): 99.96 %, scheduling+regalloc; behaviour clean.
 void StoneArrghus_8049C718::fn_800FA6B0() {
     if (mAnimState != mAnimPrev) {
         mAnimPrev = mAnimState;
@@ -1249,7 +1249,7 @@ void StoneArrghusChildPuff_8049C678::fn_800F9170() {
     }
 }
 
-// FIXME(shotgun): 88.45 %, missing/extra + reloc-name; behaviour drift.
+// FIXME(shotgun): 88.45 %, missing/extra + reloc-name; behaviour clean.
 void StoneArrghusChildPuff_8049C678::fn_800F8BAC() {
     StoneArrghus_8049C718* parent = mParent;
     if (parent->mSlotUsed[mIndex] != 0) {

@@ -127,7 +127,7 @@ static inline s32 exchangeInitialPacket_80300E1C(GbaClient_803007D0* client, u32
     return 1;
 }
 
-// FIXME(shotgun): 91.98 %, missing/extra; behaviour drift.
+// FIXME(shotgun): 91.98 %, missing/extra; behaviour clean.
 // What still differs: the original leaves the poll loop from inside the switch without the two
 // flags (nextMsg, sleepBeforeRetry): one sleep block ahead of the loop head and one failure tail
 // inside case 5, both jumped to from every case.

@@ -1494,7 +1494,7 @@ void TileMap_804AA858::fn_802FAC10(s32 layer, s32 x, s32 y, s32 flag, u8 grey, u
     }
 }
 
-// FIXME: 98.98 %, regalloc-only; behaviour drift.
+// FIXME: 98.98 %, regalloc-only; behaviour clean.
 // Register allocation, stack slots and data offsets only (try.py
 // "operands + reloc-name"): the tables and "circle.bti" sit 0x70 / 0x1D8 too
 // early in our .rodata (fn_802FCE74's tables and addFadeSprite_802F6800's five are not

@@ -283,7 +283,7 @@ void UnknownFSOB_804A5568::fn_801E8C74(s32 arg) {
 // `b` scaling the texture coordinate.
 // Not auto-inlined: fn_801E8080 calls fn_801E8B1C out of line in the original (docs/INLINING.md, pragma rule 1).
 #pragma auto_inline off
-// FIXME(shotgun): 80.12 %, scheduling+regalloc; behaviour drift.
+// FIXME(shotgun): 80.12 %, scheduling+regalloc; behaviour clean.
 void UnknownFSOB_804A5568::fn_801E8B1C(f32 a, f32 b, const JGeometry::TVec2f* center, u16 ang, u16 span) const {
     static f32 sZ = -256.0f;
     f32 h = 0.5f * (f32)(s32)(ang + span);
@@ -355,10 +355,11 @@ void UnknownFSOB_804A5568::fn_801E8080() const {
                 len += JGeometry::TUtil<f32>::sqrt(sx * sx + sy * sy);
                 drawn += 2;
                 if (drawn >= verts1 - 2) {
-                    break;
+                    goto tail; // leaves both loops
                 }
             }
         }
+    tail:
         f32 d = JGeometry::TUtil<f32>::sqrt(dx * dx + dy * dy);
         u8 segFloor = (s32)field_0x3b4;
         f32 midLen = len - d;

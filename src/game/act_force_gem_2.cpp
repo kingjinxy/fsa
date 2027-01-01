@@ -96,7 +96,7 @@ bool ForceGem2_804AB850::isBlocked_0x4C(s32 layer, const JGeometry::TVec3f* pos)
     return code != 0;
 }
 
-// FIXME: 99.75 %, scheduling+regalloc; behaviour drift.
+// FIXME: 99.75 %, scheduling+regalloc; behaviour clean.
 // Literal and jump-table labels (@NNN) and a few register picks.
 void ForceGem2_804AB850::update() {
     s32 player = 0;

@@ -189,9 +189,7 @@ void Gohma_804A307C::vfunc_0x44() {
     field_0x230 = 5;
 }
 
-// FIXME: 99.02 %, missing/extra; behaviour drift.
-// FIXME: emitter stops also store 1 at emitter+0x24 right after the status-bit store
-// (JPAEmitter.h has no field there, same as act_force_gem_wooden).
+// FIXME: 99.02 %, missing/extra; behaviour clean.
 void Gohma_804A307C::fn_801AB6A8() {
     JGeometry::TBox2f box(mBox);
     box.addPos(mPos.x, mPos.y);
@@ -273,6 +271,7 @@ void Gohma_804A307C::fn_801AB6A8() {
             for (s32 i = 0; i < 2; i++) {
                 if (mEmitters[i] != NULL) {
                     mEmitters[i]->stopCreateParticle();
+                    mEmitters[i]->mMaxFrame = 1;
                     mEmitters[i] = NULL;
                 }
             }
@@ -405,7 +404,7 @@ void Gohma_804A307C::fn_801AB6A8() {
     }
 }
 
-// FIXME: 91.51 %, missing/extra + reloc-name; behaviour drift.
+// FIXME: 91.51 %, missing/extra + reloc-name; behaviour clean.
 // (missing/extra + reloc-name). Scheduling, ours has 2 fewer instructions: the 0.0f that zeroes
 // mVel_0x3c is loaded earlier in the original (before the case-8/9 speed and timer arithmetic), the `li` argument
 // setup of the findTargetPlayer_801EEC98 call and `li r30, 1` are ordered differently, and in case 11 the original stores
@@ -452,10 +451,10 @@ void Gohma_804A307C::fn_801AAF44() {
     mBox.f.x = 26.0f;
     mBox.f.y = 14.0f;
 
-    mMapBox_0x80.i.x = -12.0f;
-    mMapBox_0x80.i.y = 12.0f;
+    mMapBox_0x80.i.x = -26.0f;
+    mMapBox_0x80.i.y = -12.0f;
     mMapBox_0x80.f.x = 26.0f;
-    mMapBox_0x80.f.y = 14.0f;
+    mMapBox_0x80.f.y = 12.0f;
 
     mBox2.i.x = -16.0f;
     mBox2.i.y = -14.0f;

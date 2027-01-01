@@ -136,11 +136,10 @@ void HammerBulge_804A88E8::update() {
                                             5.0f + 2.0f * gGameRoot_8053AAF8->mRandom.get_ufloat_1()
                                         );
                                     }
+                                    spawnEmitter_8013CC50(mLayer_0x4, &mPos, 0x291, 0, 0, NULL, NULL, true, 0.4f);
+                                    spawnEmitter_8013CC50(mLayer_0x4, &mPos, 0x5c, 0, 0, NULL, NULL, true, 0.5f);
                                 }
                             }
-
-                            spawnEmitter_8013CC50(mLayer_0x4, &mPos, 0x291, 0, 0, NULL, NULL, true, 0.4f);
-                            spawnEmitter_8013CC50(mLayer_0x4, &mPos, 0x5c, 0, 0, NULL, NULL, true, 0.5f);
 
                             if (getGameView_802D6A9C()->mStage_0x4 == 2 && getGameView_802D6A9C()->mLevel_0x8 == 1) {
                                 pos.x += 16.0f;

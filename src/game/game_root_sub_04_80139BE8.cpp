@@ -28,7 +28,7 @@ void fn_8013A884(const JUtility::TColor* color) {
 #pragma auto_inline reset
 
 // Other stages clear the staff-roll pointers (the destructor tests them).
-// FIXME: 99.81 %, reloc-name; behaviour drift.
+// FIXME: 99.81 %, reloc-name; behaviour clean.
 // names only: the report's statics and pool constants.
 // 0x8013A538
 GameRootSub04_801F856C::GameRootSub04_801F856C(JKRHeap* heap) {

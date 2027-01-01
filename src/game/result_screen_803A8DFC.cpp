@@ -2646,7 +2646,7 @@ for (s32 i = 0; i < mPlayerCount_0x454; i++) {
 }
 
 // State 21: the original sets `done` to 0 and copies it into i (li; mr); also .sdata2 / jump table / ids names.
-// FIXME: 98.92 %, different; behaviour drift.
+// FIXME: 98.92 %, different; behaviour clean.
 void ResultScreen_804AF9A0::fn_803AA8F8() {
     switch (mState_0x4c1) {
     case 0:
@@ -3054,7 +3054,7 @@ void ResultScreen_804AF9A0::fn_803A9AB8() {
     }
 }
 
-// FIXME: 98.65 %, missing/extra; behaviour drift.
+// FIXME: 98.65 %, missing/extra; behaviour clean.
 // The original unrolls the field_0x1b8 loop of mode 6 in two halves (the
 // second through a base register this + 8, one addi more); ours unrolls it flat. Also
 // .sdata2 / jump table names (literal pool not yet in the original order).

@@ -171,7 +171,7 @@ inline bool CrystalCutscene_8049D83C::isSkipPressed() {
 }
 
 // 0x80114C98.
-// FIXME(shotgun): 99.53 %, regalloc-only; behaviour drift.
+// FIXME(shotgun): 99.53 %, regalloc-only; behaviour clean.
 void CrystalCutscene_8049D83C::update() {
     DemoActorBase_8049D140::update();
     updateCameraFocus();
@@ -347,7 +347,7 @@ void CrystalCutscene_8049D83C::vfunc_0x54() {
 // 0x80113EC4.
 // Still differs: `this` and the .rodata base take each other's register (r31 / r29), the loop
 // counters rotate with them, and case 6 zeroes field_0x233 from the loop counter's register.
-// FIXME(shotgun): 98.07 %, scheduling+regalloc; behaviour drift.
+// FIXME(shotgun): 98.07 %, scheduling+regalloc; behaviour clean.
 void CrystalCutscene_8049D83C::vfunc_0x60(s32 arg) {
     switch (arg) {
     case 2:

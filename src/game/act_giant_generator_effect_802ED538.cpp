@@ -265,10 +265,10 @@ void GiantGeneratorEffect_804AA350::update() {
             stopEmitter(mEmitter23c);
             if (gGameRoot_8053AAF8->field_0x7e == 1) {
                 gAudioMgr_8053AF80->setMusicSlow_8045815C(true);
-                field_0x279 = 1;
-            } else {
-                startSound_801F0E34(0x5005B, 0);
             }
+            field_0x279 = 1;
+        } else {
+            startSound_801F0E34(0x5005B, 0);
         }
         break;
     case 8:

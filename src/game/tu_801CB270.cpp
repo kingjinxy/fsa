@@ -139,7 +139,7 @@ static inline void stepToward(f32* cur, f32 target, f32 factor) {
 
 // Moves *cur toward *target by `factor` of the way, the step clamped between minStep and
 // maxStep; true while it has not reached the target.
-// FIXME: 90.51 %, missing/extra; behaviour drift.
+// FIXME: 90.51 %, missing/extra; behaviour clean.
 bool fn_801CD754(JGeometry::TVec2f* cur, const JGeometry::TVec2f* target, f32 factor, f32 minStep, f32 maxStep) {
     if (factor > 1.0f) {
         factor = 1.0f;

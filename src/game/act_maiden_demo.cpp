@@ -87,7 +87,7 @@ void MaidenCutscene_8049D740::vfunc_0x10() {
     }
 }
 
-// FIXME: 97.94 %, scheduling+regalloc; behaviour drift.
+// FIXME: 97.94 %, scheduling+regalloc; behaviour clean.
 void MaidenCutscene_8049D740::update() {
     DemoActorBase_8049D140::update();
     JGeometry::TBox2f box = mBox;

@@ -18,7 +18,7 @@ static inline bool contains(const JGeometry::TBox2f& box, const JGeometry::TVec3
 }
 
 // Adds `box` on `layer` for `serial`, with the same checks as fn_8020D7D0.
-// FIXME: 89.31 %, missing/extra; behaviour drift.
+// FIXME: 89.31 %, missing/extra; behaviour clean.
 // The original keeps only box->i.x from the size test and
 // loads i.y, f.x and f.y again for the copy; ours keeps all four in registers.
 void CollisionBoxList_8020D60C::fn_8020D8C0(const JGeometry::TBox2f* box, s32 layer, s32 serial) {

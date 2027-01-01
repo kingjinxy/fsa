@@ -109,7 +109,7 @@ void MessageWindow_804AF490::fn_803913E0() {
     }
 }
 
-// FIXME(shotgun): 96.51 %, missing/extra; behaviour drift.
+// FIXME(shotgun): 96.51 %, missing/extra; behaviour clean.
 // (the two position copies and their stack slots)
 inline void cls_804AF5A0::setMessage_inl_80390EBC(u32 msg, JGeometry::TVec3f boxPos,
                                                   JGeometry::TVec3f speakerPos) {

@@ -137,7 +137,7 @@ ShootingGallery_804A2B18::~ShootingGallery_804A2B18() {
     }
 }
 
-// FIXME: 97.96 %, missing/extra + reloc-name; behaviour drift.
+// FIXME: 97.96 %, missing/extra + reloc-name; behaviour clean.
 // The original reloads mPos.z for savedPos.z at the top (ours reuses the load made for pos), and in
 // case 3 it copies the zeroed loop counter into the flag/count register (mr) where ours loads 0 twice;
 // stack slots of the by-value position temporaries and the loop registers differ.
@@ -489,7 +489,9 @@ void ShootingGallery_804A2B18::fn_8019EE74() {
         field_0xb0 = 3;
         if (mTimers[2] == 1) {
             mAlive = false;
-        } else if (mTimers[2] == 0) {
+            break;
+        }
+        if (mTimers[2] == 0) {
             if (fn_801A6108(mSerial, &box, &p)) {
                 field_0xb0 = 7;
                 field_0x248 = fn_8023AE34(&box, mLayer_0x4, &p);
@@ -512,11 +514,7 @@ void ShootingGallery_804A2B18::fn_8019EE74() {
                 return;
             }
         }
-        break;
-    }
-
-    if (field_0x268 == 1) {
-        if (mTimers[1] != 0) {
+        if (field_0x268 == 1 && mTimers[1] != 0) {
             if (mTimers[1] == 1) {
                 if (gGameRoot_8053AAF8->mRandom.get_ufloat_1() < 0.8f) {
                     mDir_0x98 ^= 1;
@@ -526,17 +524,14 @@ void ShootingGallery_804A2B18::fn_8019EE74() {
                     }
                 }
             }
-        }
-    } else {
-        if (mDir_0x98 == 0) {
+        } else if (mDir_0x98 == 0) {
             if (mPos.x > 360.0f) {
                 mAlive = false;
             }
-        } else {
-            if (mPos.x < 150.0f) {
-                mAlive = false;
-            }
+        } else if (mPos.x < 150.0f) {
+            mAlive = false;
         }
+        break;
     }
 
     if (mTimers[0] == 0) {

@@ -346,7 +346,7 @@ void CollectScreen_804B1D58::fn_804522C8() {
 // Steps the screen's states (field_0xfa): slides the tabs and data panes in and out, moves the
 // cursor between the three tabs, runs the yes/no window, plays the two row-clear sequences;
 // then blinks 'Pswbli' / 'Pcul01', runs the animations and keeps the emitters on their panes.
-// FIXME: 98.85 %, missing/extra; behaviour drift.
+// FIXME: 98.85 %, missing/extra; behaviour clean.
 s32 CollectScreen_804B1D58::fn_8044F680() {
     field_0x184 = 9;
     s16 start = lbl_8050DB0C.field_0x4c[(0x238 - 0x4C) / 2];

@@ -577,7 +577,7 @@ void BgRewrite_804A7C98::fn_802A1050(const JGeometry::TVec3f* pos) {
 }
 
 // Regalloc: the original keeps tile and layer + layerOffset extended in one register each.
-// FIXME: 90.64 %, missing/extra; behaviour drift.
+// FIXME: 90.64 %, missing/extra; behaviour clean.
 bool BgRewrite_804A7C98::fn_802A0800(s32 player, s32 layer) {
     s32 leader = player;
     if (hasPlayerLeader_8022F514(player)) {
@@ -768,7 +768,7 @@ static inline void readTileAt(BgRewrite_804A7C98* self, const JGeometry::TVec3f*
     self->field_0x24 = gGameRoot2_8053AB10->field_0x20->getTile_802F9908(layer, self->field_0x20);
 }
 
-// FIXME(shotgun): 99.05 %, regalloc-only; behaviour drift.
+// FIXME(shotgun): 99.05 %, regalloc-only; behaviour clean.
 // layer/kind, slot and loop registers differ
 s32 BgRewrite_804A7C98::fn_802A02A8(const JGeometry::TVec3f* pos, s32 player, s32 layer) {
     ActorBase_804A5770* actor;
@@ -1396,7 +1396,7 @@ void BgRewrite_804A7C98::writeFourTiles_8029DD50(s32 layer, s32 cell, s32 vertic
     }
 }
 
-// FIXME(shotgun): 92.26 %, missing/extra; behaviour drift.
+// FIXME(shotgun): 92.26 %, missing/extra; behaviour clean.
 // (register copies of layer / cell)
 void BgRewrite_804A7C98::writeTileRun_8029DB2C(s32 layer, s32 cell, s32 vertical, u16 a, u16 b, u16 c, u16 d, u16 e, u16 f) {
     if (vertical == 0) {

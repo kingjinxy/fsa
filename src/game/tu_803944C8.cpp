@@ -1785,28 +1785,30 @@ void cls_804AF72C::do_character(int c) {
             if (field_0x2d6 != 0) {
                 s32 index = field_0x2cc;
                 cls_804AF5A0* window = field_0x2d8;
-                if (!field_0x38.isMasked(index) && !(window->field_0x16c != 0 && field_0x38.isMasked(index))) {
-                    f32 base;
-                    f32 pos;
-                    if (!(window->field_0x3b8->field_0x28 & 0x40)) {
-                        base = window->field_0xe8;
-                        pos = field_0x38.field_0x4c[index];
-                    } else {
-                        base = window->field_0xf0;
-                        pos = (field_0x38.field_0xf4[index] - 3.0f) + field_0x38.field_0x4c[index];
+                if (!field_0x38.isMasked(index)) {
+                    if (!(window->field_0x16c != 0 && field_0x38.isMasked(index))) {
+                        f32 base;
+                        f32 pos;
+                        if (!(window->field_0x3b8->field_0x28 & 0x40)) {
+                            base = window->field_0xe8;
+                            pos = field_0x38.field_0x4c[index];
+                        } else {
+                            base = window->field_0xf0;
+                            pos = (field_0x38.field_0xf4[index] - 3.0f) + field_0x38.field_0x4c[index];
+                        }
+                        s32 offset = (s32)((base - pos) * 0.5f + 0.5f);
+                        if (offset > 0) {
+                            snprintf(lbl_8050E518, 15, "\033CR[%d]", offset);
+                            strcat(field_0x2c0, lbl_8050E518);
+                            strcat(field_0x2c4, lbl_8050E518);
+                            field_0x2d0 += strlen(lbl_8050E518);
+                        }
                     }
-                    s32 offset = (s32)((base - pos) * 0.5f + 0.5f);
-                    if (offset > 0) {
-                        snprintf(lbl_8050E518, 15, "\033CR[%d]", offset);
-                        strcat(field_0x2c0, lbl_8050E518);
-                        strcat(field_0x2c4, lbl_8050E518);
-                        field_0x2d0 += strlen(lbl_8050E518);
-                    }
+                    field_0x2d6 = 0;
                 }
-                field_0x2d6 = 0;
-            }
-            if (c == '\n') {
-                return;
+                if (c == '\n') {
+                    return;
+                }
             }
             s8 high = (c >> 8) & 0xFF;
             s32 length = 0;
@@ -2817,8 +2819,8 @@ void cls_804AF72C::fn_8039ACD0(s16 mode) {
                         field_0x2d0 += strlen(lbl_8050E538);
                     }
                 }
-                field_0x2d6 = 0;
             }
+            field_0x2d6 = 0;
         }
         if (minutes > 0) {
             if (minutes > 99) {
@@ -3276,7 +3278,7 @@ void cls_804AF6E4::fn_80398A34(s32 number) {
     addCharWidth(ratio, number + '0');
 }
 
-// FIXME: 98.66 %, scheduling; behaviour drift.
+// FIXME: 98.66 %, scheduling; behaviour clean.
 // Scheduling only: the original increments and compares the
 // loop index right after getWidthEntry, ours at the end of the body.
 void cls_804AF6E4::fn_80398700(u8 noun, s32 count) {

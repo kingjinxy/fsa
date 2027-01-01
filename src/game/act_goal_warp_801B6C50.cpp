@@ -91,7 +91,7 @@ GoalWarp_804A39DC::~GoalWarp_804A39DC() {
 }
 
 // 0x801B6C54.
-// FIXME(shotgun): 99.86 %, scheduling+regalloc; behaviour drift.
+// FIXME(shotgun): 99.86 %, scheduling+regalloc; behaviour clean.
 void GoalWarp_804A39DC::update() {
     if (field_0x24c == 0 && field_0x230 != 0) {
         fn_80128C58((s32)field_0x260);

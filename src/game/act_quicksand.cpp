@@ -299,7 +299,7 @@ void Quicksand_804A6270::fn_80211C94() {
 
 #pragma auto_inline reset
 
-// FIXME: 99.30 %, regalloc-only; behaviour drift.
+// FIXME: 99.30 %, regalloc-only; behaviour clean.
 // FIXME: regalloc-only (r29/r30 swapped in inlined releaseView).
 void Quicksand_804A6270::updateState_0x90(u8 mapHit) {
     fn_80211EB0();

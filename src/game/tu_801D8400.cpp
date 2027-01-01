@@ -406,7 +406,7 @@ bool Frostare_804A4C58::fn_801D95F4() {
 }
 
 // Unrolled middle-column fill in states 9/14/18 emits stw instead of stwx for odd slots, plus regalloc and .sdata2 double alignment.
-// FIXME: 99.80 %, regalloc-only; behaviour drift.
+// FIXME: 99.80 %, regalloc-only; behaviour clean.
 void Frostare_804A4C58::updateState_0x90(u8 mapHit) {
     switch (mState) {
     case 0:

@@ -33,7 +33,7 @@ GreatFairy_804AF338::~GreatFairy_804AF338() {
     }
 }
 
-// FIXME(shotgun): 98.63 %, scheduling+regalloc; behaviour drift.
+// FIXME(shotgun): 98.63 %, scheduling+regalloc; behaviour clean.
 void GreatFairy_804AF338::init() {
     mBox.i.x = -8.0f;
     mBox.i.y = -8.0f;

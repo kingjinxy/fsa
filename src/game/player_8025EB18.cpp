@@ -1049,7 +1049,7 @@ void Player_804A6F38::fn_80261468() {
     }
 }
 
-// FIXME: 97.18 %, scheduling+regalloc; behaviour drift.
+// FIXME: 97.18 %, scheduling+regalloc; behaviour clean.
 // scheduling+regalloc: the facing-table vector loads (as in fn_8026022C) and
 // the side probes' argument loads (player / layer before the x / y stores in the original).
 // Pick up what lies on the tile in front (16 along the facing): a wall tile the

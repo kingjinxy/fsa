@@ -98,7 +98,7 @@ static JGeometry::TBox2f lbl_8050AE38[5][2] = {
 };
 
 // 0x803513C0.
-// FIXME(shotgun): 99.91 %, scheduling+regalloc; behaviour drift.
+// FIXME(shotgun): 99.91 %, scheduling+regalloc; behaviour clean.
 void OBJLift_804ACA00::init() {
     field_0x258 = (mSpawnParam_0x90 & 0xF) + ((mSpawnParam_0x90 >> 12) & 0xF0);
     field_0x260 = (mSpawnParam_0x90 >> 4) & 0xF;
@@ -373,7 +373,7 @@ bool OBJLift_804ACA00::fn_80351020(s32 player) {
 #pragma auto_inline reset
 
 // FIXME: 99.16 %, scheduling+regalloc; behaviour clean.
-// FIXME(shotgun): missing/extra; behaviour drift (register allocation, push magnitude not vectorized to ps).
+// FIXME(shotgun): missing/extra; behaviour clean (register allocation, push magnitude not vectorized to ps).
 s32 OBJLift_804ACA00::fn_80350974() {
     field_0x283[0] = 0;
     field_0x283[1] = 0;

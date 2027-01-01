@@ -69,7 +69,7 @@ void ShadowLinkGenerator_804A4310::init() {
     getShadowLinkFight_801C0D70()->field_0x50 = mSerial;
 }
 
-// FIXME(shotgun): 98.70 %, different; behaviour drift.
+// FIXME(shotgun): 98.70 %, different; behaviour clean.
 void ShadowLinkGenerator_804A4310::update() {
     s32 i;
     mPieces.fn_8021C2B4();

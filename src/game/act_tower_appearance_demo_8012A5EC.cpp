@@ -295,7 +295,7 @@ inline void TowerAppearanceDemo_8049E770::spawnEmitters() {
     }
 }
 
-// FIXME(shotgun): 98.89 %, operands; behaviour drift.
+// FIXME(shotgun): 98.89 %, operands; behaviour clean.
 void TowerAppearanceDemo_8049E770::fn_8012B218() {
     static JGeometry::TVec3f lbl_804BD7C0[4] = {
         JGeometry::TVec3f(-113.0f, 382.0f, 50.0f),

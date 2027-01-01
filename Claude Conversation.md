@@ -4206,3 +4206,34 @@ I think we can safely say that quitting and starting again is fixed, as well as 
 - tool `Bash`: close both items in the notes, check what would be committed, commit and push to the fork's wii-port
 
 Committed and pushed.
+
+## User
+How big of an update would it be to have the DSes render at 256x192 instead of the GBA resolution?
+
+## Claude
+- tool `Bash`: read the GBA view's code, look at room layouts, note the findings
+
+Medium to large, for a gain only in bigger rooms. Nothing built.
+
+## User
+Let's move to the five functions
+
+## Claude
+- tool `Bash`: compare each with the original's instructions, read the source where they differ, write the result down
+
+No bugs: the drops were my scan reading the wrong notes. Nothing changed. 143 other functions carry a "behaviour drift" note.
+
+## User
+Let's go through those 143
+
+## Claude
+- tool `Bash`: write a path-by-path checker and a data comparison, read what they can't prove, fix the source, rebuild and recheck
+- tool `Read`: read the longer listings
+
+23 real differences found and fixed, only 4 of them in functions marked "drift". Wii build as release 8.
+
+## User
+Commit and push these changes, and then we'll continue with the rest of the widescreen fixes
+
+## Claude
+- tool `Bash`: commit and push to the fork's wii-port branch

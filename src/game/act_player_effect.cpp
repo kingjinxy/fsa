@@ -31,7 +31,7 @@ static const f32 lbl_8046AD70[16][2] = {
 
 // 0x8022A83C.
 // r4/r5 swapped in inlined mRandom.get_ufloat_1().
-// FIXME: 99.77 %, regalloc-only; behaviour drift.
+// FIXME: 99.77 %, regalloc-only; behaviour clean.
 void PlayerEffect_804A6E20::init() {
     if (getKind() != 5) {
         if (getKind() == 1) {

@@ -400,9 +400,9 @@ void Warp_804A6DC8::update() {
         if (((actor->mSpawnParam_0x90 >> 6) & 3) == 1) {
             return;
         }
-        if (actor->field_0xc4) {
-            return;
-        }
+    }
+    if (actor->field_0xc4) {
+        return;
     }
     actor->fn_801F349C(warpLayer(mSpawnParam_0x90), &field_0x238);
 }

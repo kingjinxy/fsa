@@ -448,7 +448,7 @@ void HudMgr_804B1920::fn_8043EDE8(s32 arg) {
     field_0xe4 = 30;
 }
 
-// FIXME(shotgun): 99.99 %, reloc-name; behaviour drift.
+// FIXME(shotgun): 99.99 %, reloc-name; behaviour clean.
 void HudMgr_804B1920::fn_8043E80C(u32 digit, u8 alpha, u32 top, u32 bottom, f32 x, f32 y, f32 scale) {
     f32 px;
     f32 py;
@@ -774,7 +774,7 @@ void HudMgr_804B1920::fn_8043D834() {
 
 // Original tests the bool of field_0xde & bit against zero (srwi.; ours: srwi + cmplwi 1),
 // and compares the message type byte signed (cmpwi 0x2A; ours: cmplwi).
-// FIXME: 98.18 %, missing/extra; behaviour drift.
+// FIXME: 98.18 %, missing/extra; behaviour clean.
 bool HudMgr_804B1920::requestMessage_8043D67C(s32 id, u32 arg1, u32 arg2) {
     if (field_0x10a != 0) {
         return false;
@@ -1041,7 +1041,7 @@ bool HudMgr_804B1920::fn_8043CB24(s32 value, u8 arg2, u8 arg3, u8 digits, bool f
     return false;
 }
 
-// FIXME: 99.89 %, reloc-name; behaviour drift.
+// FIXME: 99.89 %, reloc-name; behaviour clean.
 void HudMgr_804B1920::fn_8043BB84() {
     static JUtility::TColor lbl_8052C5D8[6] = {
         JUtility::TColor(0xFF, 0xD2, 0x00, 0xFF),

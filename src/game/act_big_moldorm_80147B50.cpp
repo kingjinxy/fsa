@@ -424,7 +424,7 @@ static inline BigMoldorm_8049F6C8* findDigdogger(s32 serial) {
     return static_cast<BigMoldorm_8049F6C8*>(getActorManager_801F856C()->findActorBySerial_801F666C(serial));
 }
 
-// FIXME(shotgun): 99.02 %, missing/extra; behaviour drift.
+// FIXME(shotgun): 99.02 %, missing/extra; behaviour clean.
 void BigMoldorm_8049F6C8::update() {
     // The copy of the velocity is never read, as in the original (0x8014827C).
     JGeometry::TVec3f pos;

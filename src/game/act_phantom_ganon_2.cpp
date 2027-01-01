@@ -1386,7 +1386,7 @@ void PhantomGanon2_804A1A98::update() {
     }
 }
 
-// FIXME: 98.79 %, scheduling+regalloc; behaviour drift.
+// FIXME: 98.79 %, scheduling+regalloc; behaviour clean.
 void PhantomGanon2_804A1A98::draw() {
     SpriteParams_801F5AE0 params;
     Mtx mtx;

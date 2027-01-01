@@ -18,7 +18,7 @@ static const s32 lbl_8046F280_0[17] = {
 };
 
 static const s32 lbl_8046F280_44[17] = {
-    0, 0, 1, 1, 1, 1, 0, 1, 3, 3, 0, 0, 0, 0, 3, 3, 0,
+    0, 0, 0, 1, 1, 1, 1, 0, 1, 3, 3, 0, 0, 0, 0, 3, 3,
 };
 
 static const s16 lbl_8046F280_88[18] = {
@@ -141,7 +141,7 @@ static inline bool contains(const JGeometry::TBox2f& b, const JGeometry::TVec3f&
 }
 
 // Still differs: cases 0 and 7 lay their shared block out first and branch back to it.
-// FIXME: 94.62 %, missing/extra + reloc-name; behaviour drift.
+// FIXME: 94.62 %, missing/extra + reloc-name; behaviour clean.
 void UnknownENDM_804AA0FC::update() {
     field_0x234++;
     switch (field_0x23c) {
@@ -493,9 +493,9 @@ bool UnknownENDM_804AA0FC::fn_802E9884(JGeometry::TVec3f pos) {
             break;
         }
         }
-    }
-    if (field_0x297 == 0) {
-        getGameView_802D6A9C()->fn_802D9CB0();
+        if (field_0x297 == 0) {
+            getGameView_802D6A9C()->fn_802D9CB0();
+        }
     }
     return false;
 }

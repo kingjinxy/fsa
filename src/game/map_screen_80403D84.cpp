@@ -299,7 +299,7 @@ void fn_8041499C(JUtility::TColor* dst, const JUtility::TColor* src) {
     *dst = *src;
 }
 
-// FIXME(shotgun): 98.74 %, missing/extra + reloc-name; behaviour drift.
+// FIXME(shotgun): 98.74 %, missing/extra + reloc-name; behaviour clean.
 MapScreen_804B1288::MapScreen_804B1288() {
     lbl_8053ADF8 = this;
     lbl_80529DEC.field_0x23e[1] = 0;

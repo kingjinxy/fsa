@@ -19,7 +19,7 @@
 static const f32 lbl_8046D560[8] = {0.5f, 0.0f, -0.5f, 0.0f, 0.0f, 0.5f, 0.0f, -0.5f};
 
 // 0x802C52DC.
-// FIXME(shotgun): 98.69 %, missing/extra; behaviour drift.
+// FIXME(shotgun): 98.69 %, missing/extra; behaviour clean.
 void SmallKey_804A8CD8::init() {
     field_0x280 = mSpawnParam_0x90 & 0x1F;
     field_0x27c = (mSpawnParam_0x90 >> 7) & 0xF;
@@ -430,7 +430,7 @@ void SmallKey_804A8CD8::update() {
     }
 }
 
-// FIXME(shotgun): 98.86 %, missing/extra; behaviour drift.
+// FIXME(shotgun): 98.86 %, missing/extra; behaviour clean.
 // The key on the floor: kind 6 slides with friction; a player touching it picks it up
 // (kinds 3-5 spawn a 'TKRA' instead), players walking into it push it (field_0x2ae the
 // direction), pits and water drop it; keeps its place registered with the view.

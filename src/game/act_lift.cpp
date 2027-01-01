@@ -60,7 +60,7 @@ void Lift_804A6F6C::init() {
     }
 }
 
-// FIXME(shotgun): 84.92 %, missing/extra; behaviour drift.
+// FIXME(shotgun): 84.92 %, missing/extra; behaviour clean.
 // the player-position vector arithmetic, the atan2 argument order and the tile-index math are scheduled differently
 bool Lift_804A6F6C::fn_802565BC(s32 index) {
     if (mLayer_0x4 != getPlayerLayer_8023DE58(index)) {

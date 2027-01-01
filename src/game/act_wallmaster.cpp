@@ -6,11 +6,11 @@
 #include "game/ViewLayer.h"
 #include "game/act/act_wallmaster.h"
 
-static const s16 lbl_8053EBF0[] = { 0, 10, -1 };
-static const s16 lbl_8053EBF8[] = { 1, 10, -1 };
-static const s16 lbl_80469398[] = { 0, 15, 1, 15, -1 };
-static const s16 lbl_804693A4[] = { 0, 3, 1, 7, 0, 5, 1, 20, -1 };
-static const s16 lbl_804693B8[] = { 0, 30, 1, 30, -1 };
+static const s16 lbl_8053EBF0[] = { 0, 10, -1, -1 };
+static const s16 lbl_8053EBF8[] = { 1, 10, -1, -1 };
+static const s16 lbl_80469398[] = { 0, 15, 1, 15, -1, -1 };
+static const s16 lbl_804693A4[] = { 0, 3, 1, 7, 0, 5, 1, 20, -1, -1 };
+static const s16 lbl_804693B8[] = { 0, 30, 1, 30, -1, -1 };
 
 static const s16* lbl_804A3E30[5] = {
     lbl_8053EBF0,
@@ -363,7 +363,7 @@ void Wallmaster_804A3E44::fn_801BC244() {
     }
 }
 
-// FIXME: 99.77 %, missing/extra; behaviour drift.
+// FIXME: 99.77 %, missing/extra; behaviour clean.
 // (missing/extra: 2 extra instrs, 528 vs 526; reloc-name)
 void Wallmaster_804A3E44::updateState_0x90(u8 mapHit) {
     fn_801BC244();

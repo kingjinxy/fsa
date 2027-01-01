@@ -147,7 +147,7 @@ bool KaeporaGaebora_804A6550::fn_80219E04() const {
     return ret;
 }
 
-// FIXME: 99.97 %, scheduling; behaviour drift.
+// FIXME: 99.97 %, scheduling; behaviour clean.
 // FIXME: jumptable reloc-name and one branch target (0xe88 vs 0xee8).
 void KaeporaGaebora_804A6550::setState_80219AFC(s32 state) {
     // The state tests (states 5 and 11) are written out as in the original's inlined helper; a shared helper drops to 91.68 %.
@@ -280,7 +280,7 @@ void KaeporaGaebora_804A6550::setState_80219AFC(s32 state) {
 // x, y offsets by facing
 static const f32 lbl_8046A640[4][2] = {{15.999f, 0.0f}, {-15.999f, 0.0f}, {0.0f, 15.999f}, {0.0f, -15.999f}};
 
-// FIXME(shotgun): 98.91 %, missing/extra; behaviour drift.
+// FIXME(shotgun): 98.91 %, missing/extra; behaviour clean.
 void KaeporaGaebora_804A6550::updateState_0x90(u8 mapHit) {
     JGeometry::TBox2f box;
     if (mState == 3) {

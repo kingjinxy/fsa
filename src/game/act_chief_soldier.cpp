@@ -338,7 +338,7 @@ void ChiefSoldier_804A0B90::init() {
     }
 }
 
-// FIXME(shotgun): 86.70 %, missing/extra; behaviour drift.
+// FIXME(shotgun): 86.70 %, missing/extra; behaviour clean.
 void ChiefSoldier_804A0B90::fn_801746DC() {
     if (field_0x29c != field_0x2a0) {
         field_0x2a0 = field_0x29c;
@@ -732,15 +732,15 @@ void ChiefSoldier_804A0B90::update() {
                     return;
                 }
             }
-            addCalc2_801F71A4(&mVel_0x3c.x, field_0x2a8, 0.3f, 1.0f);
-            addCalc2_801F71A4(&mVel_0x3c.y, field_0x2ac, 0.3f, 1.0f);
-            mPos += mVel_0x3c;
-            findTargetPlayer_801EEC98(mSerial, &angle, &dir, &dist, NULL, 0, 0);
-            if (field_0x29c != 2 || field_0x264 < 4) {
-                damagePlayersInBox_801F2B7C(-100, -1, 1);
-            } else if (getType() == 6) {
-                damagePlayersInBox_801F2B7C(4, -1, 3);
-            }
+        }
+        addCalc2_801F71A4(&mVel_0x3c.x, field_0x2a8, 0.3f, 1.0f);
+        addCalc2_801F71A4(&mVel_0x3c.y, field_0x2ac, 0.3f, 1.0f);
+        mPos += mVel_0x3c;
+        findTargetPlayer_801EEC98(mSerial, &angle, &dir, &dist, NULL, 0, 0);
+        if (field_0x29c != 2 || field_0x264 < 4) {
+            damagePlayersInBox_801F2B7C(-100, -1, 1);
+        } else if (getType() == 6) {
+            damagePlayersInBox_801F2B7C(4, -1, 3);
         }
     }
     u8 hit = sweepMapBox_801F2618(NULL, false);

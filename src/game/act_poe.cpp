@@ -22,7 +22,7 @@ static s32 lbl_8049F2B8[16] = {0, 1, 2, 3, 4, 5, 2, 3, 6, 7, 8, 9, 10, 11, 8, 9}
 // Frames each sprite frame of lbl_8049F2B8 is held for, by field_0x238[8].
 static s32 lbl_8049F2F8[8] = {6, 6, 3, 3, 6, 6, 3, 3};
 
-// FIXME: 99.20 %, regalloc-only; behaviour drift.
+// FIXME: 99.20 %, regalloc-only; behaviour clean.
 // Regalloc only in the three random draws (the manager and
 // LCG-constant registers swap) and the tail's row index (r3 in the original);
 // the literals and the jump table are @NNN vs lbl_/jumptable_ names (data

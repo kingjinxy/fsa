@@ -81,7 +81,7 @@ void updateRise(Cannon_8049CCF0* self);
 
 void pool_8053C2F4(Cannon_8049CCF0* self);
 
-// FIXME: 99.95 %, operands; behaviour drift.
+// FIXME: 99.95 %, operands; behaviour clean.
 void Cannon_8049CCF0::update() {
     if (getScreenFlagBit_0x3C()) {
         if (field_0x274 == 0 || field_0x274 == 1) {

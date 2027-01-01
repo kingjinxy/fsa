@@ -185,7 +185,7 @@ void Vulture_804A4230::setState_801C0438(s32 state) {
     mState = state;
 }
 
-// FIXME: 97.68 %, scheduling+regalloc; behaviour drift.
+// FIXME: 97.68 %, scheduling+regalloc; behaviour clean.
 // Same instructions; registers (r29/r30) and the order of a few loads/stores differ.
 void Vulture_804A4230::updateState_0x90(u8 mapHit) {
     switch (mState) {

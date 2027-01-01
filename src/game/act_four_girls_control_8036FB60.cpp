@@ -217,7 +217,7 @@ void FourGirlsControl_804AE4B0::fn_803721F4() {
 #pragma auto_inline reset
 
 // Starts the next lane pattern `arg` (0-3): the four sprites slide in from their start offsets.
-// FIXME(shotgun): 97.29 %, missing/extra; behaviour drift.
+// FIXME(shotgun): 97.29 %, missing/extra; behaviour clean.
 void FourGirlsControl_804AE4B0::fn_80371D50(s32 arg) {
     mTimer = 0x80;
     field_0x398 = 0;

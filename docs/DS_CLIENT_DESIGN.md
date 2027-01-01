@@ -216,3 +216,15 @@ Low priority: "PLEASE WAIT" and a progress bar on the GBA screen while a GBA tha
 - DSi and 3DS behavior in DS mode.
 - Slot conflicts (see `WII_PORT_PLAN.md`).
 - Spec gaps the client needs: `FUN_02028630` (player marks), `FUN_02028B44` (player sprites), `FUN_0202724C`, `bg_a_spl`, the palette address low bit, remaining sound parameters.
+
+## A 256x192 picture instead of 240x160 (looked at 2027-01-01, not built)
+
+- The view is the Wii's: `cls_804AA8D8` (`src/game/tu_8030AE84.cpp`) holds 0xF0 x 0xA0 around the player and keeps it inside the
+  room. The same numbers say what counts as on screen for a player in a house (`fn_8030B110`, `fn_8030B084`, `fn_8030AF10`), so the picture would need a
+  size of its own and the game keep 240x160.
+- Sprites: the Wii already sends those a little outside the view (x to 0x140, y to 0xD0), enough for 256x192.
+- Small rooms look made for the GBA's width: in the layouts looked at they are 15 tiles of 16 pixels, next to another room in the same 512x512 map. A
+  wider view shows the neighbour or the void, so those rooms would keep a border.
+- The GBA program's own parts are laid out for 240x160: text, counter, line effects, and probably how much of the map it draws.
+  Each would need a patch to the program in memory.
+- Stretching: the DS can't scale these backgrounds directly. It would take a second pass, and 1.07 x 1.2 isn't even.

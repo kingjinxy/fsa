@@ -39,7 +39,7 @@ static const u64 lbl_804773D0[3] = { 'P2P02', 'P3P02', 'P4P02' };
 static const u64 lbl_804773E8[4] = { 'Pp1i03', 'Pp2i03', 'Pp3i03', 'Pp4i03' };
 static const u64 lbl_80477408[4] = { 'Ndata11', 'Ndata12', 'Ndata13', 'Ndata14' };
 
-// FIXME(shotgun): 99.94 %, same-text; behaviour drift.
+// FIXME(shotgun): 99.94 %, same-text; behaviour clean.
 TotalScreen_804B03D8::TotalScreen_804B03D8() {
     lbl_80529DEC.mHeap->getTotalFreeSize();
     lbl_8053ADC0 = this;

@@ -139,7 +139,7 @@ void Switch_804A7F38::vfunc_0x10() {
 }
 
 // Registers only: the target keeps the serial of the block found in r27 where ours uses r28.
-// FIXME: 99.73 %, regalloc-only; behaviour drift.
+// FIXME: 99.73 %, regalloc-only; behaviour clean.
 void Switch_804A7F38::update() {
     JGeometry::TVec3f playerPos;
     // y is read before x only to keep the original's load order.

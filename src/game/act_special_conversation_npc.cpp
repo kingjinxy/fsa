@@ -194,8 +194,8 @@ void SpecialConversationNPC_804AAFB8::vfunc_0x10() {
                                 ActorBase_804A5770* spawned = getActorManager_801F856C()->findActorBySerial_801F666C(serial);
                                 static_cast<SpecialConversationNPC_804AAFB8*>(spawned)->field_0x258 = mSerial;
                                 actor->mAlive = false;
-                                break;
                             }
+                            break;
                         }
                     }
                 }

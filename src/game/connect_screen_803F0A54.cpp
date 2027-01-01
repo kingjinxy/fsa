@@ -1202,7 +1202,7 @@ void ConnectScreen_804B0F10::fn_803F9EA8() {
     mEntryScreen_0x8->search('Ppllbk32')->move(mEntryPpllbkX_0xbc[3], mEntryPpllbkY_0xcc[3] + field_0xdc[3]);
 }
 
-// FIXME(shotgun): 97.53 %, missing/extra; behaviour drift.
+// FIXME(shotgun): 97.53 %, missing/extra; behaviour clean.
 void ConnectScreen_804B0F10::fn_803F943C() {
     field_0x240[0]++;
     if (field_0x240[0] > 0) {

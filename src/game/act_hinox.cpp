@@ -126,7 +126,7 @@ inline s32 Hinox_8049F9B4::releasePlayer() {
     return 0;
 }
 
-// FIXME(shotgun): 99.28 %, scheduling+regalloc; behaviour drift.
+// FIXME(shotgun): 99.28 %, scheduling+regalloc; behaviour clean.
 void Hinox_8049F9B4::update() {
     JGeometry::TVec3f pos = mPos;
     s32 playerDir = 0;
@@ -212,9 +212,9 @@ void Hinox_8049F9B4::update() {
                     field_0x248 = 4;
                     field_0x234 = 8;
                 }
+                field_0x24c = 0;
+                mState = 1;
             }
-            field_0x24c = 0;
-            mState = 1;
         } else if (mState == 1) {
             if (field_0x258 == 0) {
                 field_0x258 = 1;

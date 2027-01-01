@@ -210,7 +210,7 @@ void ActorBase_804A5770::savePrevPos() {
 
 void ActorBase_804A5770::draw() {}
 
-// FIXME: 99.39 %, regalloc-only + reloc-name; behaviour drift.
+// FIXME: 99.39 %, regalloc-only + reloc-name; behaviour clean.
 // Register allocation only (r4-r11 in the switch prologue)
 // besides the data: the original's array initialisers are six separate
 // 4-byte objects (lbl_8053F728/72C 'NULL' at the very start of .sdata2,
@@ -1356,7 +1356,7 @@ u8 ActorBase_804A5770::fn_801F23BC(s32 layer, const JGeometry::TVec3f* to,
 // the far end.) When it moved and `out` is given, *out is the direction of the
 // push (with `flag`, the diagonal tiles 8-0xB at the corners of the old
 // position bend it), normalised. Returns whether it moved.
-// FIXME: 92.22 %, missing/extra + reloc-name; behaviour drift.
+// FIXME: 92.22 %, missing/extra + reloc-name; behaviour clean.
 // (try.py; 6 instructions fewer than the target's 804). Structurally complete; two differences: MWCC keeps the
 // .rodata base in r31 for the four counter initialisers (the target
 // addresses each with its own lis/addi, lbl_80469F78-lbl_80469F9C; one more
@@ -1767,7 +1767,7 @@ static inline void drawSob(s32 layer, const JGeometry::TVec3f* pos, const char* 
     }
 }
 
-// FIXME(shotgun): 59.20 %, missing/extra; behaviour drift.
+// FIXME(shotgun): 59.20 %, missing/extra; behaviour clean.
 // (the hit-colour and params copies are scheduled differently)
 // Draws frame `frame` of the "SOB " bank `name` at mPos: the shadow (drawShadow_801EF830) unless
 // mSpriteParams.mMtx is set, then the sprite with a copy of params. While the hit timer

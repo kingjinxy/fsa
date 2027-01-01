@@ -652,7 +652,7 @@ void FireRodFire_804A89F0::vfunc_0x58() {
     }
 }
 
-// FIXME: 91.88 %, missing/extra; behaviour drift.
+// FIXME: 91.88 %, missing/extra; behaviour clean.
 // missing/extra + reloc-name. The original loads box->i.x/i.y/f.x/f.y once, after the mPos stores, and stores them to both boxes; ours lacks four of those loads. Float literal pool ordering.
 void FireRodFire_804A89F0::fn_802BAA0C(const JGeometry::TBox2f* box) {
     f32 cx = (box->i.x - box->f.x) * 0.5f + box->f.x;

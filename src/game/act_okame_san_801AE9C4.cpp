@@ -130,7 +130,7 @@ void OkameSan_804A3448::fn_801AF678() {
     }
 }
 
-// FIXME: 99.58 %, scheduling+regalloc; behaviour drift.
+// FIXME: 99.58 %, scheduling+regalloc; behaviour clean.
 // scheduling+regalloc: the loop's float locals sit in other
 // registers than the original's (box i.x in f29 where it has f31, mPos.x in
 // f31 where it has f27); the same instructions otherwise. The sdata2

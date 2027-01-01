@@ -54,7 +54,7 @@ static inline void showMessage(s32 who) {
     }
 }
 
-// FIXME(shotgun): 97.31 %, scheduling+regalloc; behaviour drift.
+// FIXME(shotgun): 97.31 %, scheduling+regalloc; behaviour clean.
 void WingedForceGem_804AB098::init() {
     field_0x94 = (mSpawnParam_0x90 >> 16) & 0xFF;
     field_0x270 = mSpawnParam_0x90 & 7;
